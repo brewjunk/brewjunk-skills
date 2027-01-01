@@ -44,7 +44,7 @@ Run read-only checks (PowerShell & POSIX safe):
   2. **Smart verification:** Check `.agent/LAST_RESULT.md`. If `Status: PASS` matches current `HEAD` and exact changed files with no subsequent edits, reuse it. Otherwise run the **Full verify** command from `AGENTS.md` (fallback: `scripts/verify.*`, `package.json`, `Makefile`). **Stop if verification fails.**
   3. **Mark job done on `JOB-SHEET.md`:** Right before staging/committing, if `JOB-SHEET.md` exists and `.agent/NEXT_TASK.md` identifies a job number/title, mark that numbered job Done (`[ ]` -> `[x]`) in `JOB-SHEET.md` and include `JOB-SHEET.md` in the staged commit so job progress stays in sync with Git.
   4. **Branch rule:** Feature work uses feature branches; small fixes/chores commit on `main` unless `AGENTS.md` says otherwise.
-  5. **Commit & push:** Draft a concise Conventional Commit (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`) grounded in the diff, then `git commit -m "..."` and `git push` (if tree is clean and ahead, just `git push`).
+  5. **Commit & push:** Draft a concise Conventional Commit (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`) grounded in the diff, then `git commit -m "..."`. Right after `git commit` succeeds (empty or `release` mode only—never `check`), delete `.agent/NEXT_TASK.md` if present while keeping `.agent/LAST_RESULT.md` intact, then `git push` (if tree is clean and ahead, just `git push`).
 
 ## 3. Release Check
 - If invoked as `/finish-job release` (or if tags/releases already exist or a version file changed), suggest the next logical semver tag and **stop to ask** before tagging or publishing.

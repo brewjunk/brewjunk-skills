@@ -36,18 +36,23 @@ Print this header first when valid:
 - **Circuit breaker:** Stop after **2 failed attempts** on the same error, or immediately if the user says `pause`. Never run `/state` in Builder.
 
 ## Workflow
-1. If `.agent/LAST_RESULT.md` has `Status: PAUSED`, pick up from its recorded remaining steps; print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
-2. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, invoke the `tdd` skill and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
-3. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
-4. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
-5. Run the exact `## Verify` command from `.agent/NEXT_TASK.md`.
-6. Overwrite `.agent/LAST_RESULT.md` (strictly **`<= 12` lines**):
+1. **Missing-brief guard:** Right after printing the banner and before the 3-bullet plan or execution, if `.agent/NEXT_TASK.md` does not exist, print `[ERROR] No pending .agent/NEXT_TASK.md -- run /send-job in Architect first.` and stop.
+2. **Thinking-level match check:** Read line 2 of `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` (fallback `BREWJUNK_MODEL`), normalize (`xhigh`/`high` -> `High`, `medium` -> `Medium`, `low`/`lite` -> `Low`, else unknown), and compare against `## Suggested Model`:
+   - **Match:** print `🟢 Thinking level match: <current> (recommended: <suggested>)` and proceed.
+   - **Mismatch:** print `🟡 Thinking level mismatch: current is <current>, brief recommends <suggested> (run /model to switch, or reply 'ok' to proceed)` and pause for `/model` or `ok` (even on `/build go`).
+   - **Unknown:** print `⚪ Thinking level unknown (recommended: <suggested>)` and proceed without blocking.
+3. If `.agent/LAST_RESULT.md` has `Status: PAUSED`, pick up from its recorded remaining steps; print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
+4. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, invoke the `tdd` skill and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
+5. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
+6. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
+7. Run the exact `## Verify` command from `.agent/NEXT_TASK.md`.
+8. Overwrite `.agent/LAST_RESULT.md` (strictly **`<= 12` lines**):
    - **Status:** `PASS`, `BLOCKED`, or `PAUSED`
    - **Base Commit:** current `git rev-parse --short HEAD`
    - **Files Changed:** comma-separated short paths
    - **Verify Command & Result:** exact command + exit status
    - **Notes / Next:** 1–2 concise lines (exact error + file:line if `BLOCKED`, remaining steps if `PAUSED`)
-7. Print a 3-line summary and stop:
+9. Print a 3-line summary and stop:
    - If `PASS`: `I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job.`
    - If `PAUSED`: `Next: /clear Builder — when ready to continue, run /build (or /build go) in Builder to resume.`
    - If `BLOCKED`: `Next: /clear Builder -> open a fresh High tab and run /debug last (or run /send-job in Architect if the brief needs changes).`

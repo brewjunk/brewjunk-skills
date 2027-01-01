@@ -12,7 +12,7 @@ It is designed as a structured assistant for engineers, idealists, and programme
 | :--- | :--- | :--- |
 | **13 Strict-Syntax Skills** | `skills/<name>/SKILL.md` | Role-scoped slash workflows with Step 0 argument validation and uniform CLI banners. |
 | **2 Persistent Agents** | `agents/architect/agent.md`, `agents/builder/agent.md` | Persistent role guardrails for Tab 1 (`Architect`) and Tab 2 (`Builder`). |
-| **CLI Runtime Glue** | `cli/statusline.js`, `cli/statusline.ps1`, `cli/statusline.sh`, `cli/mode-gate.js`, `cli/profile-helpers.ps1`, `cli/profile-helpers.sh` | Tab launchers, live `< ARCHITECT >` / `< BUILDER >` status line badges, mode IPC, and `PreInvocation` mode enforcement. |
+| **CLI Runtime Glue** | `cli/statusline.js`, `cli/statusline.ps1`, `cli/statusline.sh`, `cli/mode-gate.js`, `cli/profile-helpers.ps1`, `cli/profile-helpers.sh` | Tab launchers (`BREWJUNK_*` incl. `BREWJUNK_MODEL`), live `< ARCHITECT >` / `< BUILDER >` status line badges, 2-line mode+model IPC, and `PreInvocation` mode enforcement. |
 | **Installers & Verify** | `install.ps1` (Windows), `install.sh` (Linux/macOS), `scripts/verify.js` | Links or copies skills, agents, CLI helpers, global coding style defaults, global `.agent/` gitignore rules, and runs automated repo verification. |
 | **Templates & Docs** | `MY_STYLE.example.md`, `README.md`, `docs/WORKFLOW.md`, `docs/explorer.html` | Default global coding standards, quick-start reference, daily cheat sheet, and offline field guide. |
 
@@ -57,19 +57,23 @@ flowchart LR
 3. **Spec Workshop:** In Architect `[think]`, run `/spec brainstorm <topic>` or `/spec update <topic>` (auto-reads `.agent/RESEARCH.md`; zero files written). When aligned, press `Shift+Tab` to enter `[write]` and run `/spec write` to lock `SPEC.md`.
 4. **Job Sheet Breakdown:** In Architect `[write]`, run `/create-jobs [topic]` to break `SPEC.md` into an ordered, numbered Builder-sized checklist (`[ ]` / `[x]`) in `JOB-SHEET.md`.
 5. **Work Order Handoff:** In Architect `[write]`, run `/send-job [job#]` to inspect only live relevant code hunks and write a concise `< 45`-line work order to `.agent/NEXT_TASK.md`.
-6. **Scoped Build:** In Builder `[working]`, run `/build` (prints a 3-bullet plan and waits for confirmation) or `/build go` (executes immediately). If `## TDD Seams` exists in `.agent/NEXT_TASK.md`, Builder auto-invokes `/tdd`. Builder runs `## Verify`, writes a `<= 12`-line receipt to `.agent/LAST_RESULT.md`, and stops.
+6. **Scoped Build:** In Builder `[working]`, run `/build` (prints a 3-bullet plan and waits for confirmation) or `/build go` (executes immediately). Right after the `/build` banner (and before the plan or execution), Builder checks that `.agent/NEXT_TASK.md` exists (stopping with `[ERROR] No pending .agent/NEXT_TASK.md -- run /send-job in Architect first.` if missing), then runs a live thinking-level match check comparing its active tier (`Low` / `Medium` / `High`) against `## Suggested Model` in `.agent/NEXT_TASK.md`—pausing on mismatch even with `/build go` until the user switches via `/model` or replies `ok`. If `## TDD Seams` exists in `.agent/NEXT_TASK.md`, Builder auto-invokes `/tdd`. Builder runs `## Verify`, writes a `<= 12`-line receipt to `.agent/LAST_RESULT.md`, and stops.
 7. **Pre-Commit Inspection (optional, recommended):** In Architect `[think]`, run `/inspect` for a blind 2-axis review (Standards first, then Spec) of Builder's uncommitted work and `.agent/LAST_RESULT.md`. Any required fixes loop back through `/send-job` -> `/build go` -> `/inspect`.
-8. **Human-Cued Finish & Clear:** In Builder `[working]`, run `/finish-job [check | release]` to run secret checks, verify (reusing a fresh `PASS` receipt when unchanged), mark the completed job `[x]` in `JOB-SHEET.md`, create a Conventional Commit, and push. Always `/clear` Builder afterward.
+8. **Human-Cued Finish & Clear:** In Builder `[working]`, run `/finish-job [check | release]` to run secret checks, verify (reusing a fresh `PASS` receipt when unchanged), mark the completed job `[x]` in `JOB-SHEET.md`, create a Conventional Commit, delete `.agent/NEXT_TASK.md` after commit succeeds (empty/`release` mode only, keeping `.agent/LAST_RESULT.md` intact), and push. Always `/clear` Builder afterward.
 9. **Architect Reset & Milestone Gates:**
    - Near ~140k tokens (from any stage, including brainstorming): switch Architect to `[write]` -> `/state save` -> `/clear` -> `/state resume` (in `[write]` or `[think]`).
    - At milestone checkpoints in Architect `[write]`: run `/audit [dupes | lint | style]` (`.agent/AUDIT_REPORT.md`) and `/security [secrets | deps]` (`.agent/SECURITY_AUDIT.md`).
 
-### Live Mode Tracking & `PreInvocation` Mode Gate Flow
+### Live Mode Tracking, Model Capture & `PreInvocation` Mode Gate Flow
 
-1. A tab launcher (`agy-arch` or `agy-build` from `cli/profile-helpers.ps1` or `cli/profile-helpers.sh`) sets `BREWJUNK_ROLE` (`ARCHITECT` or `BUILDER`), generates a unique `BREWJUNK_TAB_ID` GUID, sets `BREWJUNK_INIT_MODE` (`plan` or `accept-edits`), sets the terminal title, and launches `agy` with the role's default model (`gemini-4-neon-high` for Architect; `gemini-helium-medium` for Builder; overridable via `--model` or `-m`).
-2. On status updates, the CLI pipes JSON (`cycle_mode`, `cwd`) into `cli/statusline.js` (or `statusline.ps1` / `statusline.sh`), which writes `cycle_mode` to `<tmpdir>/brewjunk-mode-<tabId>.txt` and prints the ANSI role + mode + folder badge.
-3. When a user invokes a slash command (`invocationNum === 0`), `cli/mode-gate.js` (registered as `brewjunk-mode-gate` `PreInvocation` hook) checks `BREWJUNK_ROLE` and the live mode file against the command's allowed role/mode matrix. Mismatches terminate cleanly with a corrective message (`Shift+Tab` or switch tabs).
-4. On tab exit, the launcher clears the `BREWJUNK_*` environment variables, deletes its temp mode file, and restores the prior window title.
+1. A tab launcher (`agy-arch` or `agy-build` from `cli/profile-helpers.ps1` or `cli/profile-helpers.sh`) sets `BREWJUNK_ROLE` (`ARCHITECT` or `BUILDER`), generates a unique `BREWJUNK_TAB_ID`, sets `BREWJUNK_INIT_MODE` (`plan` or `accept-edits`), sets `BREWJUNK_MODEL` (capturing the user-supplied `--model`/`-m` value if passed, else the role default `gemini-4-neon-high` for Architect or `gemini-helium-medium` for Builder), sets the terminal title, and launches `agy`.
+2. On status updates, the CLI pipes JSON (`cycle_mode`, `cwd`, and model/thinking fields when provided) into `cli/statusline.js` (or `statusline.ps1` / `statusline.sh`), which extracts the active model/tier in priority order (`model.display_name`, `model.id`, `model` string, `model_name`, `model_id`, `thinking_level`), falls back to `BREWJUNK_MODEL`, writes 2 lines (`<cycle_mode>\n<raw_model_or_tier>`) to `<tmpdir>/brewjunk-mode-<tabId>.txt`, and prints the ANSI role + mode + folder badge.
+3. When a user invokes a slash command (`invocationNum === 0`), `cli/mode-gate.js` (registered as `brewjunk-mode-gate` `PreInvocation` hook) reads line 1 of the temp file (compatible with both legacy 1-line and new 2-line files) and checks `BREWJUNK_ROLE` + live mode against the command's allowed role/mode matrix. Mismatches terminate cleanly with a corrective message (`Shift+Tab` or switch tabs).
+4. When Builder runs `/build` (or `/build go`), right after the banner and before the 3-bullet plan or execution, it reads line 2 of `<tmpdir>/brewjunk-mode-<tabId>.txt` (falling back to `BREWJUNK_MODEL`), normalizes the active thinking tier (`Low` / `Medium` / `High`), and compares it against `## Suggested Model` in `.agent/NEXT_TASK.md`:
+   - **Match:** prints `🟢 Thinking level match: <current> (recommended: <suggested>)` and continues normally.
+   - **Mismatch:** prints `🟡 Thinking level mismatch: current is <current>, brief recommends <suggested> (run /model to switch, or reply 'ok' to proceed)` and pauses for `/model` or `ok` (even on `/build go`).
+   - **Unknown:** prints `⚪ Thinking level unknown (recommended: <suggested>)` and continues without blocking.
+5. On tab exit, the launcher clears all `BREWJUNK_*` environment variables (including `BREWJUNK_MODEL`), deletes its temp mode file, and restores the prior window title.
 
 ---
 
@@ -86,7 +90,17 @@ flowchart LR
   - Read allowlist: reads **only** `AGENTS.md` (if present), `.agent/NEXT_TASK.md`, `.agent/LAST_RESULT.md` (when resuming `Status: PAUSED`), and the exact files under `## Read ONLY`. Never scans unrelated directories or refactors outside scope.
   - Never runs `/state`; always `/clear`s after every job (`PASS` + `/finish-job`, `BLOCKED`, or `PAUSED`).
 - **Plain `agy` Isolation:**
-  - When `BREWJUNK_ROLE` is unset (or neither `ARCHITECT` nor `BUILDER`), `statusline.*` exits silently with code `0` and `mode-gate.js` returns `{}` (allow). Vanilla `agy` behavior is never altered.
+  - When `BREWJUNK_ROLE` is unset (or neither `ARCHITECT` nor `BUILDER`), `statusline.*` exits silently with code `0`, **0-byte stdout**, and **no temp file written** (even if `BREWJUNK_TAB_ID` or `BREWJUNK_MODEL` is set), and `mode-gate.js` returns `{}` (allow). Vanilla `agy` behavior is never altered.
+
+### Temp State File & Thinking-Tier Contract
+
+- **File path:** `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` (`%TEMP%` on Windows, `${TMPDIR:-/tmp}` on Linux/macOS).
+- **2-line plain-text format (LF-delimited):**
+  - Line 1: `<cycle_mode>` (`plan`, `default`, `accept-edits`, `auto`, etc.).
+  - Line 2: `<raw_model_or_tier>` (trimmed model/tier string, or empty line if unknown).
+- **Model extraction priority (zero-dependency across JS, PowerShell, Bash):** `model.display_name` -> `model.id` -> `model` (string) -> `model_name` -> `model_id` -> `thinking_level` -> `BREWJUNK_MODEL` env var -> empty string.
+- **`mode-gate.js` compatibility:** Splits temp file content on `\r?\n` and reads line 1 only, keeping full backwards compatibility with legacy 1-line files and new 2-line files.
+- **Tier normalization (`/build`):** Case-insensitive match on active model/tier string: `xhigh` or `high` -> `High`; `medium` -> `Medium`; `low` or `lite` -> `Low`; otherwise `unknown`.
 
 ### Role & Mode Enforcement Matrix (`cli/mode-gate.js`)
 
@@ -138,25 +152,28 @@ All 13 skills in `skills/<name>/SKILL.md` share one strict contract:
 
 - **Wrong tab or wrong `Shift+Tab` mode:** `mode-gate.js` blocks execution before the model runs and tells the user the required role/mode vs. current role/mode. `/debug` and non-BrewJunk commands always pass through.
 - **Missing temp mode file or malformed stdin JSON:** `statusline.*` silently ignores parse or temp-file write failures so the prompt never breaks; `mode-gate.js` falls back to `BREWJUNK_INIT_MODE`, then `default`, and fails open on unreadable stdin.
+- **Legacy 1-line temp files & unknown model tiers:** `mode-gate.js` reads line 1 (`\r?\n`) so legacy 1-line files keep working unchanged. If line 2 is empty/missing and `BREWJUNK_MODEL` has no detectable tier (or `## Suggested Model` is missing), `/build` prints `⚪ Thinking level unknown (recommended: <suggested>)` and proceeds without blocking.
+- **In-session `/model` switch when CLI omits `model` from statusline JSON:** When Antigravity CLI pipes `model` fields in statusline JSON, `/model` switches update line 2 live. On CLI builds that omit `model` from statusline JSON, line 2 reflects the launch `BREWJUNK_MODEL`; after switching via `/model`, replying `ok` smoothly overrides the mismatch prompt.
+- **Script line endings:** `cli/statusline.ps1` retains CRLF; `cli/statusline.sh`, `cli/profile-helpers.sh`, and `install.sh` retain strict LF; temp state files are parsed with `\r?\n`.
 - **Builder 2-strike wall (`Status: BLOCKED`):** Builder stops immediately after 2 failed attempts on the same error, writes `Status: BLOCKED` to `.agent/LAST_RESULT.md`, and stops. The engineer `/clear`s Builder and opens a fresh High tab with `/debug last` (or revises the brief via `/send-job`).
 - **Mid-job Builder interruption (`pause` -> `Status: PAUSED`):** Builder records completed/remaining steps to `.agent/LAST_RESULT.md` and stops. The engineer `/clear`s Builder and resumes directly with `/build` or `/build go`.
 - **Safe NTFS Junction removal on Windows PowerShell 5.1 & 7:** `Remove-TargetSafely` in `install.ps1` checks `[IO.FileAttributes]::ReparsePoint` and removes junctions via `[IO.Directory]::Delete` so uninstalling/reinstalling never recurses into and wipes the repo's `skills/` or `agents/` folders.
 - **Retired legacy skills:** Both installers detect the 10 retired skill names (`architect`, `clear-head-onward`, `code-review`, `create-job`, `diagnosing-bugs`, `handle-git`, `handoff`, `implement`, `review`, `ship`), warn by default, and remove them (along with stray `skills/README.md`) only when `-CleanLegacy` (Windows) or `--clean-legacy` (Linux/macOS) is explicitly passed.
 
-### Known Gaps & Future Improvements (Shipped Parity Status)
+### Shipped Milestone Scope (Live Thinking-Level Match Check)
 
-All three cross-platform parity gaps between Windows (`install.ps1` + `cli/profile-helpers.ps1`) and Linux/macOS (`install.sh` + `cli/profile-helpers.sh`) are now **shipped**:
-
-1. **`install.sh` Node status line & mode-gate parity (Shipped):** `install.sh` copies `cli/statusline.js`, `cli/mode-gate.js`, and `cli/statusline.sh`, supports `--skip-status-line`, cleans up stray `skills/README.md` with `--clean-legacy`, and merges `~/.gemini/antigravity-cli/settings.json` and `~/.gemini/config/hooks.json` via Node with `.bak` backups.
-2. **POSIX launcher helpers (Shipped):** `cli/profile-helpers.sh` provides `bash`/`zsh` equivalents of `agy-arch` and `agy-build` with `BREWJUNK_*` env setup, default models, `--model`/`-m` override, and exit cleanup.
-3. **Automated repository self-check suite (Shipped):** `scripts/verify.js` automatically verifies all 13 skills' frontmatter and 50-char banners, cross-platform script syntax/LF endings, runtime role+mode contracts, and isolated Windows/Bash installer smoke tests.
+1. **Launcher `BREWJUNK_MODEL` export & cleanup (`cli/profile-helpers.ps1`, `cli/profile-helpers.sh`):** Capture `--model`/`-m` override into `BREWJUNK_MODEL` (else role default) and clear `BREWJUNK_MODEL` on exit across Windows PowerShell and POSIX Bash/Zsh.
+2. **2-line mode+model persistence & backwards-compatible gate (`cli/statusline.js`, `cli/statusline.ps1`, `cli/statusline.sh`, `cli/mode-gate.js`):** Extract active model/tier via the priority chain with `BREWJUNK_MODEL` fallback, persist 2 lines (`<cycle_mode>\n<model>`) across all three statusline scripts (preserving CRLF on `statusline.ps1` and LF on `statusline.sh`), keep `mode-gate.js` 1-line/2-line compatible, and preserve 0-byte stdout / no temp file for vanilla `agy`.
+3. **Live `/build` thinking-level match check (`skills/build/SKILL.md`):** Right after the `/build` banner and before the 3-bullet plan or execution, compare normalized active tier (`Low` / `Medium` / `High`, mapping `XHigh` -> `High`) against `## Suggested Model` in `.agent/NEXT_TASK.md`, printing `🟢` on match, `🟡` + pausing even on `/build go` on mismatch, or `⚪` + proceeding when unknown.
+4. **Automated verification & doc sync (`scripts/verify.js`, `CODEBASE_MAP.md`):** Add automated checks for 2-line persistence, JSON + `BREWJUNK_MODEL` fallback, `mode-gate.js` 1-line & 2-line compatibility, and vanilla `agy` 0-byte/no-file isolation; verify with `.\install.ps1` and `node scripts/verify.js`.
 
 ---
 
 ## 5. Explicit Non-Goals
 
 - **Not a software factory:** Never turn `brewjunk-skills` into an autonomous "prompt-to-PR" pipeline that edits, commits, and merges without human engineering judgment and explicit cues.
-- **Zero heavy dependencies:** Must remain pure Markdown + built-in Node.js (`fs`, `os`, `path`) + PowerShell 5.1+ + POSIX Bash. No npm packages, build bundlers, runtime frameworks, or external installer dependencies.
+- **Zero heavy dependencies:** Must remain pure Markdown + built-in Node.js (`assert`, `child_process`, `fs`, `os`, `path`) + PowerShell 5.1+ + POSIX Bash. No npm packages, build bundlers, runtime frameworks, `jq`, or external installer dependencies.
+- **No hard-blocking on unknown tiers:** Never block `/build` when an active model tier cannot be detected or `## Suggested Model` is omitted—emit the neutral `⚪` line and proceed.
 - **No background daemons or telemetry:** No resident servers, watchers, databases, or network analytics—only ephemeral CLI hooks and status-line invocations.
 - **No stack lock-in:** Skills stay language- and framework-agnostic; target project conventions and linters are discovered per repo via `/init-project`.
 - **No hijacking vanilla CLI:** Plain `agy` must remain completely untouched with no forced badges, model overrides, or mode gates.
@@ -180,5 +197,6 @@ Changes to `brewjunk-skills` are considered verified when `node scripts/verify.j
    - **Windows (`install.ps1`):** Verified in both `-Mode Junction` and `-Mode Copy` (plus `-CleanLegacy` and `-SkipStatusLine`)—installs all 13 skills, 2 agents, and CLI scripts; merges `settings.json` and `hooks.json` without clobbering existing keys (creating `.bak` backups); preserves existing `MY_STYLE.md`; configures `.agent/` in `~/.gitignore_global`.
    - **Linux (`install.sh`):** Verified in both `symlink` and `copy` modes (plus `--clean-legacy` and `--skip-status-line`)—installs all 13 skills, 2 agents, `statusline.js`, `mode-gate.js`, and executable `statusline.sh`; merges `settings.json` and `hooks.json` via Node with `.bak` backups; preserves existing `MY_STYLE.md`; configures `.agent/` in `~/.gitignore_global`.
 4. **Runtime Contract Smoke Checks**
-   - **`statusline.js` / `statusline.ps1` / `statusline.sh`:** Produces zero output when `BREWJUNK_ROLE` is unset; writes live `cycle_mode` to `<tmpdir>/brewjunk-mode-<tabId>.txt` and renders the exact `< ARCHITECT >` (`[think]` / `[write]`) or `< BUILDER >` (`[working]` / `[! switch to working]`) badge when set.
-   - **`mode-gate.js`:** Returns `{}` (allow) for plain `agy`, `/debug`, non-BrewJunk commands, and valid role+mode combinations; returns `terminationBehavior: "terminate"` with a clear user message for cross-tab or wrong-mode BrewJunk slash commands.
+   - **`statusline.js` / `statusline.ps1` (CRLF) / `statusline.sh` (LF):** Produces **0-byte stdout** and **writes no temp file** when `BREWJUNK_ROLE` is unset (even if `BREWJUNK_TAB_ID` / `BREWJUNK_MODEL` are set); writes 2 lines (`<cycle_mode>\n<model>`) to `<tmpdir>/brewjunk-mode-<tabId>.txt` using the JSON priority chain or `BREWJUNK_MODEL` fallback; renders the exact `< ARCHITECT >` (`[think]` / `[write]`) or `< BUILDER >` (`[working]` / `[! switch to working]`) badge when set.
+   - **`mode-gate.js`:** Backwards-compatible with both legacy 1-line and new 2-line temp files; returns `{}` (allow) for plain `agy`, `/debug`, non-BrewJunk commands, and valid role+mode combinations; returns `terminationBehavior: "terminate"` with a clear user message for cross-tab or wrong-mode BrewJunk slash commands.
+   - **Installer & live check verification:** `.\install.ps1` (Windows) and `node scripts/verify.js` pass with exit `0` and `0` failed checks.
