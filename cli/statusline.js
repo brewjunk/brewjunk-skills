@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 let raw = '';
 try {
@@ -39,7 +39,10 @@ const folder =
 let model = '';
 if (state && typeof state === 'object') {
   if (state.model && typeof state.model === 'object') {
-    if (typeof state.model.display_name === 'string' && state.model.display_name.trim()) {
+    if (
+      typeof state.model.display_name === 'string' &&
+      state.model.display_name.trim()
+    ) {
       model = state.model.display_name.trim();
     } else if (typeof state.model.id === 'string' && state.model.id.trim()) {
       model = state.model.id.trim();
@@ -47,24 +50,40 @@ if (state && typeof state === 'object') {
   } else if (typeof state.model === 'string' && state.model.trim()) {
     model = state.model.trim();
   }
-  if (!model && typeof state.model_name === 'string' && state.model_name.trim()) {
+  if (
+    !model &&
+    typeof state.model_name === 'string' &&
+    state.model_name.trim()
+  ) {
     model = state.model_name.trim();
   }
   if (!model && typeof state.model_id === 'string' && state.model_id.trim()) {
     model = state.model_id.trim();
   }
-  if (!model && typeof state.thinking_level === 'string' && state.thinking_level.trim()) {
+  if (
+    !model &&
+    typeof state.thinking_level === 'string' &&
+    state.thinking_level.trim()
+  ) {
     model = state.thinking_level.trim();
   }
 }
-if (!model && typeof process.env.BREWJUNK_MODEL === 'string' && process.env.BREWJUNK_MODEL.trim()) {
+if (
+  !model &&
+  typeof process.env.BREWJUNK_MODEL === 'string' &&
+  process.env.BREWJUNK_MODEL.trim()
+) {
   model = process.env.BREWJUNK_MODEL.trim();
 }
 
 const tabId = (process.env.BREWJUNK_TAB_ID || '').trim();
 if (tabId) {
   try {
-    fs.writeFileSync(path.join(os.tmpdir(), `brewjunk-mode-${tabId}.txt`), `${mode}\n${model}`, 'utf8');
+    fs.writeFileSync(
+      path.join(os.tmpdir(), `brewjunk-mode-${tabId}.txt`),
+      `${mode}\n${model}`,
+      'utf8',
+    );
   } catch (_) {
     // Never block statusline output on temp-file write failures
   }

@@ -1,9 +1,9 @@
 #!/usr/bin/env node
 'use strict';
 
-const fs = require('fs');
-const os = require('os');
-const path = require('path');
+const fs = require('node:fs');
+const os = require('node:os');
+const path = require('node:path');
 
 function allow() {
   process.stdout.write('{}\n');
@@ -15,11 +15,11 @@ function block(requiredRole, requiredMode, currentRole, currentMode) {
     injectSteps: [
       {
         errorMessage: {
-          userMessage: `Blocked: You must be in ${requiredRole} [${requiredMode}] mode to execute this command (currently ${currentRole} [${currentMode}]). Press Shift+Tab or switch tabs and retry.`
-        }
-      }
+          userMessage: `Blocked: You must be in ${requiredRole} [${requiredMode}] mode to execute this command (currently ${currentRole} [${currentMode}]). Press Shift+Tab or switch tabs and retry.`,
+        },
+      },
     ],
-    terminationBehavior: 'terminate'
+    terminationBehavior: 'terminate',
   };
   process.stdout.write(`${JSON.stringify(payload)}\n`);
   process.exit(0);
@@ -29,25 +29,25 @@ const ARCH_WRITE = {
   role: 'ARCHITECT',
   modes: ['default', 'accept-edits', 'auto'],
   reqRole: 'Architect',
-  reqMode: 'write'
+  reqMode: 'write',
 };
 const ARCH_THINK = {
   role: 'ARCHITECT',
   modes: ['plan'],
   reqRole: 'Architect',
-  reqMode: 'think'
+  reqMode: 'think',
 };
 const ARCH_ANY = {
   role: 'ARCHITECT',
   modes: ['plan', 'default', 'accept-edits', 'auto'],
   reqRole: 'Architect',
-  reqMode: 'think or write'
+  reqMode: 'think or write',
 };
 const BUILD_WORKING = {
   role: 'BUILDER',
   modes: ['accept-edits', 'auto'],
   reqRole: 'Builder',
-  reqMode: 'working'
+  reqMode: 'working',
 };
 
 function resolveCommandRule(cmd, sub) {
@@ -115,7 +115,8 @@ if (ev?.invocationNum !== 0) {
   allow();
 }
 
-const input = typeof ev.lastUserInput === 'string' ? ev.lastUserInput.trim() : '';
+const input =
+  typeof ev.lastUserInput === 'string' ? ev.lastUserInput.trim() : '';
 if (!input.startsWith('/')) {
   allow();
 }
