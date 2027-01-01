@@ -41,7 +41,7 @@ Write-Host "==================================================" -ForegroundColor
 New-Item -ItemType Directory -Force -Path $dstSkills, $dstAgents, $agyCliDir | Out-Null
 
 # 1. Optional cleanup of replaced legacy/third-party skills
-$legacy = @("architect", "clear-head-onward", "code-review", "diagnosing-bugs", "handle-git", "handoff", "implement", "review", "ship")
+$legacy = @("architect", "clear-head-onward", "code-review", "create-job", "diagnosing-bugs", "handle-git", "handoff", "implement", "review", "ship")
 $foundLegacy = $legacy | Where-Object { Test-Path -LiteralPath (Join-Path $dstSkills $_) }
 if ($foundLegacy) {
     if ($CleanLegacy) {

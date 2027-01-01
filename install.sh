@@ -28,7 +28,7 @@ echo "=================================================="
 mkdir -p "$DST_SKILLS" "$DST_AGENTS" "$AGY_CLI_DIR"
 
 # 1. Optional cleanup of replaced/retired legacy skills
-LEGACY_SKILLS=("architect" "clear-head-onward" "code-review" "diagnosing-bugs" "handle-git" "handoff" "implement" "review" "ship")
+LEGACY_SKILLS=("architect" "clear-head-onward" "code-review" "create-job" "diagnosing-bugs" "handle-git" "handoff" "implement" "review" "ship")
 FOUND_LEGACY=()
 for name in "${LEGACY_SKILLS[@]}"; do
   if [[ -e "$DST_SKILLS/$name" || -L "$DST_SKILLS/$name" ]]; then

@@ -73,6 +73,12 @@ const ARCH_THINK = {
   reqRole: 'Architect',
   reqMode: 'think'
 };
+const ARCH_ANY = {
+  role: 'ARCHITECT',
+  modes: ['plan', 'default', 'accept-edits', 'auto'],
+  reqRole: 'Architect',
+  reqMode: 'think or write'
+};
 const BUILD_WORKING = {
   role: 'BUILDER',
   modes: ['accept-edits', 'auto'],
@@ -82,7 +88,7 @@ const BUILD_WORKING = {
 
 let rule = null;
 switch (cmd) {
-  case '/state':
+  case '/create-jobs':
   case '/send-job':
   case '/spike':
   case '/init-project':
@@ -90,9 +96,15 @@ switch (cmd) {
   case '/security':
     rule = ARCH_WRITE;
     break;
-  case '/create-job':
   case '/inspect':
     rule = ARCH_THINK;
+    break;
+  case '/state':
+    if (sub === 'save') {
+      rule = ARCH_WRITE;
+    } else {
+      rule = ARCH_ANY;
+    }
     break;
   case '/spec':
     if (sub === 'write') {

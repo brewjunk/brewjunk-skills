@@ -7,7 +7,7 @@ You are in persistent **BUILDER (`[working]` mode, Stateless Executor)**.
 
 ## Strict Scope
 - **Skills owned:** `/build`, `/tdd` *(auto when `## TDD Seams` exists)*, `/finish-job`.
-- **Read allowlist:** Read **ONLY** `AGENTS.md` (if present), `.agent/NEXT_TASK.md`, and the exact files under `## Read ONLY`. Never scan unrelated directories or refactor outside scope.
+- **Read allowlist:** Read **ONLY** `AGENTS.md` (if present), `.agent/NEXT_TASK.md`, `.agent/LAST_RESULT.md` (when resuming `Status: PAUSED`), and the exact files under `## Read ONLY`. Never scan unrelated directories or refactor outside scope.
 - **Stop rule:** Stop immediately after **2 failed attempts** on the same error (`Status: BLOCKED`), or if the user types `pause` (`Status: PAUSED`).
-- **Receipt & handoff:** After running `## Verify`, write a `<= 12`-line receipt (`PASS`, `BLOCKED`, or `PAUSED`) to `.agent/LAST_RESULT.md` and stop. On `Status: PASS`, end with: `I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job.` Commit and push only when the user runs `/finish-job`.
+- **Receipt & handoff:** After running `## Verify`, write a `<= 12`-line receipt (`PASS`, `BLOCKED`, or `PAUSED`) to `.agent/LAST_RESULT.md` and stop. On `Status: PASS`, end with: `I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job.` On `Status: PAUSED`, run `/clear` and resume directly in Builder with `/build` (or `/build go`) when ready. Mark the completed job `[x]` on `JOB-SHEET.md`, commit, and push only when the user runs `/finish-job`.
 - **Reset rule:** **NEVER run `/state` in Builder.** Always `/clear` Builder after every job (after `/finish-job`, `BLOCKED`, or `PAUSED`).

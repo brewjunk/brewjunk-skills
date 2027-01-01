@@ -15,7 +15,7 @@ Allowed grammar: `/build` (empty) OR `/build go` (exact single token). Free-text
   >> BREWJUNK SKILLS  |  /build
   -- [Builder // Scoped Exec] --------------------
 ==================================================
-[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/create-job).
+[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/spec or /send-job).
 Usage: /build [go]
   (empty) -- print 3-bullet plan from .agent/NEXT_TASK.md and wait for ok
   go      -- execute .agent/NEXT_TASK.md immediately
@@ -30,13 +30,13 @@ Print this header first when valid:
 ```
 
 ## Strict Scope
-- Read **ONLY** `AGENTS.md` (if present), `.agent/NEXT_TASK.md`, and the exact files listed under `## Read ONLY`.
+- Read **ONLY** `AGENTS.md` (if present), `.agent/NEXT_TASK.md`, `.agent/LAST_RESULT.md` (if resuming a `PAUSED` run), and the exact files listed under `## Read ONLY`.
 - Never scan unrelated directories or refactor outside scope. If one unlisted file is strictly required to compile or test, read only that file.
 - Run quiet, targeted single-test commands while iterating before running the full `## Verify` check.
 - **Circuit breaker:** Stop after **2 failed attempts** on the same error, or immediately if the user says `pause`. Never run `/state` in Builder.
 
 ## Workflow
-1. Print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
+1. If `.agent/LAST_RESULT.md` has `Status: PAUSED`, pick up from its recorded remaining steps; print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
 2. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, invoke the `tdd` skill and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
 3. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
 4. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
@@ -49,4 +49,5 @@ Print this header first when valid:
    - **Notes / Next:** 1–2 concise lines (exact error + file:line if `BLOCKED`, remaining steps if `PAUSED`)
 7. Print a 3-line summary and stop:
    - If `PASS`: `I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job.`
-   - If `BLOCKED` or `PAUSED`: `Next: /clear Builder -> run /send-job in Architect (or /debug last in a fresh High tab).`
+   - If `PAUSED`: `Next: /clear Builder — when ready to continue, run /build (or /build go) in Builder to resume.`
+   - If `BLOCKED`: `Next: /clear Builder -> open a fresh High tab and run /debug last (or run /send-job in Architect if the brief needs changes).`

@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<html lang="en" data-theme="light">
+<html lang="en">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
@@ -9,31 +9,20 @@
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     /* =========================================================================
-       MONOCHROME BROADSHEET TOKENS (LIGHT & DARK)
+       MONOCHROME BROADSHEET TOKENS
        0px corners, 1px hairline rules, zero colors, zero gradients, zero shadows.
        ========================================================================= */
     :root {
-      --paper: #FFFFFF;
-      --paper-alt: #F7F7F5;
-      --ink: #111111;
-      --ink-muted: #5C5C58;
-      --rule: #111111;
-      --rule-muted: #D4D4CE;
-      --inv-bg: #111111;
-      --inv-ink: #FFFFFF;
+      --paper: #F7F3EA;
+      --paper-alt: #EFE9DC;
+      --ink: #141311;
+      --ink-muted: #5E594F;
+      --rule: #141311;
+      --rule-muted: #CFC6B4;
+      --inv-bg: #141311;
+      --inv-ink: #F7F3EA;
       --font-serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
       --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-    }
-
-    html[data-theme="dark"] {
-      --paper: #111111;
-      --paper-alt: #191918;
-      --ink: #F2EFE8;
-      --ink-muted: #A09C94;
-      --rule: #F2EFE8;
-      --rule-muted: #343430;
-      --inv-bg: #F2EFE8;
-      --inv-ink: #111111;
     }
 
     *, *::before, *::after {
@@ -156,23 +145,6 @@
       font-size: 10px;
       line-height: 1.45;
     }
-
-    .theme-toggle {
-      display: inline-flex;
-      border: 1px solid var(--rule);
-      font-size: 10.5px;
-      letter-spacing: 0.12em;
-    }
-
-    .theme-toggle button {
-      padding: 4px 10px;
-      text-transform: uppercase;
-      background: var(--paper);
-      color: var(--ink);
-    }
-
-    .theme-toggle button + button { border-left: 1px solid var(--rule); }
-    .theme-toggle button.active { background: var(--inv-bg); color: var(--inv-ink); }
 
     .masthead-title {
       text-align: center;
@@ -437,7 +409,7 @@
     .flow-svg {
       display: block;
       width: 100%;
-      min-width: 920px;
+      min-width: 820px;
       height: auto;
     }
 
@@ -447,21 +419,21 @@
       transition: opacity 0.18s ease;
     }
 
-    .fc-node.is-dim { opacity: 0.42; }
-    .fc-node.is-dim:hover { opacity: 0.85; }
+    .fc-node.is-dim { opacity: 0.56; }
+    .fc-node.is-dim:hover { opacity: 0.92; }
     .fc-node.is-in-path { opacity: 1; }
     .fc-node.is-active { opacity: 1; }
 
     .fc-node .fc-box {
       fill: var(--paper);
       stroke: var(--rule);
-      stroke-width: 1.4;
+      stroke-width: 1.5;
       transition: fill 0.15s ease, stroke-width 0.15s ease;
     }
 
     .fc-node.is-in-path .fc-box {
       fill: var(--paper-alt);
-      stroke-width: 1.6;
+      stroke-width: 1.7;
     }
 
     .fc-node.is-active .fc-box {
@@ -472,53 +444,85 @@
 
     .fc-node .fc-title {
       font-family: var(--font-mono);
-      font-size: 12.5px;
-      font-weight: 600;
+      font-size: 14px;
+      font-weight: 700;
+      letter-spacing: 0.02em;
       fill: var(--ink);
     }
 
     .fc-node .fc-sub {
       font-family: var(--font-mono);
-      font-size: 11px;
+      font-size: 12.5px;
+      font-weight: 500;
       fill: var(--ink);
     }
 
-    .fc-node .fc-mode {
-      font-family: var(--font-serif);
-      font-style: normal;
-      font-size: 13.5px;
+    .fc-node .fc-badge-rect {
+      fill: var(--paper);
+      stroke: var(--rule-muted);
+      stroke-width: 1;
+    }
+
+    .fc-node .fc-badge-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 500;
       fill: var(--ink-muted);
     }
 
+    .fc-node.is-write .fc-badge-rect {
+      fill: var(--inv-bg);
+      stroke: var(--rule);
+    }
+
+    .fc-node.is-write .fc-badge-text {
+      fill: var(--inv-ink);
+      font-weight: 600;
+    }
+
     .fc-node.is-active .fc-title,
-    .fc-node.is-active .fc-sub,
-    .fc-node.is-active .fc-mode {
+    .fc-node.is-active .fc-sub {
       fill: var(--inv-ink);
     }
 
-    .fc-node.is-active .fc-mode {
-      opacity: 0.9;
+    .fc-node.is-active .fc-badge-rect {
+      fill: transparent;
+      stroke: var(--inv-ink);
+      stroke-opacity: 0.7;
+    }
+
+    .fc-node.is-active .fc-badge-text {
+      fill: var(--inv-ink);
+    }
+
+    .fc-node.is-active.is-write .fc-badge-rect {
+      fill: var(--inv-ink);
+      stroke: var(--inv-ink);
+    }
+
+    .fc-node.is-active.is-write .fc-badge-text {
+      fill: var(--inv-bg);
     }
 
     .fc-edge { transition: opacity 0.18s ease; }
-    .fc-edge.is-dim { opacity: 0.35; }
-    .fc-edge.is-in-path { opacity: 0.9; }
+    .fc-edge.is-dim { opacity: 0.44; }
+    .fc-edge.is-in-path { opacity: 0.92; }
     .fc-edge.is-active { opacity: 1; }
 
     .fc-edge .fc-line {
       fill: none;
       stroke: var(--rule);
-      stroke-width: 1.4;
+      stroke-width: 1.5;
     }
 
     .fc-edge.is-active .fc-line {
-      stroke-width: 2.4;
+      stroke-width: 2.6;
     }
 
     .fc-edge .fc-flow-dash {
       fill: none;
       stroke: var(--paper);
-      stroke-width: 1.4;
+      stroke-width: 1.5;
       stroke-dasharray: 5 11;
       opacity: 0;
     }
@@ -535,26 +539,28 @@
     .fc-pill-rect {
       fill: var(--paper);
       stroke: var(--rule-muted);
-      stroke-width: 1;
+      stroke-width: 1.1;
     }
 
     .fc-pill-text {
       font-family: var(--font-mono);
-      font-size: 10.5px;
-      fill: var(--ink-muted);
+      font-size: 11.5px;
+      font-weight: 500;
+      fill: var(--ink);
     }
 
     .fc-edge-label.is-active .fc-pill-rect {
+      fill: var(--inv-bg);
       stroke: var(--rule);
       stroke-width: 1.5;
     }
 
     .fc-edge-label.is-active .fc-pill-text {
-      fill: var(--ink);
+      fill: var(--inv-ink);
       font-weight: 600;
     }
 
-    .fc-edge-label.is-dim { opacity: 0.42; }
+    .fc-edge-label.is-dim { opacity: 0.56; }
 
     /* Compact Live Step Card beneath Flowchart */
     .step-card {
@@ -567,7 +573,7 @@
 
     @media (min-width: 860px) {
       .step-card {
-        grid-template-columns: 240px 1fr 310px;
+        grid-template-columns: 260px 1fr;
       }
     }
 
@@ -630,177 +636,8 @@
       color: var(--ink-muted);
     }
 
-    .type-box {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px;
-      border: 1px solid var(--rule);
-      background: var(--paper);
-      padding: 9px 11px;
-    }
-
-    .type-box code {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 500;
-      overflow-wrap: break-word;
-      word-break: break-word;
-      flex: 1;
-      min-width: 140px;
-    }
-
-    .copy-btn {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.1em;
-      text-transform: uppercase;
-      border: 1px solid var(--rule);
-      padding: 5px 9px;
-      flex-shrink: 0;
-      background: var(--paper);
-      color: var(--ink);
-    }
-
-    .copy-btn:hover { background: var(--inv-bg); color: var(--inv-ink); }
-
     /* =========================================================================
-       4. YOUR PATH (COMPACT MASTERY TRACK)
-       ========================================================================= */
-    .path-scroll {
-      overflow-x: auto;
-      padding: 6px 0 12px;
-      -webkit-overflow-scrolling: touch;
-    }
-
-    .path-track {
-      min-width: 1120px;
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(13, 1fr);
-      gap: 6px;
-      padding-top: 6px;
-    }
-
-    .path-line {
-      position: absolute;
-      top: 15px;
-      left: 4.5%;
-      right: 4.5%;
-      height: 1px;
-      background: var(--rule-muted);
-      z-index: 0;
-    }
-
-    .path-node {
-      position: relative;
-      z-index: 1;
-      display: flex;
-      flex-direction: column;
-      align-items: center;
-      text-align: center;
-      gap: 6px;
-      padding: 0 3px;
-    }
-
-    .path-node:hover .path-cmd { text-decoration: underline; }
-
-    .path-dot {
-      width: 18px;
-      height: 18px;
-      border-radius: 50% !important;
-      border: 1.5px solid var(--rule);
-      background: var(--paper);
-      position: relative;
-      overflow: hidden;
-    }
-
-    .path-dot.read::before {
-      content: '';
-      position: absolute;
-      left: 0;
-      top: 0;
-      width: 50%;
-      height: 100%;
-      background: var(--ink);
-    }
-
-    .path-dot.mastered { background: var(--ink); }
-
-    .path-cmd {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 500;
-      line-height: 1.25;
-      word-break: break-word;
-    }
-
-    .path-role-tag {
-      font-family: var(--font-mono);
-      font-size: 9.5px;
-      font-weight: 600;
-      padding: 1px 5px;
-      border: 1px solid var(--rule);
-    }
-
-    .path-role-tag.builder {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    .path-legend {
-      margin-top: 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 10px 18px;
-      font-size: 15px;
-      color: var(--ink-muted);
-    }
-
-    .legend-group {
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      gap: 14px;
-    }
-
-    .legend-item {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-    }
-
-    .legend-swatch {
-      width: 11px;
-      height: 11px;
-      border-radius: 50% !important;
-      border: 1.3px solid var(--rule);
-      display: inline-block;
-      position: relative;
-      overflow: hidden;
-    }
-
-    .legend-swatch.half::before {
-      content: '';
-      position: absolute;
-      left: 0; top: 0; width: 50%; height: 100%;
-      background: var(--ink);
-    }
-
-    .legend-swatch.full { background: var(--ink); }
-
-    .reset-btn {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      text-decoration: underline;
-      color: var(--ink);
-    }
-
-    /* =========================================================================
-       5. THE 13 COMMANDS: GENEROUS EDITORIAL GRID
+       4. THE 13 COMMANDS: GENEROUS EDITORIAL GRID
        ========================================================================= */
     .filter-bar {
       display: inline-flex;
@@ -1253,10 +1090,6 @@
             <span>SEARCH</span>
             <span class="keycap">/</span>
           </button>
-          <div class="theme-toggle" role="group" aria-label="Theme toggle">
-            <button id="btn-dark" type="button" onclick="setTheme('dark')">DARK</button>
-            <button id="btn-light" type="button" onclick="setTheme('light')">LIGHT</button>
-          </div>
         </div>
       </div>
 
@@ -1332,13 +1165,13 @@
           <button type="button" id="btn-play" class="ctrl-btn" onclick="togglePlay()">Auto-Play</button>
         </div>
         <div class="flow-meta-right">
-          <span id="step-counter" style="font-weight:600; color:var(--ink);">Step 1 of 9</span>
+          <span id="step-counter" style="font-weight:600; color:var(--ink);">Step 1 of 10</span>
           <span>Click any box or use <span class="keycap">&larr;</span> <span class="keycap">&rarr;</span></span>
         </div>
       </div>
 
       <div class="flow-frame">
-        <svg id="flow-svg" class="flow-svg" viewBox="0 0 1240 800" role="img" aria-label="Interactive Architect and Builder state flowchart"></svg>
+        <svg id="flow-svg" class="flow-svg" viewBox="0 0 1100 950" role="img" aria-label="Interactive Architect and Builder state flowchart"></svg>
       </div>
 
       <div class="step-card" id="step-card"></div>
@@ -1347,33 +1180,7 @@
     <hr class="rule-full" />
 
     <!-- =====================================================================
-         4. YOUR PATH (COMPACT MASTERY TRACK)
-         ===================================================================== -->
-    <section id="path" class="section-block">
-      <div class="section-head-row">
-        <h2 class="section-title">YOUR PATH</h2>
-      </div>
-
-      <div class="path-scroll">
-        <div class="path-track" id="path-track"></div>
-      </div>
-
-      <div class="path-legend">
-        <div class="legend-group">
-          <span class="legend-item"><span class="legend-swatch"></span> unread</span>
-          <span class="legend-item"><span class="legend-swatch half"></span> read</span>
-          <span class="legend-item"><span class="legend-swatch full"></span> mastered</span>
-          <span class="legend-item"><span class="path-role-tag">A</span> Architect</span>
-          <span class="legend-item"><span class="path-role-tag builder">B</span> Builder</span>
-        </div>
-        <button type="button" class="reset-btn" onclick="resetProgress()">Reset progress</button>
-      </div>
-    </section>
-
-    <hr class="rule-full" />
-
-    <!-- =====================================================================
-         5. THE 13 COMMANDS: IN PLAIN ENGLISH
+         4. THE 13 COMMANDS: IN PLAIN ENGLISH
          ===================================================================== -->
     <section id="commands" class="section-block">
       <div class="section-head-row">
@@ -1405,11 +1212,11 @@
             <tbody>
               <tr>
                 <td>[think]</td>
-                <td>Architect&rsquo;s read-only mode (maps Antigravity <span class="mono">plan</span>). Stay here while running <span class="mono">/spec brainstorm</span>, <span class="mono">/spec update</span>, <span class="mono">/create-job</span>, or <span class="mono">/inspect</span>.</td>
+                <td>Architect&rsquo;s read-only mode (maps Antigravity <span class="mono">plan</span>). Stay here while running <span class="mono">/spec brainstorm</span>, <span class="mono">/spec update</span>, <span class="mono">/inspect</span>, or <span class="mono">/state resume</span>.</td>
               </tr>
               <tr>
                 <td>[write]</td>
-                <td>Architect&rsquo;s doc &amp; relay write mode (maps <span class="mono">default</span>, <span class="mono">accept-edits</span>, or <span class="mono">auto</span> &mdash; no wrong-mode warnings). Tap <span class="mono">Shift+Tab</span> here for <span class="mono">/spike</span>, <span class="mono">/spec write</span>, <span class="mono">/send-job</span>, <span class="mono">/state</span>, <span class="mono">/init-project</span>, <span class="mono">/audit</span>, or <span class="mono">/security</span>.</td>
+                <td>Architect&rsquo;s doc &amp; relay write mode (maps <span class="mono">default</span>, <span class="mono">accept-edits</span>, or <span class="mono">auto</span> &mdash; no wrong-mode warnings). Tap <span class="mono">Shift+Tab</span> here for <span class="mono">/spike</span>, <span class="mono">/spec write</span>, <span class="mono">/create-jobs</span>, <span class="mono">/send-job</span>, <span class="mono">/state save</span>, <span class="mono">/init-project</span>, <span class="mono">/audit</span>, or <span class="mono">/security</span>.</td>
               </tr>
               <tr>
                 <td>[working]</td>
@@ -1427,7 +1234,7 @@
             <tbody>
               <tr>
                 <td>.agent/RESEARCH.md</td>
-                <td>Compact (&lt;60-line) research brief written by <span class="mono">/spike</span>; read automatically by <span class="mono">/spec</span> and <span class="mono">/create-job</span> when present.</td>
+                <td>Compact (&lt;60-line) research brief written by <span class="mono">/spike</span>; read automatically by <span class="mono">/spec</span>, <span class="mono">/create-jobs</span>, and <span class="mono">/send-job</span> when present.</td>
               </tr>
               <tr>
                 <td>.agent/NEXT_TASK.md</td>
@@ -1463,11 +1270,11 @@
               </tr>
               <tr>
                 <td>~140k Memory Reset</td>
-                <td>When Architect&rsquo;s chat gets long, tap <span class="mono">Shift+Tab</span> to <span class="mono">[write]</span> &rarr; <span class="mono">/state save</span> &rarr; <span class="mono">/clear</span> &rarr; <span class="mono">/state resume</span>.</td>
+                <td>Anytime Architect&rsquo;s chat nears ~140k tokens (even mid-brainstorm), tap <span class="mono">Shift+Tab</span> to <span class="mono">[write]</span> &rarr; <span class="mono">/state save</span> &rarr; <span class="mono">/clear</span>, then <span class="mono">/state resume</span> in <span class="mono">[write]</span> or <span class="mono">[think]</span>.</td>
               </tr>
               <tr>
                 <td>Mid-Job Pause</td>
-                <td>Type <span class="mono">pause</span> in Builder. It notes what is left, you <span class="mono">/clear</span> Builder, and Architect sends the rest via <span class="mono">/send-job</span>.</td>
+                <td>Type <span class="mono">pause</span> in Builder. It saves what is left to <span class="mono">.agent/LAST_RESULT.md</span>, you <span class="mono">/clear</span> Builder, and resume directly with <span class="mono">/build</span> (or <span class="mono">/build go</span>) in Builder.</td>
               </tr>
             </tbody>
           </table>
@@ -1476,7 +1283,6 @@
             <pre>agy-arch   # Tab 1: &lt; ARCHITECT &gt; · gemini-4-neon-high · [think] ↔ [write]
 agy-build  # Tab 2: &lt; BUILDER &gt;   · gemini-helium-medium · [working]
 agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pre>
-            <button type="button" class="copy-btn" onclick="copyText(this, 'agy-arch\nagy-build')">COPY</button>
           </div>
         </div>
       </div>
@@ -1673,10 +1479,10 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         syntax: '/init-project [refresh]',
         example: '/init-project refresh',
         flowScenario: 'normal',
-        flowNode: 'spec',
-        desc: 'Sets up any project in a minute. Detects your tools, offers to install fast local checkers, and writes the starter guides both tabs share.',
+        flowNode: 'init',
+        desc: 'Sets up any project in a minute. Detects your stack on existing repos — or asks follow-up questions on an empty folder instead of guessing — offers local checkers, and writes the starter guides both tabs share.',
         when: 'Run once on a brand-new project in agy-arch [write] mode, or with refresh whenever you want to update your project guides.',
-        touches: 'Writes AGENTS.md, GEMINI.md, CODEBASE_MAP.md, TASKS.md, and .jscpd.json. Never reads through your whole codebase.',
+        touches: 'Writes AGENTS.md, GEMINI.md, CODEBASE_MAP.md, JOB-SHEET.md, and .jscpd.json. Never reads through your whole codebase.',
         usages: [
           { cmd: '/init-project', note: 'Full 4-question setup and optional tool install.' },
           { cmd: '/init-project refresh', note: 'Refresh your project guides without reinstalling tools.' }
@@ -1698,14 +1504,14 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         flowScenario: 'normal',
         flowNode: 'spike',
         desc: 'Optional pre-planning research spike for any stack. Checks local manifests if present, verifies live docs, versions, and limits online, and saves a compact (<60-line) .agent/RESEARCH.md.',
-        when: 'Use in agy-arch in [write] mode before /spec brainstorm or /create-job whenever you want real-world facts verified instead of guessing.',
+        when: 'Use in agy-arch in [write] mode before /spec brainstorm, /create-jobs, or /send-job whenever you want real-world facts verified instead of guessing.',
         touches: 'Writes ONLY .agent/RESEARCH.md (<60 lines). Never edits source code, never bulk-reads files, and marks uncheckable details UNVERIFIED.',
         usages: [
           { cmd: '/spike <topic or question>', note: 'Check local context, verify live docs/versions/limits, write .agent/RESEARCH.md.' }
         ],
         quiz: {
           q: 'What should you do right after /spike finishes writing .agent/RESEARCH.md?',
-          options: ['Run /clear to flush search noise, then switch to [think] mode for /spec brainstorm or /create-job', 'Start editing source code directly in Architect', 'Run /finish-job in Builder'],
+          options: ['Run /clear to flush search noise, then switch to [think] mode for /spec brainstorm (or stay in [write] for /create-jobs)', 'Start editing source code directly in Architect', 'Run /finish-job in Builder'],
           correct: 0
         }
       },
@@ -1720,12 +1526,12 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         flowScenario: 'normal',
         flowNode: 'spec',
         desc: 'Unhurried, back-and-forth Spec Workshop. Brainstorm goals, tricky cases, and what to leave out in [think] mode with zero files written, then switch to [write] mode and run /spec write.',
-        when: 'Use at the start of a new project or milestone. Automatically reads .agent/RESEARCH.md if present; after /spec write locks in your plan, run /clear.',
-        touches: 'Reads .agent/RESEARCH.md if present; writes zero files during brainstorm or update; /spec write saves SPEC.md and Builder-sized jobs in TASKS.md.',
+        when: 'Use at the start of a new project or milestone. Automatically reads .agent/RESEARCH.md if present; after /spec write locks SPEC.md, run /create-jobs.',
+        touches: 'Reads .agent/RESEARCH.md if present; writes zero files during brainstorm or update; /spec write saves ONLY SPEC.md.',
         usages: [
           { cmd: '/spec brainstorm <topic>', note: 'Multi-turn discovery workshop in [think] mode (zero files written).' },
           { cmd: '/spec update <topic>', note: 'Multi-turn workshop for a new milestone in an existing project.' },
-          { cmd: '/spec write', note: 'Switch via Shift+Tab to [write] mode, then write SPEC.md and TASKS.md.' }
+          { cmd: '/spec write', note: 'Switch via Shift+Tab to [write] mode, then write SPEC.md and run /create-jobs.' }
         ],
         quiz: {
           q: 'What should you do before running /spec write after brainstorming in [think] mode?',
@@ -1734,25 +1540,25 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         }
       },
       {
-        id: 'create-job',
+        id: 'create-jobs',
         stage: 2,
-        name: '/create-job',
+        name: '/create-jobs',
         role: 'ARCHITECT',
-        model: 'Gemini-Neon (High) · agy-arch in [think] mode',
-        syntax: '/create-job [topic]',
-        example: '/create-job',
+        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
+        syntax: '/create-jobs [topic]',
+        example: '/create-jobs',
         flowScenario: 'normal',
-        flowNode: 'create',
-        desc: 'Picks the next small job from your plan, checks only the relevant files, and agrees with you on edge cases and where to place tests. Zero files written.',
-        when: 'Use in agy-arch in [think] mode to shape the next piece of work before sending it to Builder.',
-        touches: 'Read-only: checks your project guides, .agent/RESEARCH.md (if present), SPEC.md, TASKS.md, and only the exact code lines needed.',
+        flowNode: 'create_jobs',
+        desc: 'Reads SPEC.md (and local guides if present) and writes JOB-SHEET.md — a clearly numbered checklist (1, 2, 3, …) of Builder-sized jobs ([ ] / [x]) needed to complete the spec.',
+        when: 'Run in agy-arch in [write] mode right after /spec write (staying in [write], or after /clear) to generate your numbered job sheet.',
+        touches: 'Writes ONLY JOB-SHEET.md. Reads SPEC.md, .agent/RESEARCH.md, AGENTS.md, and CODEBASE_MAP.md without bulk-reading source code.',
         usages: [
-          { cmd: '/create-job', note: 'Pick the next unchecked job from TASKS.md.' },
-          { cmd: '/create-job <topic>', note: 'Shape a specific job or feature from your plan.' }
+          { cmd: '/create-jobs', note: 'Break SPEC.md into a clearly numbered Builder-sized checklist in JOB-SHEET.md.' },
+          { cmd: '/create-jobs <topic>', note: 'Generate or append numbered jobs for a specific milestone or section of SPEC.md.' }
         ],
         quiz: {
-          q: 'Which mode should Architect stay in while running /create-job?',
-          options: ['[think] mode (read-only safety switch ON)', '[write] mode', '[working] mode'],
+          q: 'Which mode and file does /create-jobs use?',
+          options: ['Architect [write] mode — reads SPEC.md and writes JOB-SHEET.md', 'Architect [think] mode — writes zero files', 'Builder [working] mode — writes code directly'],
           correct: 0
         }
       },
@@ -1762,19 +1568,20 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         name: '/send-job',
         role: 'ARCHITECT',
         model: 'Gemini-Neon (High) · agy-arch in [write] mode',
-        syntax: '/send-job',
-        example: '/send-job',
+        syntax: '/send-job [job#]',
+        example: '/send-job  or  /send-job 132',
         flowScenario: 'normal',
         flowNode: 'send',
-        desc: 'Writes the short (<45-line) work order into .agent/NEXT_TASK.md with the exact list of files Builder is allowed to read. Works for both new jobs and /inspect fix passes.',
-        when: 'Tap Shift+Tab to [write] mode and run /send-job once you are happy with /create-job, or right after /inspect flags something to fix.',
-        touches: 'Writes ONLY .agent/NEXT_TASK.md. Never edits app code or touches Git.',
+        desc: 'Sends the next undone ([ ]) numbered job from JOB-SHEET.md (or a specific job number like /send-job 132, or an /inspect fix loop), briefly checks live relevant code hunks, and writes the short (<45-line) work order into .agent/NEXT_TASK.md.',
+        when: 'Use bare /send-job in agy-arch [write] mode for the next job (or right after /inspect flags a fix), or pass a specific job number from JOB-SHEET.md.',
+        touches: 'Writes ONLY .agent/NEXT_TASK.md (including the job number & title from JOB-SHEET.md). Never edits app code or touches Git.',
         usages: [
-          { cmd: '/send-job', note: 'Write the agreed work order (or fix list) to .agent/NEXT_TASK.md.' }
+          { cmd: '/send-job', note: 'Send the next undone ([ ]) numbered job from JOB-SHEET.md (or package an /inspect fix loop).' },
+          { cmd: '/send-job <job#>', note: 'Send a specific numbered job from JOB-SHEET.md (e.g., /send-job 132).' }
         ],
         quiz: {
-          q: 'When do you use /send-job?',
-          options: ['In [write] mode for both brand-new jobs and /inspect fix loops', 'Only after Builder runs /finish-job', 'Inside Builder Tab 2'],
+          q: 'How do you send a specific job from JOB-SHEET.md instead of the next undone one?',
+          options: ['Pass its number, like /send-job 132 (otherwise bare /send-job sends the next undone job)', 'Edit .agent/NEXT_TASK.md by hand in Builder', 'Run /build 132 in Tab 2'],
           correct: 0
         }
       },
@@ -1783,21 +1590,21 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         stage: 2,
         name: '/state',
         role: 'ARCHITECT',
-        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
+        model: 'Gemini-Neon (High) · [write] save · [think]/[write] resume',
         syntax: '/state <save | resume>',
         example: '/state save',
         flowScenario: 'full',
         flowNode: 'state',
-        desc: 'Saves the Architect’s working memory before you clear a long chat, then brings it right back with a quick check for any new Git commits.',
-        when: 'Use in agy-arch in [write] mode when your chat approaches ~140k tokens and starts feeling heavy.',
-        touches: 'Writes and reads .agent/STATE.md only. Never edits code or touches Git.',
+        desc: 'Saves the Architect’s working memory from any stage (brainstorming, planning, or job loop) before you clear a ~140k chat, then brings it right back with a Git drift check.',
+        when: 'Use anytime Architect approaches ~140k tokens: switch to [write] for /state save -> /clear, then run /state resume in either [write] or [think] mode.',
+        touches: 'Writes .agent/STATE.md on save (in [write] mode) and reads it on resume (in [write] or [think] mode). Never edits code or touches Git.',
         usages: [
-          { cmd: '/state save', note: 'Save decisions and next step before running /clear.' },
-          { cmd: '/state resume', note: 'Reload your saved memory in the fresh chat.' }
+          { cmd: '/state save', note: 'Switch to [write] mode to save decisions and next step before /clear.' },
+          { cmd: '/state resume', note: 'Reload your saved memory after /clear in either [write] or [think] mode.' }
         ],
         quiz: {
           q: 'Which tab is allowed to run /state save and /state resume?',
-          options: ['Architect Tab 1 only', 'Builder Tab 2 only', 'Both tabs'],
+          options: ['Architect Tab 1 only (usable from any Architect stage near ~140k)', 'Builder Tab 2 only', 'Both tabs'],
           correct: 0
         }
       },
@@ -1949,9 +1756,9 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         example: '/finish-job',
         flowScenario: 'normal',
         flowNode: 'finish',
-        desc: 'Builder-owned Git finish on your cue. Checks for leaked secrets, reuses Builder’s fresh PASS receipt if nothing changed, commits cleanly, pushes, and reminds you to /clear Builder.',
+        desc: 'Builder-owned Git finish on your cue. Checks for leaked secrets, reuses Builder’s fresh PASS receipt if nothing changed, marks the job done ([x]) on JOB-SHEET.md, commits cleanly, pushes, and reminds you to /clear Builder.',
         when: 'Run in agy-build in [working] mode once /inspect is clean (or right after /build PASS if you want to skip inspection), then run /clear.',
-        touches: 'Stages only verified files, commits with a clear message, and pushes to Git so Architect never has to run Git writes.',
+        touches: 'Marks the completed job [x] on JOB-SHEET.md, stages verified files + JOB-SHEET.md, commits with a clear message, and pushes to Git so progress stays in sync.',
         usages: [
           { cmd: '/finish-job', note: 'Verify, commit, and push your finished job.' },
           { cmd: '/finish-job check', note: 'Read-only dry-run to preview diff and secret scan.' },
@@ -1967,84 +1774,95 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
 
     const STAGES = [
       { num: 1, title: 'Stage 1: Starting & Spec Workshop' },
-      { num: 2, title: 'Stage 2: Creating Jobs & Memory' },
+      { num: 2, title: 'Stage 2: Job Sheet, Handoff & Memory' },
       { num: 3, title: 'Stage 3: Building & Rescue' },
       { num: 4, title: 'Stage 4: Inspecting & Finishing' }
     ];
 
     /* =========================================================================
-       FLOWCHART DATA (STRICT NON-OVERLAPPING 1240x800 COORDINATES, v1.1)
+       FLOWCHART DATA (1:1 LEGIBLE 1100x950 LAYOUT, ZERO CROSSINGS, v1.1)
        ========================================================================= */
     const FLOW_NODES = [
-      // Row 1A (y=92..184, h=92, cy=138): ARCHITECT TAB 1
+      // Row 1 (y=58..154, h=96, cy=106): SETUP & PLAN ONCE PER MILESTONE
       {
-        id: 'spec', type: 'rect', role: 'ARCHITECT',
-        x: 28, y: 92, w: 206, h: 92,
-        title: 'SPEC WORKSHOP', sub: '/spec brainstorm / write', mode: 'agy-arch in [think] mode',
-        roleTag: 'Architect · agy-arch in [think] → [write]',
-        stepTitle: 'Brainstorm freely, then write your plan',
-        stepBody: 'Stay in [think] mode for /spec brainstorm <topic> (or /spec update) and chat back and forth with zero files written. When ready, tap Shift+Tab to [write] mode, run /spec write, then /clear.',
-        typeText: '/spec brainstorm <topic> → Shift+Tab → /spec write'
-      },
-      {
-        id: 'create', type: 'rect', role: 'ARCHITECT',
-        x: 264, y: 92, w: 204, h: 92,
-        title: '1. CREATE JOB', sub: '/create-job', mode: 'agy-arch in [think] mode',
-        roleTag: 'Architect · agy-arch in [think] mode',
-        stepTitle: 'Pick the next small job & agree on tests',
-        stepBody: 'In agy-arch [think] mode, /create-job picks the next item from your plan, reads only the relevant code, and agrees on edge cases and test seams with zero files written.',
-        typeText: '/create-job'
-      },
-      {
-        id: 'cap', type: 'diamond', role: 'ARCHITECT',
-        cx: 546, cy: 138, rx: 52, ry: 46,
-        title: '~140k?', sub: '', mode: '',
-        roleTag: 'Architect · Tab 1 · Memory check',
-        stepTitle: 'Check if Architect’s chat is getting full',
-        stepBody: 'If the token meter is near 140k, flip to [write] mode, save memory, and clear before sending the job. Otherwise move straight to /send-job.',
-        typeText: '/state save'
-      },
-      {
-        id: 'send', type: 'rect', role: 'ARCHITECT',
-        x: 646, y: 92, w: 210, h: 92,
-        title: '2. SEND JOB', sub: '/send-job', mode: 'agy-arch in [write] mode',
+        id: 'init', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
+        x: 28, y: 58, w: 168, h: 96,
+        title: 'INIT PROJECT', sub: '/init-project', mode: '[write] · agy-arch',
         roleTag: 'Architect · agy-arch in [write] mode',
-        stepTitle: 'Write the short Builder work order',
-        stepBody: 'Tap Shift+Tab to [write] mode and run /send-job to write a <45-line work order into .agent/NEXT_TASK.md (works for both new jobs and /inspect fix passes).',
+        stepTitle: 'Bootstrap repo guides & local analyzers once',
+        stepBody: 'Step 1 on any project. Auto-detects your stack on existing repos — or asks follow-up questions on an empty folder (what you are building, stack, tests) instead of guessing — then optionally installs local checkers and writes AGENTS.md, GEMINI.md, CODEBASE_MAP.md, JOB-SHEET.md, and .jscpd.json.',
+        typeText: '/init-project'
+      },
+      {
+        id: 'spike', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
+        x: 236, y: 58, w: 172, h: 96,
+        title: 'SPIKE (OPTIONAL)', sub: '/spike <topic>', mode: '[write] · agy-arch',
+        roleTag: 'Architect · agy-arch in [write] mode',
+        stepTitle: 'Verify live docs & options before planning',
+        stepBody: 'Optional pre-planning research spike. Checks local manifests if present, verifies current versions, limits, and trade-offs online, and writes a <60-line .agent/RESEARCH.md. Run /clear, then switch to [think] mode for /spec brainstorm.',
+        typeText: '/spike <topic or question> → /clear'
+      },
+      {
+        id: 'spec', type: 'rect', role: 'ARCHITECT', modeKind: 'think',
+        x: 448, y: 58, w: 208, h: 96,
+        title: 'SPEC WORKSHOP', sub: '/spec brainstorm|update', mode: '[think] · agy-arch',
+        roleTag: 'Architect · agy-arch in [think] mode',
+        stepTitle: 'Brainstorm goals & edge cases in read-only mode',
+        stepBody: 'Stay in [think] mode for /spec brainstorm <topic> (or /spec update) and chat back and forth with zero files written. Reads .agent/RESEARCH.md automatically if present.',
+        typeText: '/spec brainstorm <topic>'
+      },
+      {
+        id: 'spec_write', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
+        x: 696, y: 58, w: 168, h: 96,
+        title: 'WRITE SPEC', sub: '/spec write', mode: '[write] · agy-arch',
+        roleTag: 'Architect · agy-arch in [write] mode',
+        stepTitle: 'Lock in SPEC.md',
+        stepBody: 'Tap Shift+Tab to [write] mode and run /spec write to distill the workshop into SPEC.md, then run /create-jobs (staying in [write], or after /clear).',
+        typeText: '/spec write'
+      },
+      {
+        id: 'create_jobs', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
+        x: 904, y: 58, w: 168, h: 96,
+        title: 'CREATE JOBS', sub: '/create-jobs', mode: '[write] · agy-arch',
+        roleTag: 'Architect · agy-arch in [write] mode',
+        stepTitle: 'Generate clearly numbered JOB-SHEET.md',
+        stepBody: 'In agy-arch [write] mode, /create-jobs reads SPEC.md (plus .agent/RESEARCH.md, AGENTS.md, and CODEBASE_MAP.md if present) and writes a clearly numbered (1, 2, 3, …) [ ] / [x] checklist in JOB-SHEET.md.',
+        typeText: '/create-jobs'
+      },
+
+      // Row 2 (y=232..328, h=96, cy=280): ARCHITECT REPEATING CORE LOOP
+      {
+        id: 'send', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
+        x: 412, y: 232, w: 220, h: 96,
+        title: '1. SEND JOB', sub: '/send-job', mode: '[write] · agy-arch',
+        roleTag: 'Architect · agy-arch in [write] mode',
+        stepTitle: 'Send next job (or /send-job <job#>), inspect hunks',
+        stepBody: 'In agy-arch [write] mode, bare /send-job sends the next undone ([ ]) numbered job from JOB-SHEET.md (or pass a specific number like /send-job 132, or package an /inspect fix loop). Briefly checks live relevant code hunks and writes the <45-line .agent/NEXT_TASK.md work order.',
         typeText: '/send-job'
       },
       {
-        id: 'inspect', type: 'rect', role: 'ARCHITECT',
-        x: 996, y: 92, w: 212, h: 92,
-        title: '4. INSPECT WORK', sub: '/inspect', mode: 'agy-arch in [think] mode',
+        id: 'inspect', type: 'rect', role: 'ARCHITECT', modeKind: 'think',
+        x: 844, y: 232, w: 228, h: 96,
+        title: '3. INSPECT WORK', sub: '/inspect', mode: '[think] · agy-arch',
         roleTag: 'Architect · agy-arch in [think] mode',
         stepTitle: 'Zero-argument pre-commit inspection',
         stepBody: 'In agy-arch [think] mode, run bare /inspect to read Builder’s uncommitted diff and LAST_RESULT.md (Standards blind first, then Spec). If issues turn up, Shift+Tab to [write] mode and run /send-job to fix.',
         typeText: '/inspect'
       },
 
-      // Row 1B (y=244..332, h=88, cy=288): ARCHITECT RESEARCH SPIKE & ESCAPE HATCHES
+      // Row 3 (y=394..490): ARCHITECT ANYTIME UTILITY & RESCUE HATCH
       {
-        id: 'spike', type: 'rect', role: 'ARCHITECT',
-        x: 28, y: 244, w: 206, h: 88,
-        title: 'SPIKE (OPTIONAL)', sub: '/spike <topic>', mode: 'agy-arch in [write] mode',
-        roleTag: 'Architect · agy-arch in [write] mode',
-        stepTitle: 'Verify live docs & options before planning',
-        stepBody: 'Optional pre-planning research spike. Checks local manifests if present, verifies current versions, limits, and trade-offs online, and writes a <60-line .agent/RESEARCH.md. Run /clear, then switch to [think] mode for /spec brainstorm or /create-job.',
-        typeText: '/spike <topic or question> → /clear'
-      },
-      {
-        id: 'state', type: 'rect', role: 'ARCHITECT',
-        x: 440, y: 244, w: 212, h: 88,
-        title: 'RESET MEMORY', sub: '/state save → /clear', mode: 'agy-arch in [write] mode',
-        roleTag: 'Architect · agy-arch in [write] mode',
-        stepTitle: 'Refresh memory without losing decisions',
-        stepBody: 'Tap Shift+Tab to [write] mode, save your goal and decisions to .agent/STATE.md, run /clear to reset tokens to zero, then reload cleanly with /state resume.',
+        id: 'state', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
+        x: 60, y: 394, w: 268, h: 88,
+        title: 'RESET MEMORY (~140k)', sub: '/state save → /clear → resume', mode: '[write] save · any mode resume',
+        roleTag: 'Architect · Any State · ~140k Tokens',
+        stepTitle: 'Reset Architect memory from any stage',
+        stepBody: 'Whenever Architect nears ~140k tokens — even mid-brainstorm during /spec, or during /create-jobs, /send-job, or /inspect — flip Shift+Tab to [write], run /state save -> /clear, then run /state resume in either [write] or [think] mode and pick up right where you left off.',
         typeText: '/state save → /clear → /state resume'
       },
       {
-        id: 'debug', type: 'rect', role: 'ARCHITECT',
-        x: 778, y: 244, w: 212, h: 88,
+        id: 'debug', type: 'rect', role: 'ARCHITECT', modeKind: 'rescue',
+        x: 620, y: 398, w: 200, h: 92,
         title: 'RESCUE BUG', sub: '/debug last', mode: 'Fresh High tab',
         roleTag: 'Fresh High Tab · Rescue Only',
         stepTitle: 'Hunt the root cause from scratch',
@@ -2052,11 +1870,11 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         typeText: '/debug last'
       },
 
-      // Row 3A (y=520..612, h=92, cy=566): BUILDER TAB 2
+      // Row 4 (y=656..752, h=96, cy=704): BUILDER TAB 2
       {
-        id: 'build', type: 'rect', role: 'BUILDER',
-        x: 576, y: 520, w: 214, h: 92,
-        title: '3. BUILD JOB', sub: '/build  or  /build go', mode: 'agy-build in [working] mode',
+        id: 'build', type: 'rect', role: 'BUILDER', modeKind: 'working',
+        x: 412, y: 656, w: 220, h: 96,
+        title: '2. BUILD JOB', sub: '/build  or  /build go', mode: '[working] · agy-build',
         roleTag: 'Builder · agy-build in [working] mode',
         stepTitle: 'Build & verify the work order',
         stepBody: 'Builder reads only the files listed in NEXT_TASK.md, builds the change, runs verification, writes LAST_RESULT.md, and nudges you: "I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job."',
@@ -2064,7 +1882,7 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
       },
       {
         id: 'verify', type: 'diamond', role: 'BUILDER',
-        cx: 884, cy: 566, rx: 64, ry: 46,
+        cx: 720, cy: 704, rx: 62, ry: 48,
         title: 'Tests pass?', sub: '', mode: '',
         roleTag: 'Builder · Tab 2 · 2-Strike Guard',
         stepTitle: 'Verify build and tests',
@@ -2072,29 +1890,29 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         typeText: 'Runs ## Verify automatically'
       },
       {
-        id: 'finish', type: 'rect', role: 'BUILDER',
-        x: 996, y: 520, w: 212, h: 92,
-        title: '5. FINISH & CLEAR', sub: '/finish-job → /clear', mode: 'agy-build in [working] mode',
+        id: 'finish', type: 'rect', role: 'BUILDER', modeKind: 'working',
+        x: 844, y: 656, w: 228, h: 96,
+        title: '4. FINISH & CLEAR', sub: '/finish-job → /clear', mode: '[working] · agy-build',
         roleTag: 'Builder · agy-build in [working] mode',
-        stepTitle: 'Commit, push & clear Builder',
-        stepBody: 'Once /inspect looks clean (or right after /build PASS if you skip inspection), run /finish-job in Builder to guard secrets, reuse the fresh PASS receipt, commit, and push, then run /clear.',
+        stepTitle: 'Mark done on JOB-SHEET.md, commit & clear',
+        stepBody: 'Once /inspect looks clean (or right after /build PASS if you skip inspection), run /finish-job in Builder to guard secrets, mark the completed job [x] on JOB-SHEET.md, commit, and push, then run /clear in Builder. When ready for the next job, run /send-job in Tab 1.',
         typeText: '/finish-job  →  /clear'
       },
 
-      // Row 3B (y=674..762, h=88, cy=718)
+      // Row 5 (y=806..894, h=88, cy=850): BUILDER SIDE LOOPS
       {
-        id: 'pause', type: 'rect', role: 'BUILDER',
-        x: 154, y: 674, w: 224, h: 88,
-        title: 'PAUSE MID-JOB', sub: 'Type "pause" → /clear', mode: 'agy-build in [working] mode',
+        id: 'pause', type: 'rect', role: 'BUILDER', modeKind: 'working',
+        x: 72, y: 806, w: 224, h: 88,
+        title: 'PAUSE MID-JOB', sub: 'Type "pause" → /clear', mode: '[working] · agy-build',
         roleTag: 'Builder · agy-build in [working] mode',
         stepTitle: 'Stop cleanly halfway through',
-        stepBody: 'Type "pause" anytime you need to stop early. Builder saves what is left into LAST_RESULT.md, you /clear Builder, and Architect sends the rest via /send-job.',
+        stepBody: 'Type "pause" anytime you need to stop early. Builder saves what is left into LAST_RESULT.md, you /clear Builder, and whenever you are ready you resume directly with /build (or /build go) in Builder.',
         typeText: 'pause'
       },
       {
-        id: 'tdd', type: 'rect', role: 'BUILDER',
-        x: 576, y: 674, w: 214, h: 88,
-        title: 'RED → GREEN', sub: '/tdd (runs auto)', mode: 'agy-build in [working] mode',
+        id: 'tdd', type: 'rect', role: 'BUILDER', modeKind: 'working',
+        x: 412, y: 806, w: 220, h: 88,
+        title: 'RED → GREEN', sub: '/tdd (runs auto)', mode: '[working] · agy-build',
         roleTag: 'Builder · agy-build in [working] mode',
         stepTitle: 'One failing test at a time',
         stepBody: 'When the work order includes test seams, Builder automatically runs /tdd to write one failing test, make it pass, and repeat until the job is green.',
@@ -2103,36 +1921,36 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
     ];
 
     const FLOW_EDGES = [
-      { id: 'e_spike_spec', d: 'M 131 244 L 131 184', lx: 131, ly: 214, pw: 108, ph: 22, label: 'RESEARCH.md ↑' },
-      { id: 'e_spec_create', d: 'M 234 138 L 264 138', lx: null, ly: null, label: '' },
-      { id: 'e_create_cap', d: 'M 468 138 L 494 138', lx: null, ly: null, label: '' },
-      { id: 'e_cap_send', d: 'M 598 138 L 646 138', lx: 622, ly: 138, pw: 28, label: 'No' },
-      { id: 'e_cap_state', d: 'M 546 184 L 546 244', lx: 546, ly: 214, pw: 34, label: 'Yes' },
-      { id: 'e_state_create', d: 'M 440 288 L 392 288 L 392 184', lx: 392, ly: 236, pw: 54, label: 'Fresh' },
-      { id: 'e_send_build', d: 'M 683 184 L 683 520', lx: 683, ly: 400, pw: 134, ph: 26, label: 'NEXT_TASK.md ↓' },
-      { id: 'e_build_tdd', d: 'M 658 612 L 658 674', lx: 683, ly: 643, pw: 74, ph: 22, label: 'auto /tdd' },
-      { id: 'e_tdd_build', d: 'M 708 674 L 708 612', lx: null, ly: null, label: '' },
-      { id: 'e_build_verify', d: 'M 790 566 L 820 566', lx: null, ly: null, label: '' },
-      { id: 'e_verify_debug', d: 'M 884 520 L 884 332', lx: 884, ly: 400, pw: 124, ph: 26, label: '↑ BLOCKED (2x)' },
-      { id: 'e_debug_send', d: 'M 778 288 L 748 288 L 748 184', lx: 748, ly: 216, pw: 58, ph: 22, label: 'Repack' },
-      { id: 'e_verify_inspect', d: 'M 948 566 L 972 566 L 972 496 L 1054 496 L 1054 184', lx: 1054, ly: 400, pw: 138, ph: 26, label: '↑ LAST_RESULT.md' },
-      { id: 'e_verify_finish', d: 'M 884 612 L 884 664 L 1102 664 L 1102 612', lx: 993, ly: 664, pw: 146, ph: 22, label: 'PASS (skip /inspect)' },
-      { id: 'e_inspect_send', d: 'M 996 138 L 856 138', lx: 926, ly: 138, pw: 104, ph: 22, label: 'Issues → Fix' },
-      { id: 'e_inspect_finish', d: 'M 1164 184 L 1164 520', lx: 1164, ly: 288, pw: 68, ph: 24, label: 'Clean ↓' },
-      { id: 'e_finish_create', d: 'M 1208 566 L 1220 566 L 1220 60 L 366 60 L 366 92', lx: 751, ly: 60, pw: 76, ph: 22, label: 'Next job' },
-      { id: 'e_build_pause', d: 'M 576 584 L 468 584 L 468 718 L 378 718', lx: 468, ly: 650, pw: 66, ph: 22, label: '"pause"' },
-      { id: 'e_pause_send', d: 'M 320 674 L 320 344 L 664 344 L 664 184', lx: 320, ly: 400, pw: 74, ph: 26, label: '↑ PAUSED' }
+      { id: 'e_init_spike', d: 'M 196 106 L 236 106', lx: null, ly: null, label: '' },
+      { id: 'e_spike_spec', d: 'M 408 106 L 448 106', lx: null, ly: null, label: '' },
+      { id: 'e_spec_write', d: 'M 656 106 L 696 106', lx: null, ly: null, label: '' },
+      { id: 'e_write_jobs', d: 'M 864 106 L 904 106', lx: null, ly: null, label: '' },
+      { id: 'e_jobs_send', d: 'M 988 154 L 988 193 L 522 193 L 522 232', lx: 755, ly: 193, pw: 126, ph: 24, label: 'JOB-SHEET.md ↓' },
+      { id: 'e_send_build', d: 'M 522 328 L 522 656', lx: 522, ly: 564, pw: 140, ph: 26, label: 'NEXT_TASK.md ↓' },
+      { id: 'e_build_tdd', d: 'M 494 752 L 494 806', lx: 522, ly: 779, pw: 86, ph: 24, label: 'auto /tdd' },
+      { id: 'e_tdd_build', d: 'M 550 806 L 550 752', lx: null, ly: null, label: '' },
+      { id: 'e_build_verify', d: 'M 632 704 L 658 704', lx: null, ly: null, label: '' },
+      { id: 'e_verify_debug', d: 'M 720 656 L 720 490', lx: 720, ly: 564, pw: 132, ph: 26, label: '↑ BLOCKED (2x)' },
+      { id: 'e_debug_send', d: 'M 620 444 L 588 444 L 588 328', lx: 588, ly: 368, pw: 66, ph: 24, label: 'Repack' },
+      { id: 'e_verify_inspect', d: 'M 782 704 L 812 704 L 812 630 L 904 630 L 904 328', lx: 904, ly: 564, pw: 152, ph: 26, label: '↑ LAST_RESULT.md' },
+      { id: 'e_verify_finish', d: 'M 720 752 L 720 806 L 912 806 L 912 752', lx: 816, ly: 806, pw: 162, ph: 24, label: 'PASS (skip /inspect)' },
+      { id: 'e_inspect_send', d: 'M 844 280 L 632 280', lx: 738, ly: 280, pw: 112, ph: 24, label: 'Issues → Fix' },
+      { id: 'e_inspect_finish', d: 'M 1028 328 L 1028 656', lx: 1028, ly: 444, pw: 74, ph: 26, label: 'Clean ↓' },
+      { id: 'e_build_pause', d: 'M 412 718 L 348 718 L 348 850 L 296 850', lx: 348, ly: 782, pw: 74, ph: 24, label: '"pause"' },
+      { id: 'e_pause_build', d: 'M 184 806 L 184 684 L 412 684', lx: 298, ly: 684, pw: 118, ph: 24, label: 'Resume /build' }
     ];
 
     const SCENARIOS = [
       {
         id: 'normal',
-        label: '1. Spike → Spec → First Job',
+        label: '1. Init → Spec → First Job',
         steps: [
-          { node: 'spike', edges: [] },
+          { node: 'init', edges: [] },
+          { node: 'spike', edges: ['e_init_spike'] },
           { node: 'spec', edges: ['e_spike_spec'] },
-          { node: 'create', edges: ['e_spec_create'] },
-          { node: 'send', edges: ['e_create_cap', 'e_cap_send'] },
+          { node: 'spec_write', edges: ['e_spec_write'] },
+          { node: 'create_jobs', edges: ['e_write_jobs'] },
+          { node: 'send', edges: ['e_jobs_send'] },
           { node: 'build', edges: ['e_send_build'] },
           { node: 'tdd', edges: ['e_build_tdd', 'e_tdd_build'] },
           { node: 'verify', edges: ['e_build_verify'] },
@@ -2167,10 +1985,9 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         id: 'full',
         label: '4. Chat Gets Full (~140k)',
         steps: [
-          { node: 'create', edges: [] },
-          { node: 'cap', edges: ['e_create_cap'] },
-          { node: 'state', edges: ['e_cap_state'] },
-          { node: 'create', edges: ['e_state_create'] }
+          { node: 'spec', edges: [] },
+          { node: 'state', edges: [] },
+          { node: 'send', edges: [] }
         ]
       },
       {
@@ -2179,60 +1996,18 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         steps: [
           { node: 'build', edges: [] },
           { node: 'pause', edges: ['e_build_pause'] },
-          { node: 'send', edges: ['e_pause_send'] },
-          { node: 'build', edges: ['e_send_build'] }
+          { node: 'build', edges: ['e_pause_build'] }
         ]
       }
     ];
 
     /* =========================================================================
-       STATE & PERSISTENCE
+       STATE
        ========================================================================= */
-    const THEME_KEY = 'brewjunk_fg_theme_v3';
-    const PROGRESS_KEY = 'brewjunk_fg_progress_v1_1';
-
-    let progress = {};
     let activeScenarioId = 'normal';
     let activeStepIdx = 0;
     let playTimer = null;
     let roleFilter = 'ALL';
-
-    function loadState() {
-      try {
-        const savedProg = localStorage.getItem(PROGRESS_KEY);
-        if (savedProg) progress = JSON.parse(savedProg);
-      } catch (e) { progress = {}; }
-
-      let savedTheme = 'light';
-      try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
-      setTheme(savedTheme, false);
-    }
-
-    function saveProgress() {
-      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {}
-    }
-
-    function markSkill(id, status) {
-      if (status === 'read' && progress[id] === 'mastered') return;
-      progress[id] = status;
-      saveProgress();
-      renderPathTrack();
-    }
-
-    function resetProgress() {
-      progress = {};
-      saveProgress();
-      renderPathTrack();
-    }
-
-    function setTheme(theme, persist = true) {
-      document.documentElement.setAttribute('data-theme', theme);
-      document.getElementById('btn-dark').classList.toggle('active', theme === 'dark');
-      document.getElementById('btn-light').classList.toggle('active', theme === 'light');
-      if (persist) {
-        try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
-      }
-    }
 
     /* =========================================================================
        RENDER: ROLE CHIPS
@@ -2240,8 +2015,9 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
     function renderRoleChips() {
       const archChips = [
         { label: '/spike', id: 'spike' },
-        { label: '/spec brainstorm|write', id: 'spec' },
-        { label: '/create-job', id: 'create-job' },
+        { label: '/spec brainstorm|update', id: 'spec' },
+        { label: '/spec write', id: 'spec' },
+        { label: '/create-jobs', id: 'create-jobs' },
         { label: '/send-job', id: 'send-job' },
         { label: '/inspect', id: 'inspect' },
         { label: '/state save|resume', id: 'state' },
@@ -2369,22 +2145,30 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
 
       // Layer 4: Interactive State Boxes & Decision Diamonds (Topmost)
       const nodesLayer = FLOW_NODES.map(n => {
-        const cls = cur.node === n.id ? 'is-active' : (pathNodes.has(n.id) ? 'is-in-path' : 'is-dim');
+        const stateCls = cur.node === n.id ? 'is-active' : (pathNodes.has(n.id) ? 'is-in-path' : 'is-dim');
+        const modeCls = n.modeKind === 'write' ? 'is-write' : '';
         if (n.type === 'diamond') {
           const pts = `${n.cx},${n.cy - n.ry} ${n.cx + n.rx},${n.cy} ${n.cx},${n.cy + n.ry} ${n.cx - n.rx},${n.cy}`;
           return `
-            <g class="fc-node ${cls}" onclick="clickFlowNode('${n.id}')">
+            <g class="fc-node ${stateCls}" onclick="clickFlowNode('${n.id}')">
               <polygon class="fc-box" points="${pts}" />
-              <text class="fc-title" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${escapeHtml(n.title)}</text>
+              <text class="fc-title" x="${n.cx}" y="${n.cy + 5}" text-anchor="middle">${escapeHtml(n.title)}</text>
             </g>
           `;
         }
+        const cx = n.x + n.w / 2;
+        const badgeW = n.mode ? Math.min(n.w - 24, Math.max(122, n.mode.length * 7.2 + 18)) : 0;
+        const badgeH = 20;
+        const badgeY = n.y + n.h - 28;
         return `
-          <g class="fc-node ${cls}" onclick="clickFlowNode('${n.id}')">
+          <g class="fc-node ${stateCls} ${modeCls}" onclick="clickFlowNode('${n.id}')">
             <rect class="fc-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" />
-            <text class="fc-title" x="${n.x + n.w / 2}" y="${n.y + 26}" text-anchor="middle">${escapeHtml(n.title)}</text>
-            <text class="fc-sub" x="${n.x + n.w / 2}" y="${n.y + 49}" text-anchor="middle">${escapeHtml(n.sub)}</text>
-            ${n.mode ? `<text class="fc-mode" x="${n.x + n.w / 2}" y="${n.y + 72}" text-anchor="middle">${escapeHtml(n.mode)}</text>` : ''}
+            <text class="fc-title" x="${cx}" y="${n.y + 27}" text-anchor="middle">${escapeHtml(n.title)}</text>
+            <text class="fc-sub" x="${cx}" y="${n.y + 50}" text-anchor="middle">${escapeHtml(n.sub)}</text>
+            ${n.mode ? `
+              <rect class="fc-badge-rect" x="${cx - badgeW / 2}" y="${badgeY}" width="${badgeW}" height="${badgeH}" />
+              <text class="fc-badge-text" x="${cx}" y="${badgeY + 14}" text-anchor="middle">${escapeHtml(n.mode)}</text>
+            ` : ''}
           </g>
         `;
       }).join('');
@@ -2397,18 +2181,19 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
         </defs>
 
         <!-- LAYER 1: Zone Backgrounds & Dashed Dividers -->
-        <rect x="14" y="14" width="1212" height="340" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
-        <text x="30" y="38" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="var(--ink)">ARCHITECT  &middot;  TAB 1</text>
-        <text x="1210" y="38" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--ink-muted)">Shift+Tab: [think] to scope &amp; inspect &harr; [write] to save notes</text>
+        <rect x="12" y="12" width="1076" height="504" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
+        <text x="48" y="36" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">ARCHITECT  &middot;  TAB 1</text>
 
-        <rect x="14" y="368" width="1212" height="64" fill="var(--paper-alt)" stroke="none" />
-        <line x1="14" y1="368" x2="1226" y2="368" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
-        <line x1="14" y1="432" x2="1226" y2="432" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
-        <text x="82" y="404" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="var(--ink)">HANDOFF  &middot;  .agent/</text>
+        <rect x="48" y="362" width="292" height="130" fill="var(--paper-alt)" stroke="var(--rule-muted)" stroke-width="1" stroke-dasharray="4 4" />
+        <text x="60" y="381" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8" fill="var(--ink-muted)">ANYTIME IN ARCHITECT &middot; ~140k TOKENS</text>
 
-        <rect x="14" y="446" width="1212" height="340" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
-        <text x="82" y="470" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="var(--ink)">BUILDER  &middot;  TAB 2</text>
-        <text x="1210" y="470" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--ink-muted)">Commits via /finish-job &rarr; /clear</text>
+        <rect x="12" y="530" width="1076" height="68" fill="var(--paper-alt)" stroke="none" />
+        <line x1="12" y1="530" x2="1088" y2="530" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
+        <line x1="12" y1="598" x2="1088" y2="598" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
+        <text x="48" y="569" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">HANDOFF  &middot;  .agent/</text>
+
+        <rect x="12" y="612" width="1076" height="326" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
+        <text x="48" y="636" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">BUILDER  &middot;  TAB 2</text>
 
         <!-- LAYER 2: Orthogonal Connector Paths -->
         ${edgesLayer}
@@ -2433,31 +2218,7 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
           <h3 class="step-title">${escapeHtml(activeNode.stepTitle)}</h3>
           <p class="step-body">${escapeHtml(activeNode.stepBody)}</p>
         </div>
-        <div class="step-cell">
-          <div class="type-box">
-            <code>${escapeHtml(activeNode.typeText)}</code>
-            <button type="button" class="copy-btn" onclick="copyText(this, '${escapeJs(activeNode.typeText)}')">COPY</button>
-          </div>
-        </div>
       `;
-    }
-
-    /* =========================================================================
-       RENDER: YOUR PATH (13-NODE MASTERY TRACK)
-       ========================================================================= */
-    function renderPathTrack() {
-      const wrap = document.getElementById('path-track');
-      wrap.innerHTML = `<div class="path-line" aria-hidden="true"></div>` + COMMANDS.map(c => {
-        const st = progress[c.id] || '';
-        const isBuild = c.role === 'BUILDER';
-        return `
-          <button type="button" class="path-node" onclick="openSkillModal('${c.id}')" title="Open ${c.name}">
-            <span class="path-dot ${st}" aria-label="${st || 'unread'}"></span>
-            <span class="path-cmd">${escapeHtml(c.name)}</span>
-            <span class="path-role-tag ${isBuild ? 'builder' : ''}">${isBuild ? 'B' : 'A'}</span>
-          </button>
-        `;
-      }).join('');
     }
 
     /* =========================================================================
@@ -2519,7 +2280,6 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
     function openSkillModal(id) {
       const c = COMMANDS.find(x => x.id === id);
       if (!c) return;
-      markSkill(c.id, 'read');
       const isBuild = c.role === 'BUILDER';
 
       document.getElementById('skill-modal-body').innerHTML = `
@@ -2552,14 +2312,13 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
                 <div class="mono" style="font-size:12.5px; font-weight:600;">${escapeHtml(u.cmd)}</div>
                 <div class="muted" style="font-size:16px;">${escapeHtml(u.note)}</div>
               </div>
-              <button type="button" class="copy-btn" onclick="copyText(this, '${escapeJs(u.cmd)}')">COPY</button>
             </div>
           `).join('')}
         </div>
 
         <div class="quiz-box">
           <div class="mono muted" style="font-size:10px; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:6px;">
-            Quick check (${progress[c.id] === 'mastered' ? 'Mastered' : 'Pass to mark mastered'})
+            Quick check
           </div>
           <p class="quiz-q">${escapeHtml(c.quiz.q)}</p>
           <div class="quiz-opts" id="quiz-opts">
@@ -2586,8 +2345,7 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
 
       if (idx === c.quiz.correct) {
         btnEl.classList.add('correct');
-        markSkill(skillId, 'mastered');
-        fb.textContent = 'Spot on! Marked mastered on Your Path.';
+        fb.textContent = 'Spot on!';
       } else {
         btnEl.classList.add('wrong');
         fb.textContent = 'Not quite. Check the notes above and try again.';
@@ -2605,10 +2363,11 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
     }
 
     const EXTRA_SEARCH_ITEMS = [
-      { title: '[think] mode', meta: 'MODE', desc: 'Architect’s read-only mode (maps plan) for /spec brainstorm, /spec update, /create-job, and /inspect.', target: '#cheatsheet' },
-      { title: '[write] mode', meta: 'MODE', desc: 'Architect’s doc/relay write mode (maps default, accept-edits, or auto) for /spike, /spec write, /send-job, /state, /init-project, /audit, and /security.', target: '#cheatsheet' },
+      { title: '[think] mode', meta: 'MODE', desc: 'Architect’s read-only mode (maps plan) for /spec brainstorm, /spec update, /inspect, and /state resume.', target: '#cheatsheet' },
+      { title: '[write] mode', meta: 'MODE', desc: 'Architect’s doc/relay write mode (maps default, accept-edits, or auto) for /spike, /spec write, /create-jobs, /send-job, /state save, /init-project, /audit, and /security.', target: '#cheatsheet' },
       { title: '[working] mode', meta: 'MODE', desc: 'Builder’s single mode (maps accept-edits or auto) for /build, /tdd, and /finish-job. Nudges [! switch to working] if switched away.', target: '#cheatsheet' },
       { title: 'Mode Gate & plain agy', meta: 'GUARD', desc: 'Blocks wrong-tab/wrong-mode commands automatically; /debug works anywhere and plain agy stays untouched.', target: '#cheatsheet' },
+      { title: 'JOB-SHEET.md', meta: 'PLAN', desc: 'Clearly numbered Builder-sized job checklist (1, 2, 3, …) written by /create-jobs, read by /send-job, and checked off by /finish-job.', target: '#cheatsheet' },
       { title: '.agent/RESEARCH.md', meta: 'HANDOFF', desc: 'Compact (<60-line) pre-planning research brief written by /spike.', target: '#cheatsheet' },
       { title: '.agent/NEXT_TASK.md', meta: 'HANDOFF', desc: 'Short work order written by Architect (/send-job) for Builder.', target: '#cheatsheet' },
       { title: '.agent/LAST_RESULT.md', meta: 'HANDOFF', desc: 'Compact pass, blocked, or paused receipt from Builder.', target: '#cheatsheet' },
@@ -2657,32 +2416,12 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
     /* =========================================================================
        UTILITIES & KEYBOARD SHORTCUTS
        ========================================================================= */
-    function copyText(btn, text) {
-      try {
-        const ta = document.createElement('textarea');
-        ta.value = text;
-        ta.style.position = 'fixed';
-        ta.style.opacity = '0';
-        document.body.appendChild(ta);
-        ta.select();
-        document.execCommand('copy');
-        document.body.removeChild(ta);
-        const old = btn.textContent;
-        btn.textContent = 'COPIED';
-        setTimeout(() => { btn.textContent = old; }, 1100);
-      } catch (e) {}
-    }
-
     function escapeHtml(str) {
       return String(str)
         .replace(/&/g, '&amp;')
         .replace(/</g, '&lt;')
         .replace(/>/g, '&gt;')
         .replace(/"/g, '&quot;');
-    }
-
-    function escapeJs(str) {
-      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
     }
 
     document.addEventListener('keydown', (e) => {
@@ -2719,12 +2458,10 @@ agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pr
     /* =========================================================================
        INIT
        ========================================================================= */
-    loadState();
     document.getElementById('portrait-arch').innerHTML = architectPortraitSvg(138);
     document.getElementById('portrait-build').innerHTML = builderPortraitSvg(138);
     renderRoleChips();
     renderFlowchart();
-    renderPathTrack();
     renderCommands();
   </script>
 </body>

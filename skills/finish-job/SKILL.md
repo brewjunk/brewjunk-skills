@@ -1,6 +1,6 @@
 ---
 name: finish-job
-description: Builder-owned Git finish. Verifies repo state (reusing fresh Builder PASS receipts), guards against leaked secrets, commits with Conventional Commits, pushes, and reminds to /clear Builder.
+description: Builder-owned Git finish. Verifies repo state (reusing fresh Builder PASS receipts), guards against leaked secrets, marks the completed job done on JOB-SHEET.md, commits with Conventional Commits, pushes, and reminds to /clear Builder.
 argument-hint: "[check | release]"
 disable-model-invocation: true
 ---
@@ -38,12 +38,13 @@ Run read-only checks (PowerShell & POSIX safe):
 - `git tag --sort=-v:refname` (top 5) and `gh release list --limit 5` (only if `gh` is installed).
 
 ## 2. Mode Execution
-- **If `check`:** Inspect `git diff` and untracked files (`??`) for secrets/stray files, report whether `.agent/LAST_RESULT.md` has a fresh `PASS` matching `HEAD`, and **stop without staging, committing, or pushing**.
+- **If `check`:** Inspect `git diff` and untracked files (`??`) for secrets/stray files, report whether `.agent/LAST_RESULT.md` has a fresh `PASS` matching `HEAD`, note which `JOB-SHEET.md` entry (if any) will be marked `[x]`, and **stop without editing, staging, committing, or pushing**.
 - **If empty or `release`:**
   1. **Diff & untracked guard:** Inspect `git diff` and `??` files. Refuse to stage secrets or temp files. Stage explicitly by path (never blindly `git add -A` when unrelated untracked files exist).
   2. **Smart verification:** Check `.agent/LAST_RESULT.md`. If `Status: PASS` matches current `HEAD` and exact changed files with no subsequent edits, reuse it. Otherwise run the **Full verify** command from `AGENTS.md` (fallback: `scripts/verify.*`, `package.json`, `Makefile`). **Stop if verification fails.**
-  3. **Branch rule:** Feature work uses feature branches; small fixes/chores commit on `main` unless `AGENTS.md` says otherwise.
-  4. **Commit & push:** Draft a concise Conventional Commit (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`) grounded in the diff, then `git commit -m "..."` and `git push` (if tree is clean and ahead, just `git push`).
+  3. **Mark job done on `JOB-SHEET.md`:** Right before staging/committing, if `JOB-SHEET.md` exists and `.agent/NEXT_TASK.md` identifies a job number/title, mark that numbered job Done (`[ ]` -> `[x]`) in `JOB-SHEET.md` and include `JOB-SHEET.md` in the staged commit so job progress stays in sync with Git.
+  4. **Branch rule:** Feature work uses feature branches; small fixes/chores commit on `main` unless `AGENTS.md` says otherwise.
+  5. **Commit & push:** Draft a concise Conventional Commit (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`) grounded in the diff, then `git commit -m "..."` and `git push` (if tree is clean and ahead, just `git push`).
 
 ## 3. Release Check
 - If invoked as `/finish-job release` (or if tags/releases already exist or a version file changed), suggest the next logical semver tag and **stop to ask** before tagging or publishing.

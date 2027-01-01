@@ -1,6 +1,6 @@
 ---
 name: spike
-description: Stack-agnostic pre-planning technical investigation. Checks local repo context if present, verifies live docs/versions/limits/gotchas, and writes a compact <60-line .agent/RESEARCH.md for /spec or /create-job.
+description: Stack-agnostic pre-planning technical investigation. Checks local repo context if present, verifies live docs/versions/limits/gotchas, and writes a compact <60-line .agent/RESEARCH.md for /spec, /create-jobs, or /send-job.
 argument-hint: "<topic or question>"
 disable-model-invocation: true
 ---
@@ -48,5 +48,5 @@ Print this header first when valid:
 4. **End with these exact 2 lines:**
    ```text
    Wrote .agent/RESEARCH.md (<N> lines).
-   Run /clear to flush search noise, then switch to [think] mode for /spec brainstorm or /create-job.
+   Run /clear to flush search noise, then switch to [think] mode for /spec brainstorm (or stay in [write] for /create-jobs / /send-job).
    ```

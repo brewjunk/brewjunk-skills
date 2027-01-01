@@ -1,11 +1,11 @@
 ---
 name: state
-description: Architect-only session checkpoint. Saves compact context to .agent/STATE.md before /clear (/state save), or reloads it after /clear with a git drift check (/state resume).
+description: Architect-only session checkpoint (usable from any Architect stage, including brainstorming, near ~140k tokens). Saves compact context to .agent/STATE.md in [write] mode (/state save), and reloads it after /clear in either [write] or [think] mode (/state resume).
 argument-hint: "<save | resume>"
 disable-model-invocation: true
 ---
 
-# Session State (Architect Only — Read-Only)
+# Session State (Architect Only)
 
 Single-thread only. **NEVER commit, push, edit source code, or close issues** — Git belongs strictly to `/finish-job` in Builder.
 
@@ -15,7 +15,7 @@ Allowed grammar: `/state save` OR `/state resume` (exact single token required; 
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /state
-  -- [Architect // Read-Only] --------------------
+  -- [Architect // Session State] ----------------
 ==================================================
 [ERROR] Invalid or missing argument.
 Usage: /state <save | resume>
@@ -25,12 +25,12 @@ Usage: /state <save | resume>
 
 ---
 
-## Save Mode (`/state save`)
+## Save Mode (`/state save` — `[write]` Mode)
 Print this header first:
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /state save
-  -- [Architect // Read-Only] --------------------
+  -- [Architect // Save State] -------------------
 ==================================================
 ```
 
@@ -44,16 +44,16 @@ Print this header first:
    - `## Constraints`: Active guardrails or user rules to preserve.
 3. Reply with 2 lines and stop:
    - `Saved .agent/STATE.md (<branch> @ <sha>).`
-   - `Run /clear, then /state resume.`
+   - `Run /clear, then /state resume (in [write] or [think] mode).`
 
 ---
 
-## Resume Mode (`/state resume`)
+## Resume Mode (`/state resume` — `[write]` or `[think]` Mode)
 Print this header first:
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /state resume
-  -- [Architect // Read-Only] --------------------
+  -- [Architect // Resume State] -----------------
 ==================================================
 ```
 
@@ -64,4 +64,4 @@ Print this header first:
    - **Constraints:** 1 line.
    - **Next Step:** Concrete next action (+ up to 3 remaining queued items).
 3. **Checkpoint:** Ask once: `Ready to proceed with Next Step, or pick another item?` and wait.
-4. **Cleanup:** Delete `.agent/STATE.md` only once work on the next step begins.
+4. **Cleanup:** Delete `.agent/STATE.md` once work on the next step begins (when in `[write]` mode; if resuming in `[think]` mode, leave it to be overwritten on the next `/state save`).
