@@ -12,7 +12,7 @@
 >
 > **Mode mapping:** Architect maps `plan` -> `[think]` and `default`/`accept-edits`/`auto` -> `[write]`; Builder maps `accept-edits`/`auto` -> `[working]` (so you never need to press `Shift+Tab` in `agy-build`).
 >
-> **Per-tab default models:** `agy-arch` launches with `gemini-4-neon-high` (Gemini Neon High) and `agy-build` launches with `gemini-helium-medium` (Gemini Helium Medium). Pass `--model` (or `-m`) to either launcher anytime to override on the fly.
+> **Per-tab default models:** `agy-arch` launches with `gemini-4-neon-high` (Gemini Neon High) and `agy-build` launches with `gemini-helium-medium` (Gemini Helium Medium). Pass `--model` (or `-m`) to either launcher anytime to override on the fly. On Windows dot-source `cli/profile-helpers.ps1`; on Linux/macOS source `cli/profile-helpers.sh`.
 
 ## The `.agent/` Relay Folder (Globally Gitignored)
 

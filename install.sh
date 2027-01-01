@@ -180,4 +180,5 @@ fi
 
 echo ""
 echo "Done! Skills & agents ready in Gemini / Antigravity CLI."
+echo "Optional: source \"$REPO_ROOT/cli/profile-helpers.sh\" in ~/.bashrc or ~/.zshrc for agy-arch / agy-build."
 

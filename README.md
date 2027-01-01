@@ -29,7 +29,7 @@ What the installer sets up:
 3. Installs the locked `< ARCHITECT >` / `< BUILDER >` **status line** script (with live `[think]` / `[write]` / `[working]` mode display) and safely merges `statusLine` into `~/.gemini/antigravity-cli/settings.json` (with `.bak` backup on Windows).
 4. Creates `~/.gemini/MY_STYLE.md` (preserving any existing file) and ensures `~/.gitignore_global` ignores `.agent/`.
 
-Optional: dot-source `cli/profile-helpers.ps1` in your PowerShell `$PROFILE` to unlock `agy-arch` (defaults to `gemini-4-neon-high`) and `agy-build` (defaults to `gemini-helium-medium`) one-command tab launchers — pass `--model` (or `-m`) to either launcher anytime to override on the fly. Plain `agy` remains completely untouched (vanilla Antigravity CLI with no BrewJunk badge or mode gate), while `agy-arch` and `agy-build` opt into the locked roles.
+Optional: dot-source `cli/profile-helpers.ps1` in your PowerShell `$PROFILE` (or source `cli/profile-helpers.sh` in `~/.bashrc` or `~/.zshrc` on Linux/macOS) to unlock `agy-arch` (defaults to `gemini-4-neon-high`) and `agy-build` (defaults to `gemini-helium-medium`) one-command tab launchers — pass `--model` (or `-m`) to either launcher anytime to override on the fly. Plain `agy` remains completely untouched (vanilla Antigravity CLI with no BrewJunk badge or mode gate), while `agy-arch` and `agy-build` opt into the locked roles.
 
 ---
 
