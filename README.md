@@ -1,9 +1,9 @@
 # brewjunk-skills
 
-A lean, token-disciplined **Dual-CLI Software Engineering System** for **Gemini & Antigravity CLI** — featuring strict command syntax gates, persistent `architect` / `builder` custom agents, a live `< ARCHITECT >` / `< BUILDER >` status line badge, and zero-token static pre-scans.
+A lean, token-disciplined **Dual-CLI Software Engineering System** for **Gemini & Antigravity CLI** - featuring strict command syntax gates, persistent `architect` / `builder` custom agents, a live `< ARCHITECT >` / `< BUILDER >` status line badge, and zero-token static pre-scans.
 
-- **Tab 1 — `< ARCHITECT >` (`High` model, Read-Only):** Plans architecture, scopes specs, reviews diffs, runs zero-token audits, owns `/state` resets, and writes tight `< 45`-line execution briefs to `.agent/NEXT_TASK.md`.
-- **Tab 2 — `< BUILDER >` (`Medium`/`Low` model, Stateless):** Reads **only** the allowlisted files in `.agent/NEXT_TASK.md`, implements (using vertical-slice TDD when requested), verifies, writes a `<= 12`-line receipt to `.agent/LAST_RESULT.md`, ships via `/ship`, and `/clear`s every task.
+- **Tab 1 - `< ARCHITECT >` (`High` model, Read-Only):** Plans architecture, scopes specs, reviews diffs, runs zero-token audits, owns `/state` resets, and writes tight `< 45`-line execution briefs to `.agent/NEXT_TASK.md`.
+- **Tab 2 - `< BUILDER >` (`Medium`/`Low` model, Stateless):** Reads **only** the allowlisted files in `.agent/NEXT_TASK.md`, implements (using vertical-slice TDD when requested), verifies, writes a `<= 12`-line receipt to `.agent/LAST_RESULT.md`, ships via `/ship`, and `/clear`s every task.
 
 ---
 
