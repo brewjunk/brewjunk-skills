@@ -1,0 +1,11 @@
+{
+  "minLines": 8,
+  "minTokens": 50,
+  "reporters": ["ai"],
+  "ignore": [
+    "**/.git/**",
+    "**/.agent/**",
+    "docs/explorer.html",
+    "LICENSE"
+  ]
+}

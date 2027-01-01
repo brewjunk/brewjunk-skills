@@ -2,6 +2,7 @@
 name: tdd
 description: Test-driven development discipline using red -> green vertical slices at public seams with boundary fakes only. Invoked automatically by /build when ## TDD Seams is present, or explicitly via /tdd <target>.
 argument-hint: "[target]"
+disable-model-invocation: true
 ---
 
 # Test-Driven Development (Red -> Green)

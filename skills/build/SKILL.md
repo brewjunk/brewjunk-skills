@@ -42,7 +42,7 @@ Print this header first when valid:
    - **Mismatch:** print `🟡 Thinking level mismatch: current is <current>, brief recommends <suggested> (run /model to switch, or reply 'ok' to proceed)` and pause for `/model` or `ok` (even on `/build go`).
    - **Unknown:** print `⚪ Thinking level unknown (recommended: <suggested>)` and proceed without blocking.
 3. If `.agent/LAST_RESULT.md` has `Status: PAUSED`, pick up from its recorded remaining steps; print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
-4. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, invoke the `tdd` skill and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
+4. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, read `~/.gemini/skills/tdd/SKILL.md` and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
 5. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
 6. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
 7. Run the exact `## Verify` command from `.agent/NEXT_TASK.md`.

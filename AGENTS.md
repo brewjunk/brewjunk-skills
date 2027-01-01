@@ -6,7 +6,7 @@ Follow `~/.gemini/MY_STYLE.md` and `SPEC.md`.
 - **Stack:** Pure Markdown skills/agents, zero-dependency Node.js (`cli/statusline.js`, `cli/mode-gate.js`, `scripts/verify.js` — built-ins only), Windows PowerShell 5.1+ (`install.ps1`, `cli/profile-helpers.ps1`, `cli/statusline.ps1`), POSIX Bash (`install.sh`, `cli/profile-helpers.sh`, `cli/statusline.sh`, LF line endings), static docs (`docs/`).
 - **Zero heavy dependencies:** Never introduce npm runtime packages, bundlers, or background daemons.
 - **Vanilla `agy` isolation:** When `BREWJUNK_ROLE` is unset, `statusline.*` and `mode-gate.js` must exit silently with zero side effects.
-- **Uniform skill contract:** Every `skills/<name>/SKILL.md` keeps YAML frontmatter (`name`, `description`, `argument-hint` except `/inspect`, `disable-model-invocation: true` except `/tdd`), `## Step 0: Strict Argument Gate`, and an exact 50-char ASCII banner (`=` borders, `-`-padded subtitle).
+- **Uniform skill contract:** Every `skills/<name>/SKILL.md` keeps YAML frontmatter (`name`, `description`, `argument-hint` except `/inspect`, `disable-model-invocation: true`), `## Step 0: Strict Argument Gate`, and an exact 50-char ASCII banner (`=` borders, `-`-padded subtitle).
 - **Windows safety:** Always remove NTFS junctions via reparse-point-safe `Remove-TargetSafely` (never recurse into junction targets); preserve existing `MY_STYLE.md`, `settings.json`, and `hooks.json` (`.bak` backups, UTF-8 no BOM).
 - **Role boundaries:** Architect never edits app code, runs builds/tests, or mutates Git. Builder edits only its `.agent/NEXT_TASK.md` allowlist and never runs `/state`.
 
