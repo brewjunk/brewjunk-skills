@@ -7,11 +7,13 @@ param(
     [ValidateSet("Junction", "Copy")]
     [string]$Mode = "Junction",
     [switch]$CleanLegacy,
-    [switch]$SkipStatusLine
+    [switch]$SkipStatusLine,
+    [switch]$SkipProfile,
+    [string]$ProfilePath = ""
 )
 
 $ErrorActionPreference = "Stop"
-$repoRoot    = Split-Path -Parent $MyInvocation.MyCommand.Path
+$repoRoot    = (Resolve-Path -LiteralPath (Split-Path -Parent $MyInvocation.MyCommand.Path)).Path
 $srcSkills   = Join-Path $repoRoot "skills"
 $srcAgents   = Join-Path $repoRoot "agents"
 $srcCli      = Join-Path $repoRoot "cli"
@@ -19,6 +21,7 @@ $geminiDir   = Join-Path $HOME ".gemini"
 $dstSkills   = Join-Path $geminiDir "skills"
 $dstAgents   = Join-Path $geminiDir "config\agents"
 $agyCliDir   = Join-Path $geminiDir "antigravity-cli"
+$utf8NoBom   = New-Object System.Text.UTF8Encoding $false
 
 # Safely removes a directory, file, symlink, or NTFS junction in PowerShell 5.1 & 7
 # without ever recursing into a junction's target folder.
@@ -85,6 +88,10 @@ $skillCount = Install-DirectorySet -SourceDir $srcSkills -DestDir $dstSkills -La
 $agentCount = Install-DirectorySet -SourceDir $srcAgents -DestDir $dstAgents -Label "agent " -InstallMode $Mode
 
 if (-not $SkipStatusLine) {
+    if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
+        Write-Host "  [!] Warning: node not found on PATH; statusline.js and mode-gate.js require Node.js at runtime." -ForegroundColor Yellow
+    }
+
     $statusJsDst  = Join-Path $agyCliDir "statusline.js"
     $modeGateDst  = Join-Path $agyCliDir "mode-gate.js"
     $statusPs1Dst = Join-Path $agyCliDir "statusline.ps1"
@@ -95,8 +102,6 @@ if (-not $SkipStatusLine) {
     Write-Host "  [+] Installed $statusJsDst" -ForegroundColor Green
     Write-Host "  [+] Installed $modeGateDst" -ForegroundColor Green
     Write-Host "  [+] Installed $statusPs1Dst" -ForegroundColor Green
-
-    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
     $settingsPath = Join-Path $agyCliDir "settings.json"
     $settingsObj = [ordered]@{}
@@ -160,20 +165,74 @@ if (-not (Test-Path -LiteralPath $styleDst)) {
     Write-Host "  [=] Preserved existing $styleDst" -ForegroundColor Gray
 }
 
-$globalIgnore = Join-Path $HOME ".gitignore_global"
-if (-not (Test-Path -LiteralPath $globalIgnore)) {
-    @("# Global BrewJunk agent scratch folder", ".agent/") | Set-Content -Path $globalIgnore -Encoding ascii
-    Write-Host "  [+] Created $globalIgnore" -ForegroundColor Green
-} elseif (-not (Select-String -Path $globalIgnore -Pattern '^\.agent/?$' -Quiet)) {
-    Add-Content -Path $globalIgnore -Value ".agent/"
-    Write-Host "  [+] Added .agent/ to $globalIgnore" -ForegroundColor Green
+$hasGit = [bool](Get-Command git -ErrorAction SilentlyContinue)
+$currentExcludes = ""
+if ($hasGit) {
+    $currentExcludes = (git config --global core.excludesfile 2>$null | Out-String).Trim()
+}
+if ($currentExcludes) {
+    if ($currentExcludes -match '^~[/\\](.*)$') {
+        $globalIgnore = Join-Path $HOME $Matches[1]
+    } elseif ($currentExcludes -eq '~') {
+        $globalIgnore = $HOME
+    } else {
+        $globalIgnore = $currentExcludes
+    }
+} else {
+    $globalIgnore = Join-Path $HOME ".gitignore_global"
 }
 
-$currentExcludes = git config --global core.excludesfile 2>$null
-if (-not $currentExcludes) {
+$ignoreParent = Split-Path -Parent $globalIgnore
+if ($ignoreParent -and -not (Test-Path -LiteralPath $ignoreParent)) {
+    New-Item -ItemType Directory -Force -Path $ignoreParent | Out-Null
+}
+
+if (-not (Test-Path -LiteralPath $globalIgnore)) {
+    [System.IO.File]::WriteAllText($globalIgnore, "# Global BrewJunk agent scratch folder`r`n.agent/`r`n", $utf8NoBom)
+    Write-Host "  [+] Created $globalIgnore" -ForegroundColor Green
+} else {
+    $existingLines = [System.IO.File]::ReadAllLines($globalIgnore)
+    $hasAgentIgnore = $existingLines | Where-Object { $_.Trim() -match '^\.agent/?$' }
+    if (-not $hasAgentIgnore) {
+        $existingText = [System.IO.File]::ReadAllText($globalIgnore)
+        $prefix = if ($existingText.Length -gt 0 -and -not $existingText.EndsWith("`n")) { "`r`n" } else { "" }
+        [System.IO.File]::AppendAllText($globalIgnore, "$prefix.agent/`r`n", $utf8NoBom)
+        Write-Host "  [+] Added .agent/ to $globalIgnore" -ForegroundColor Green
+    } else {
+        Write-Host "  [=] .agent/ already ignored in $globalIgnore" -ForegroundColor Gray
+    }
+}
+
+if (-not $currentExcludes -and $hasGit) {
     git config --global core.excludesfile $globalIgnore
     Write-Host "  [+] Configured git core.excludesfile -> $globalIgnore" -ForegroundColor Green
 }
 
+if (-not $SkipProfile) {
+    $profileHelpersPath = Join-Path $srcCli "profile-helpers.ps1"
+    $dotSourceLine = ". `"$profileHelpersPath`""
+    $targetProfile = if ($ProfilePath) { $ProfilePath } elseif ($PROFILE) { $PROFILE } else { Join-Path $HOME "Documents\WindowsPowerShell\Microsoft.PowerShell_profile.ps1" }
+    $profileDir = Split-Path -Parent $targetProfile
+    if ($profileDir -and -not (Test-Path -LiteralPath $profileDir)) {
+        New-Item -ItemType Directory -Force -Path $profileDir | Out-Null
+    }
+    if (-not (Test-Path -LiteralPath $targetProfile)) {
+        [System.IO.File]::WriteAllText($targetProfile, "# BrewJunk Skills (agy-arch / agy-build)`r`n$dotSourceLine`r`n", $utf8NoBom)
+        Write-Host "  [+] Created $targetProfile with BrewJunk helpers" -ForegroundColor Green
+    } else {
+        $profileContent = [System.IO.File]::ReadAllText($targetProfile)
+        if ($profileContent -notmatch 'profile-helpers\.ps1') {
+            $prefix = if ($profileContent.Length -gt 0 -and -not $profileContent.EndsWith("`n")) { "`r`n" } else { "" }
+            [System.IO.File]::AppendAllText($targetProfile, "$prefix`r`n# BrewJunk Skills (agy-arch / agy-build)`r`n$dotSourceLine`r`n", $utf8NoBom)
+            Write-Host "  [+] Wired BrewJunk helpers into $targetProfile" -ForegroundColor Green
+        } else {
+            Write-Host "  [=] BrewJunk helpers already wired in $targetProfile" -ForegroundColor Gray
+        }
+    }
+}
+
 Write-Host "`nDone! $skillCount skills + $agentCount agents ready." -ForegroundColor Cyan
-Write-Host "Optional: add '. `"$repoRoot\cli\profile-helpers.ps1`"' to `$PROFILE for agy-arch & agy-build." -ForegroundColor Gray
+if (-not $SkipProfile) {
+    Write-Host "Reload your profile to enable agy-arch & agy-build:" -ForegroundColor Gray
+    Write-Host "  . `$PROFILE" -ForegroundColor White
+}

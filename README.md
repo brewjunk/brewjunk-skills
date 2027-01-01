@@ -20,16 +20,15 @@ cd brewjunk-skills
 ```bash
 git clone https://github.com/<your-username>/brewjunk-skills.git
 cd brewjunk-skills
-chmod +x install.sh && ./install.sh --clean-legacy
+./install.sh --clean-legacy
 ```
 
 What the installer sets up:
 1. Links all **13 strict-syntax skills** into `~/.gemini/skills/` (zero-admin Junctions on Windows, symlinks on macOS/Linux) and removes retired skills when `-CleanLegacy` / `--clean-legacy` is passed.
 2. Links the **2 persistent custom agents** (`architect`, `builder`) into `~/.gemini/config/agents/`.
-3. Installs the locked `< ARCHITECT >` / `< BUILDER >` **status line** script (with live `[think]` / `[write]` / `[working]` mode display) and safely merges `statusLine` into `~/.gemini/antigravity-cli/settings.json` (with `.bak` backup on Windows).
-4. Creates `~/.gemini/MY_STYLE.md` (preserving any existing file) and ensures `~/.gitignore_global` ignores `.agent/`.
-
-Optional: dot-source `cli/profile-helpers.ps1` in your PowerShell `$PROFILE` (or source `cli/profile-helpers.sh` in `~/.bashrc` or `~/.zshrc` on Linux/macOS) to unlock `agy-arch` (defaults to `gemini-4-neon-high`) and `agy-build` (defaults to `gemini-helium-medium`) one-command tab launchers — pass `--model` (or `-m`) to either launcher anytime to override on the fly. Plain `agy` remains completely untouched (vanilla Antigravity CLI with no BrewJunk badge or mode gate), while `agy-arch` and `agy-build` opt into the locked roles.
+3. Installs the locked `< ARCHITECT >` / `< BUILDER >` **status line** and `PreInvocation` **mode gate** scripts (with live `[think]` / `[write]` / `[working]` mode display) and safely merges `settings.json` and `hooks.json` with `.bak` backups.
+4. Creates `~/.gemini/MY_STYLE.md` (preserving any existing file) and ensures `.agent/` is globally gitignored (respecting any existing `core.excludesfile`).
+5. Auto-wires `cli/profile-helpers.ps1` into your PowerShell `$PROFILE` (or `cli/profile-helpers.sh` into `~/.bashrc` / `~/.zshrc` on macOS/Linux) and prints the one-line reload command to unlock `agy-arch` (defaults to `gemini-4-neon-high`) and `agy-build` (defaults to `gemini-helium-medium`) — pass `--model` (`-m`) or `--mode` anytime to override on the fly. Plain `agy` remains completely untouched (vanilla Antigravity CLI with no BrewJunk badge or mode gate), while `agy-arch` and `agy-build` opt into the locked roles.
 
 ---
 

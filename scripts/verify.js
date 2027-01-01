@@ -34,12 +34,27 @@ function parseFrontmatter(text) {
   const m = text.match(/^---\r?\n([\s\S]*?)\r?\n---/);
   if (!m) return null;
   const data = {};
+  let currentListKey = null;
   for (const line of m[1].split(/\r?\n/)) {
+    const listMatch = line.match(/^\s+-\s+(.*)$/);
+    if (listMatch && currentListKey) {
+      data[currentListKey].push(listMatch[1].trim());
+      continue;
+    }
     const idx = line.indexOf(':');
-    if (idx === -1) continue;
+    if (idx === -1) {
+      currentListKey = null;
+      continue;
+    }
     const key = line.slice(0, idx).trim();
     const val = line.slice(idx + 1).trim();
-    data[key] = val;
+    if (val === '') {
+      data[key] = [];
+      currentListKey = key;
+    } else {
+      data[key] = val;
+      currentListKey = null;
+    }
   }
   return data;
 }
@@ -82,9 +97,7 @@ function checkSkillsAndAgents() {
       assert.ok(fm, 'Missing YAML frontmatter');
       assert.strictEqual(fm.name, name, `Frontmatter name "${fm.name}" !== "${name}"`);
       assert.ok(fm.description && fm.description.length > 0, 'Empty description');
-      if (name !== 'tdd') {
-        assert.strictEqual(fm['disable-model-invocation'], 'true', 'Missing disable-model-invocation: true');
-      }
+      assert.strictEqual(fm['disable-model-invocation'], 'true', 'Missing disable-model-invocation: true');
       if (name !== 'inspect') {
         assert.ok(fm['argument-hint'], 'Missing argument-hint');
       }
@@ -106,14 +119,29 @@ function checkSkillsAndAgents() {
     .map((d) => d.name)
     .sort();
 
-  runCheck('Both agents (architect, builder) frontmatter valid', () => {
+  runCheck('Both agents (architect, builder) frontmatter, policy & tools valid', () => {
     assert.deepStrictEqual(agentNames, ['architect', 'builder']);
+    const requiredTools = {
+      architect: ['read_file', 'write_file', 'edit_file', 'run_command', 'manage_task', 'search_web'],
+      builder: ['read_file', 'write_file', 'edit_file', 'run_command', 'manage_task'],
+    };
     for (const name of agentNames) {
       const text = fs.readFileSync(path.join(agentsDir, name, 'agent.md'), 'utf8');
       const fm = parseFrontmatter(text);
       assert.ok(fm, `Missing frontmatter in agents/${name}/agent.md`);
       assert.strictEqual(fm.name, name);
       assert.ok(fm.description && fm.description.length > 0);
+      assert.strictEqual(fm.mainAgent, 'true', `Missing mainAgent: true in agents/${name}/agent.md`);
+      assert.strictEqual(fm.subagent, 'false', `Missing subagent: false in agents/${name}/agent.md`);
+      assert.strictEqual(
+        fm.commandExecutionPolicy,
+        'auto',
+        `Missing commandExecutionPolicy: auto in agents/${name}/agent.md`
+      );
+      assert.ok(Array.isArray(fm.tools) && fm.tools.length > 0, `Missing tools list in agents/${name}/agent.md`);
+      for (const tool of requiredTools[name]) {
+        assert.ok(fm.tools.includes(tool), `Missing required tool "${tool}" in agents/${name}/agent.md`);
+      }
     }
   });
 
@@ -131,10 +159,11 @@ function checkSkillsAndAgents() {
     }
   });
 
-  runCheck('Skill /build missing-brief & thinking-level contract', () => {
+  runCheck('Skill /build missing-brief, thinking-level & direct tdd contract', () => {
     const text = fs.readFileSync(path.join(skillsDir, 'build', 'SKILL.md'), 'utf8');
     const exactErr = '[ERROR] No active job found in .agent/NEXT_TASK.md -- run /send-job in Architect first.';
     assert.ok(text.includes(exactErr), 'Missing exact missing-brief error message in build');
+    assert.ok(text.includes('~/.gemini/skills/tdd/SKILL.md'), 'Missing direct tdd skill path in build');
     for (const badge of ['🟢', '🟡', '⚪']) {
       assert.ok(text.includes(badge), `Missing thinking-level badge in build: ${badge}`);
     }
@@ -152,10 +181,13 @@ function checkSyntaxAndLf() {
 
   for (const file of jsFiles) {
     const rel = path.relative(ROOT, file);
-    runCheck(`node --check & zero external requires: ${rel}`, () => {
+    runCheck(`node --check, LF & zero external requires: ${rel}`, () => {
       const res = cp.spawnSync(process.execPath, ['--check', file], { encoding: 'utf8' });
       assert.strictEqual(res.status, 0, res.stderr || 'Syntax check failed');
-      const src = fs.readFileSync(file, 'utf8');
+      const buf = fs.readFileSync(file);
+      assert.ok(!buf.includes(13), 'Found CR byte (CRLF) in JS file');
+      assert.ok(buf.length > 0 && buf[buf.length - 1] === 10, 'Missing trailing LF');
+      const src = buf.toString('utf8');
       for (const m of src.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
         assert.ok(BUILTINS.has(m[1]), `Disallowed external dependency: ${m[1]}`);
       }
@@ -178,6 +210,17 @@ function checkSyntaxAndLf() {
     });
   }
 
+  runCheck('Git executable mode (100755) on shell scripts', () => {
+    if (!hasCommand('git')) return 'SKIP';
+    const res = cp.spawnSync('git', ['ls-files', '-s', ...shFiles], { cwd: ROOT, encoding: 'utf8' });
+    assert.strictEqual(res.status, 0, res.stderr || 'git ls-files failed');
+    const lines = res.stdout.trim().split(/\r?\n/).filter(Boolean);
+    assert.strictEqual(lines.length, shFiles.length, 'Missing tracked shell script');
+    for (const line of lines) {
+      assert.ok(line.startsWith('100755 '), `Expected 100755 mode, got: ${line}`);
+    }
+  });
+
   const psExe = getPowerShellExe();
   const psFiles = ['install.ps1', 'cli/profile-helpers.ps1', 'cli/statusline.ps1'];
   for (const rel of psFiles) {
@@ -188,12 +231,16 @@ function checkSyntaxAndLf() {
       const res = cp.spawnSync(psExe, ['-NoProfile', '-Command', cmd], { encoding: 'utf8' });
       assert.strictEqual(res.status, 0, res.stderr || res.stdout || 'PowerShell parse failed');
     });
+    runCheck(`CRLF endings preserved: ${rel}`, () => {
+      const buf = fs.readFileSync(path.join(ROOT, rel));
+      assert.ok(buf.includes(13), `Expected CR byte (CRLF) in ${rel}`);
+      for (let i = 0; i < buf.length; i++) {
+        if (buf[i] === 10 && (i === 0 || buf[i - 1] !== 13)) {
+          assert.fail(`Found bare LF without CR in ${rel} at byte ${i}`);
+        }
+      }
+    });
   }
-
-  runCheck('CRLF endings preserved: cli/statusline.ps1', () => {
-    const buf = fs.readFileSync(path.join(ROOT, 'cli', 'statusline.ps1'));
-    assert.ok(buf.includes(13), 'Expected CR byte (CRLF) in cli/statusline.ps1');
-  });
 }
 
 function getPowerShellExe() {
@@ -306,6 +353,42 @@ function checkRuntimeContracts() {
       assert.strictEqual(r2.stdout, 'default\nsh-env-model');
     });
 
+    runCheck('profile-helpers.ps1: --mode override updates BREWJUNK_INIT_MODE & omits duplicate flag', () => {
+      if (!psExe) return 'SKIP';
+      const helperPath = path.join(ROOT, 'cli', 'profile-helpers.ps1').replace(/'/g, "''");
+      const cmd = [
+        `. '${helperPath}'`,
+        'function agy { Write-Output ("INIT=" + $env:BREWJUNK_INIT_MODE + "|ARGS=" + ($args -join ",")) }',
+        'agy-arch --mode=default',
+        'agy-arch --mode accept-edits',
+        'Write-Output ("AFTER=" + $env:BREWJUNK_ROLE + "|" + $env:BREWJUNK_INIT_MODE)',
+      ].join('; ');
+      const r = cp.spawnSync(psExe, ['-NoProfile', '-Command', cmd], { encoding: 'utf8' });
+      assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+      const lines = r.stdout.trim().split(/\r?\n/);
+      assert.strictEqual(lines[0], 'INIT=default|ARGS=--agent=architect,--model=gemini-4-neon-high,--mode=default');
+      assert.strictEqual(lines[1], 'INIT=accept-edits|ARGS=--agent=architect,--model=gemini-4-neon-high,--mode,accept-edits');
+      assert.strictEqual(lines[2], 'AFTER=|');
+    });
+
+    runCheck('profile-helpers.sh: --mode override updates BREWJUNK_INIT_MODE & isolates parent env', () => {
+      if (!bashOk) return 'SKIP';
+      const script = [
+        'set -euo pipefail',
+        'source cli/profile-helpers.sh',
+        'agy() { printf "INIT=%s|ARGS=%s\\n" "$BREWJUNK_INIT_MODE" "$*"; }',
+        'agy-arch --mode=default',
+        'agy-arch --mode accept-edits',
+        'printf "AFTER=%s|%s\\n" "${BREWJUNK_ROLE:-}" "${BREWJUNK_INIT_MODE:-}"',
+      ].join('\n');
+      const r = cp.spawnSync('bash', ['-s'], { cwd: ROOT, input: script, encoding: 'utf8' });
+      assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+      const lines = r.stdout.trim().split(/\r?\n/);
+      assert.strictEqual(lines[0], 'INIT=default|ARGS=--model=gemini-4-neon-high --agent=architect --mode=default');
+      assert.strictEqual(lines[1], 'INIT=accept-edits|ARGS=--model=gemini-4-neon-high --agent=architect --mode accept-edits');
+      assert.strictEqual(lines[2], 'AFTER=|');
+    });
+
     const gateCases = [
       ['vanilla allow (1-line)', undefined, 'default', '/build', false],
       ['vanilla allow (2-line)', undefined, 'default\nGemini Pro', '/build', false],
@@ -346,10 +429,11 @@ function checkInstallers() {
   console.log('\nGroup 4: Isolated Installer Smoke Checks');
   const psExe = process.platform === 'win32' ? getPowerShellExe() : null;
 
-  runCheck('install.ps1 -Mode Copy (fresh, merge+.bak, MY_STYLE, -SkipStatusLine)', () => {
+  runCheck('install.ps1 -Mode Copy (fresh, no-BOM, merge+.bak, idempotent profile, excludesfile, -SkipStatusLine)', () => {
     if (!psExe) return 'SKIP';
     const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-ps-'));
     try {
+      const profilePath = path.join(tmp, 'ps-profile', 'Microsoft.PowerShell_profile.ps1');
       const env = {
         ...process.env,
         HOME: tmp,
@@ -357,10 +441,11 @@ function checkInstallers() {
         GIT_CONFIG_GLOBAL: path.join(tmp, '.gitconfig'),
       };
       const script = path.join(ROOT, 'install.ps1');
-      let r = cp.spawnSync(psExe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Mode', 'Copy'], {
-        env,
-        encoding: 'utf8',
-      });
+      let r = cp.spawnSync(
+        psExe,
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Mode', 'Copy', '-ProfilePath', profilePath],
+        { env, encoding: 'utf8' }
+      );
       assert.strictEqual(r.status, 0, r.stderr || r.stdout);
       const gem = path.join(tmp, '.gemini');
       const settingsPath = path.join(gem, 'antigravity-cli', 'settings.json');
@@ -369,60 +454,117 @@ function checkInstallers() {
       assert.ok(fs.existsSync(settingsPath));
       assert.ok(fs.existsSync(hooksPath));
       assert.ok(fs.existsSync(stylePath));
+      assert.ok(fs.existsSync(profilePath), 'Expected $PROFILE to be auto-created');
+
+      for (const jp of [settingsPath, hooksPath]) {
+        const rawBuf = fs.readFileSync(jp);
+        assert.ok(!(rawBuf[0] === 0xef && rawBuf[1] === 0xbb && rawBuf[2] === 0xbf), `Unexpected UTF-8 BOM in ${jp}`);
+      }
+      const settings1 = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+      const hooks1 = JSON.parse(fs.readFileSync(hooksPath, 'utf8'));
+      assert.ok(settings1.statusLine.command.includes(tmp) && !settings1.statusLine.command.includes('~'));
+      assert.strictEqual(hooks1['brewjunk-mode-gate'].PreInvocation.length, 1);
+      assert.ok(
+        hooks1['brewjunk-mode-gate'].PreInvocation[0].command.includes(tmp) &&
+          !hooks1['brewjunk-mode-gate'].PreInvocation[0].command.includes('~')
+      );
+      assert.ok(
+        fs.readFileSync(path.join(gem, 'config', 'agents', 'architect', 'agent.md'), 'utf8').includes('commandExecutionPolicy: auto')
+      );
+      assert.ok(
+        fs.readFileSync(path.join(gem, 'config', 'agents', 'builder', 'agent.md'), 'utf8').includes('commandExecutionPolicy: auto')
+      );
+      assert.ok(fs.readFileSync(profilePath, 'utf8').includes('profile-helpers.ps1'));
+      assert.ok(fs.readFileSync(path.join(tmp, '.gitignore_global'), 'utf8').includes('.agent/'));
 
       fs.writeFileSync(settingsPath, JSON.stringify({ keepMe: 123 }), 'utf8');
       fs.writeFileSync(hooksPath, JSON.stringify({ keepHook: true }), 'utf8');
       fs.writeFileSync(stylePath, 'CUSTOM STYLE\n', 'utf8');
-      r = cp.spawnSync(psExe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Mode', 'Copy'], {
-        env,
-        encoding: 'utf8',
-      });
+      fs.appendFileSync(profilePath, '# KEEP USER PROFILE LINE\r\n', 'utf8');
+      r = cp.spawnSync(
+        psExe,
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Mode', 'Copy', '-ProfilePath', profilePath],
+        { env, encoding: 'utf8' }
+      );
       assert.strictEqual(r.status, 0, r.stderr || r.stdout);
       assert.ok(fs.existsSync(`${settingsPath}.bak`));
       assert.ok(fs.existsSync(`${hooksPath}.bak`));
       assert.strictEqual(JSON.parse(fs.readFileSync(settingsPath, 'utf8')).keepMe, 123);
-      assert.strictEqual(JSON.parse(fs.readFileSync(hooksPath, 'utf8')).keepHook, true);
+      const hooks2 = JSON.parse(fs.readFileSync(hooksPath, 'utf8'));
+      assert.strictEqual(hooks2.keepHook, true);
+      assert.strictEqual(hooks2['brewjunk-mode-gate'].PreInvocation.length, 1, 'Duplicate PreInvocation hook entry');
       assert.strictEqual(fs.readFileSync(stylePath, 'utf8'), 'CUSTOM STYLE\n');
+      const profAfter = fs.readFileSync(profilePath, 'utf8');
+      assert.strictEqual((profAfter.match(/profile-helpers\.ps1/g) || []).length, 1, 'Duplicate profile-helpers.ps1 line');
+      assert.ok(profAfter.includes('# KEEP USER PROFILE LINE'));
 
-      const tmpSkip = path.join(tmp, 'skip');
-      fs.mkdirSync(tmpSkip);
-      const envSkip = { ...env, HOME: tmpSkip, USERPROFILE: tmpSkip, GIT_CONFIG_GLOBAL: path.join(tmpSkip, '.gitconfig') };
-      r = cp.spawnSync(psExe, ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Mode', 'Copy', '-SkipStatusLine'], {
-        env: envSkip,
-        encoding: 'utf8',
-      });
+      // Verify existing core.excludesfile with ~/ expansion
+      const tmpExcl = path.join(tmp, 'excl');
+      fs.mkdirSync(tmpExcl);
+      const exclGitConfig = path.join(tmpExcl, '.gitconfig');
+      fs.writeFileSync(exclGitConfig, '[core]\n\texcludesfile = ~/custom-git/ignore\n', 'utf8');
+      const envExcl = {
+        ...env,
+        HOME: tmpExcl,
+        USERPROFILE: tmpExcl,
+        GIT_CONFIG_GLOBAL: exclGitConfig,
+      };
+      r = cp.spawnSync(
+        psExe,
+        ['-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', script, '-Mode', 'Copy', '-SkipStatusLine', '-SkipProfile'],
+        { env: envExcl, encoding: 'utf8' }
+      );
       assert.strictEqual(r.status, 0, r.stderr || r.stdout);
-      assert.ok(!fs.existsSync(path.join(tmpSkip, '.gemini', 'antigravity-cli', 'settings.json')));
-      assert.ok(!fs.existsSync(path.join(tmpSkip, '.gemini', 'config', 'hooks.json')));
+      const expandedIgnore = path.join(tmpExcl, 'custom-git', 'ignore');
+      assert.ok(fs.existsSync(expandedIgnore), 'Expected ~/ core.excludesfile to be expanded and created');
+      assert.ok(fs.readFileSync(expandedIgnore, 'utf8').includes('.agent/'));
+      assert.ok(!fs.existsSync(path.join(tmpExcl, '.gemini', 'antigravity-cli', 'settings.json')));
+      assert.ok(!fs.existsSync(path.join(tmpExcl, '.gemini', 'config', 'hooks.json')));
     } finally {
       fs.rmSync(tmp, { recursive: true, force: true });
     }
   });
 
-  runCheck('install.sh copy (fresh, merge+.bak, MY_STYLE, --skip-status-line)', () => {
+  runCheck('install.sh copy (fresh, merge+.bak, idempotent rc, ~/ excludesfile, --skip-status-line)', () => {
     if (!hasCommand('bash')) return 'SKIP';
     const bashScript = [
       'set -euo pipefail',
       'REPO="$(pwd)"',
       'TMP="$(mktemp -d /tmp/bj-sh-XXXXXX)"',
       'trap "rm -rf \\"$TMP\\"" EXIT',
-      'HOME="$TMP" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
+      'HOME="$TMP" SHELL="/bin/zsh" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
       'test -f "$TMP/.gemini/antigravity-cli/settings.json"',
       'test -f "$TMP/.gemini/config/hooks.json"',
       'test -f "$TMP/.gemini/MY_STYLE.md"',
+      'test -f "$TMP/.zshrc"',
+      'grep -q "profile-helpers.sh" "$TMP/.zshrc"',
+      'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/architect/agent.md"',
+      'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/builder/agent.md"',
+      'grep -q "$TMP/.gemini/antigravity-cli/statusline.js" "$TMP/.gemini/antigravity-cli/settings.json"',
+      'grep -q "$TMP/.gemini/antigravity-cli/mode-gate.js" "$TMP/.gemini/config/hooks.json"',
+      '! grep -q "~/" "$TMP/.gemini/antigravity-cli/settings.json"',
+      '! grep -q "~/" "$TMP/.gemini/config/hooks.json"',
+      'grep -q "^\\.agent/$" "$TMP/.gitignore_global"',
       'printf \'{"keepMe":123}\\n\' > "$TMP/.gemini/antigravity-cli/settings.json"',
       'printf \'{"keepHook":true}\\n\' > "$TMP/.gemini/config/hooks.json"',
       'printf "CUSTOM STYLE\\n" > "$TMP/.gemini/MY_STYLE.md"',
-      'HOME="$TMP" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
+      'printf "# KEEP ZSH LINE\\n" >> "$TMP/.zshrc"',
+      'HOME="$TMP" SHELL="/bin/zsh" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
       'test -f "$TMP/.gemini/antigravity-cli/settings.json.bak"',
       'test -f "$TMP/.gemini/config/hooks.json.bak"',
       'grep -q \'"keepMe": 123\' "$TMP/.gemini/antigravity-cli/settings.json"',
       'grep -q \'"keepHook": true\' "$TMP/.gemini/config/hooks.json"',
       'grep -q \'CUSTOM STYLE\' "$TMP/.gemini/MY_STYLE.md"',
-      'mkdir -p "$TMP/skip"',
-      'HOME="$TMP/skip" GIT_CONFIG_GLOBAL="$TMP/skip/.gitconfig" bash "$REPO/install.sh" copy --skip-status-line >/dev/null',
-      'test ! -f "$TMP/skip/.gemini/antigravity-cli/settings.json"',
-      'test ! -f "$TMP/skip/.gemini/config/hooks.json"',
+      'grep -q \'# KEEP ZSH LINE\' "$TMP/.zshrc"',
+      'test "$(grep -c "profile-helpers.sh" "$TMP/.zshrc")" -eq 1',
+      'test "$(grep -c "mode-gate.js" "$TMP/.gemini/config/hooks.json")" -eq 1',
+      'mkdir -p "$TMP/excl"',
+      'printf "[core]\\n\\texcludesfile = ~/custom-git/ignore\\n" > "$TMP/excl/.gitconfig"',
+      'HOME="$TMP/excl" GIT_CONFIG_GLOBAL="$TMP/excl/.gitconfig" bash "$REPO/install.sh" copy --skip-status-line --skip-profile >/dev/null',
+      'test -f "$TMP/excl/custom-git/ignore"',
+      'grep -q "^\\.agent/$" "$TMP/excl/custom-git/ignore"',
+      'test ! -f "$TMP/excl/.gemini/antigravity-cli/settings.json"',
+      'test ! -f "$TMP/excl/.gemini/config/hooks.json"',
     ].join('\n');
     const r = cp.spawnSync('bash', ['-s'], { cwd: ROOT, input: bashScript, encoding: 'utf8' });
     assert.strictEqual(r.status, 0, r.stderr || r.stdout);

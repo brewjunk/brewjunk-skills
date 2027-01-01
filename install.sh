@@ -4,14 +4,16 @@ set -euo pipefail
 MODE="symlink" # symlink | copy
 CLEAN_LEGACY=0
 SKIP_STATUS_LINE=0
+SKIP_PROFILE=0
 
 for arg in "$@"; do
   case "$arg" in
     symlink|copy) MODE="$arg" ;;
     --clean-legacy) CLEAN_LEGACY=1 ;;
     --skip-status-line) SKIP_STATUS_LINE=1 ;;
+    --skip-profile) SKIP_PROFILE=1 ;;
     *)
-      echo "Usage: ./install.sh [symlink|copy] [--clean-legacy] [--skip-status-line]" >&2
+      echo "Usage: ./install.sh [symlink|copy] [--clean-legacy] [--skip-status-line] [--skip-profile]" >&2
       exit 1
       ;;
   esac
@@ -33,6 +35,7 @@ install_dir_set() {
   local label="$3"
   local dir name target
   for dir in "$src_dir"/*/; do
+    dir="${dir%/}"
     name="$(basename "$dir")"
     target="$dst_dir/$name"
     if [[ -L "$target" ]]; then rm -f "$target"; else rm -rf "$target"; fi
@@ -145,7 +148,7 @@ saveJson(hooksPath, hooks);
     echo "  [+] Configured Node statusLine in $SETTINGS_PATH (backup: settings.json.bak if existed)"
     echo "  [+] Configured brewjunk-mode-gate PreInvocation hook in $HOOKS_PATH"
   else
-    echo "  [!] Warning: node not found on PATH; skipped merging $SETTINGS_PATH and $HOOKS_PATH"
+    echo "  [!] Warning: node not found on PATH; statusline.js and mode-gate.js require Node.js (skipped merging $SETTINGS_PATH and $HOOKS_PATH)"
   fi
 fi
 
@@ -161,19 +164,76 @@ else
   echo "  [=] Preserved existing $GEMINI_DIR/MY_STYLE.md"
 fi
 
-GLOBAL_IGNORE="$HOME/.gitignore_global"
-touch "$GLOBAL_IGNORE"
-if ! grep -qx '\.agent/' "$GLOBAL_IGNORE"; then
-  echo '.agent/' >> "$GLOBAL_IGNORE"
-  echo "  [+] Added .agent/ to $GLOBAL_IGNORE"
+CURRENT_EXCLUDES=""
+if command -v git >/dev/null 2>&1; then
+  CURRENT_EXCLUDES="$(git config --global core.excludesfile 2>/dev/null || true)"
+fi
+if [[ -n "$CURRENT_EXCLUDES" ]]; then
+  case "$CURRENT_EXCLUDES" in
+    '~/'*|'~\'*) GLOBAL_IGNORE="$HOME/${CURRENT_EXCLUDES:2}" ;;
+    '~') GLOBAL_IGNORE="$HOME" ;;
+    *) GLOBAL_IGNORE="$CURRENT_EXCLUDES" ;;
+  esac
+else
+  GLOBAL_IGNORE="$HOME/.gitignore_global"
 fi
 
-if [[ -z "$(git config --global core.excludesfile || true)" ]]; then
+mkdir -p "$(dirname "$GLOBAL_IGNORE")"
+touch "$GLOBAL_IGNORE"
+if ! grep -Eq '^[[:space:]]*\.agent/?[[:space:]]*$' "$GLOBAL_IGNORE"; then
+  if [[ -s "$GLOBAL_IGNORE" ]] && [[ -n "$(tail -c 1 "$GLOBAL_IGNORE" || true)" ]]; then
+    printf '\n' >> "$GLOBAL_IGNORE"
+  fi
+  printf '.agent/\n' >> "$GLOBAL_IGNORE"
+  echo "  [+] Added .agent/ to $GLOBAL_IGNORE"
+else
+  echo "  [=] .agent/ already ignored in $GLOBAL_IGNORE"
+fi
+
+if [[ -z "$CURRENT_EXCLUDES" ]] && command -v git >/dev/null 2>&1; then
   git config --global core.excludesfile "$GLOBAL_IGNORE"
   echo "  [+] Configured git core.excludesfile -> $GLOBAL_IGNORE"
 fi
 
+PRIMARY_RC="$HOME/.bashrc"
+if (( SKIP_PROFILE == 0 )); then
+  SHELL_NAME="$(basename "${SHELL:-}")"
+  if [[ "$SHELL_NAME" == "zsh" ]]; then
+    PRIMARY_RC="$HOME/.zshrc"
+    SECONDARY_RC="$HOME/.bashrc"
+  else
+    PRIMARY_RC="$HOME/.bashrc"
+    SECONDARY_RC="$HOME/.zshrc"
+  fi
+
+  RC_TARGETS=("$PRIMARY_RC")
+  if [[ -f "$SECONDARY_RC" ]]; then
+    RC_TARGETS+=("$SECONDARY_RC")
+  fi
+
+  SOURCE_LINE="source \"$REPO_ROOT/cli/profile-helpers.sh\""
+  for rc_file in "${RC_TARGETS[@]}"; do
+    touch "$rc_file"
+    if ! grep -Fq "profile-helpers.sh" "$rc_file"; then
+      if [[ -s "$rc_file" ]]; then
+        if [[ -n "$(tail -c 1 "$rc_file" || true)" ]]; then
+          printf '\n' >> "$rc_file"
+        fi
+        printf '\n# BrewJunk Skills (agy-arch / agy-build)\n%s\n' "$SOURCE_LINE" >> "$rc_file"
+      else
+        printf '# BrewJunk Skills (agy-arch / agy-build)\n%s\n' "$SOURCE_LINE" >> "$rc_file"
+      fi
+      echo "  [+] Wired BrewJunk helpers into $rc_file"
+    else
+      echo "  [=] BrewJunk helpers already wired in $rc_file"
+    fi
+  done
+fi
+
 echo ""
 echo "Done! Skills & agents ready in Gemini / Antigravity CLI."
-echo "Optional: source \"$REPO_ROOT/cli/profile-helpers.sh\" in ~/.bashrc or ~/.zshrc for agy-arch / agy-build."
+if (( SKIP_PROFILE == 0 )); then
+  echo "Reload your shell to enable agy-arch & agy-build:"
+  echo "  source \"$PRIMARY_RC\""
+fi
 
