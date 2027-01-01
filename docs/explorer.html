@@ -3,13 +3,13 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BREWJUNK SKILLS — Dual-CLI Engineering System</title>
+  <title>BREWJUNK SKILLS - Dual-CLI Engineering System</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
   <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
   <style>
     /* =========================================================================
-       DESIGN TOKENS — CLASSIC ACADEMIC BROADSHEET (LIGHT & DARK)
+       DESIGN TOKENS - CLASSIC ACADEMIC BROADSHEET (LIGHT & DARK)
        Strict 0px corners, 1px hairline rules, zero gradients, zero drop shadows.
        ========================================================================= */
     :root {
@@ -1188,7 +1188,7 @@
          ===================================================================== -->
     <section class="hero">
       <p class="hero-lead">
-        A lean, token-disciplined dual-CLI engineering system for Gemini &amp; Antigravity CLI — strict syntax gates, zero-token pre-scans, and persistent Architect &amp; Builder modes.
+        A lean, token-disciplined dual-CLI engineering system for Gemini &amp; Antigravity CLI - strict syntax gates, zero-token pre-scans, and persistent Architect &amp; Builder modes.
       </p>
       <div class="hero-actions">
         <button type="button" class="btn-solid" onclick="openSkillModal('init-project')">START: /INIT-PROJECT &rarr;</button>
@@ -1419,7 +1419,7 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         desc: '4-question stack bootstrapper that detects your language, installs zero-token local analyzers (jscpd + native linters), and writes lean AGENTS.md, GEMINI.md, CODEBASE_MAP.md, TASKS.md, and .jscpd.json.',
         failExample: '[ERROR] Invalid argument.\nUsage: /init-project [refresh]\n  (empty) -- full 4-question bootstrap & analyzer install\n  refresh -- re-detect tools & update AGENTS.md / CODEBASE_MAP.md only',
         scope: [
-          'Inspects ONLY repo root manifests, top-level folders, and git config — never bulk-reads source code.',
+          'Inspects ONLY repo root manifests, top-level folders, and git config - never bulk-reads source code.',
           'Always confirms before installing global or project-local analyzers (jscpd, ruff, biome, knip, detekt, clippy).',
           'Writes 1-line GEMINI.md pointer, AGENTS.md (<55L), CODEBASE_MAP.md (<120L), .jscpd.json, and ensures ~/.gitignore_global ignores .agent/.'
         ],
@@ -1500,7 +1500,7 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         desc: 'Architect-only session checkpoint before and after /clear. Zero Git writes. Saves <40-line .agent/STATE.md; resume performs a git drift check and prints the Blueprint header.',
         failExample: '[ERROR] Invalid or missing argument.\nUsage: /state <save | resume>\n  save   -- snapshot context to .agent/STATE.md before /clear\n  resume -- reload .agent/STATE.md after /clear with drift check',
         scope: [
-          'Architect-only — Builder never runs /state.',
+          'Architect-only - Builder never runs /state.',
           'Strictly read-only on Git: never commits, pushes, or closes issues.',
           'Auto-deletes .agent/STATE.md only once resumed work begins.'
         ],
@@ -1735,7 +1735,7 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         name: '.agent/AUDIT_REPORT.md',
         meta: '/audit · Max 15',
         desc: 'Prioritized output from zero-token jscpd + native linter pre-scans.',
-        snippet: `Tier 1 — Safe Deletions (dead code, unused helpers)\nTier 2 — High-Value Deduplication (shared helpers)\nTier 3 — Style & Readability (MY_STYLE.md drift)\nSkip List — Churn not worth taking right now`
+        snippet: `Tier 1 - Safe Deletions (dead code, unused helpers)\nTier 2 - High-Value Deduplication (shared helpers)\nTier 3 - Style & Readability (MY_STYLE.md drift)\nSkip List - Churn not worth taking right now`
       },
       {
         id: 'security-audit',
@@ -1956,7 +1956,7 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         }
         const receipt = args[0] === 'save'
           ? `Saved .agent/STATE.md (main @ f6ebdaf, clean).\nRun /clear, then /state resume.`
-          : `Loaded .agent/STATE.md — Git drift: None.\nGoal: Polish GardenControl & ship brewjunk-skills.\nReady to proceed with Next Step, or pick another item?`;
+          : `Loaded .agent/STATE.md - Git drift: None.\nGoal: Polish GardenControl & ship brewjunk-skills.\nReady to proceed with Next Step, or pick another item?`;
         return `${makeBanner(`/state ${args[0]}`, skill.roleLabel)}\n${receipt}`;
       }
 
@@ -1978,7 +1978,7 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         const receipt = mode === 'check'
           ? `[DRY-RUN] Branch: main (up to date) | Modified: 2 files | Secrets scan: 0 hits.\nSmart Verify: .agent/LAST_RESULT.md PASS matches HEAD.`
           : mode === 'release'
-          ? `Verified, committed, pushed. Latest tag: v1.0-mvp.\nSuggested next tag: v1.1.0 — Confirm before creating tag? [y/N]`
+          ? `Verified, committed, pushed. Latest tag: v1.0-mvp.\nSuggested next tag: v1.1.0 - Confirm before creating tag? [y/N]`
           : `Smart Verify: Reused fresh PASS in .agent/LAST_RESULT.md.\nShipped: a91c302 feat: polish splash timing & dark fade\nNext: Run /clear in Builder.`;
         return `${makeBanner(trimmed, skill.roleLabel)}\n${receipt}`;
       }
@@ -2022,7 +2022,7 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
           ? `Packed .agent/NEXT_TASK.md (38 lines, strict Read ONLY allowlist) -- run /build in Builder.`
           : verb === 'review'
           ? `Read .agent/LAST_RESULT.md (PASS) & git diff --stat (2 files, +44/-12). Ready for next slice.`
-          : `Planning "${args.slice(1).join(' ') || 'next milestone'}" — read AGENTS.md & CODEBASE_MAP.md. Let's confirm TDD seams.`;
+          : `Planning "${args.slice(1).join(' ') || 'next milestone'}" - read AGENTS.md & CODEBASE_MAP.md. Let's confirm TDD seams.`;
         return `${makeBanner(`/architect ${verb}`, skill.roleLabel)}\n${receipt}`;
       }
 
@@ -2030,7 +2030,7 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         if (args.length < 2 || !['new', 'update'].includes(args[0])) {
           return `${makeBanner('/spec', skill.roleLabel)}\n${skill.failExample}`;
         }
-        return `${makeBanner(`/spec ${args[0]}`, skill.roleLabel)}\nScoping "${args.slice(1).join(' ')}" — 5 quick questions (Goal, Flows, Constraints, Non-Goals, Verification) before writing SPEC.md & TASKS.md.`;
+        return `${makeBanner(`/spec ${args[0]}`, skill.roleLabel)}\nScoping "${args.slice(1).join(' ')}" - 5 quick questions (Goal, Flows, Constraints, Non-Goals, Verification) before writing SPEC.md & TASKS.md.`;
       }
 
       if (cmd === '/debug') {
@@ -2136,10 +2136,10 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
       if (idx === s.quiz.correct) {
         btnEl.classList.add('correct');
         markSkill(skillId, 'done');
-        fb.textContent = 'Correct — marked ● done on YOUR PATH.';
+        fb.textContent = 'Correct - marked ● done on YOUR PATH.';
       } else {
         btnEl.classList.add('wrong');
-        fb.textContent = 'Not quite — review the strict syntax gate above and try again.';
+        fb.textContent = 'Not quite - review the strict syntax gate above and try again.';
       }
     }
 
@@ -2186,7 +2186,7 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         l.snippet.toLowerCase().includes(q)
       ).map(l => `
         <button type="button" class="search-result" onclick="closeModals(); selectLedger('${l.id}'); document.getElementById('relay-ledger').scrollIntoView({behavior:'smooth'});">
-          <span><strong class="mono">${escapeHtml(l.name)}</strong> <span class="italic muted" style="font-size:14px;">— ${escapeHtml(l.desc)}</span></span>
+          <span><strong class="mono">${escapeHtml(l.name)}</strong> <span class="italic muted" style="font-size:14px;">- ${escapeHtml(l.desc)}</span></span>
           <span class="mono muted" style="font-size:10px;">${escapeHtml(l.meta)}</span>
         </button>
       `);
