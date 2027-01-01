@@ -155,7 +155,7 @@ function checkSyntaxAndLf() {
     });
   }
 
-  const psExe = hasCommand('pwsh') ? 'pwsh' : hasCommand('powershell', ['-NoProfile', '-Command', 'exit 0']) ? 'powershell' : null;
+  const psExe = getPowerShellExe();
   const psFiles = ['install.ps1', 'cli/profile-helpers.ps1', 'cli/statusline.ps1'];
   for (const rel of psFiles) {
     runCheck(`PowerShell AST ParseFile: ${rel}`, () => {
@@ -166,23 +166,40 @@ function checkSyntaxAndLf() {
       assert.strictEqual(res.status, 0, res.stderr || res.stdout || 'PowerShell parse failed');
     });
   }
+
+  runCheck('CRLF endings preserved: cli/statusline.ps1', () => {
+    const buf = fs.readFileSync(path.join(ROOT, 'cli', 'statusline.ps1'));
+    assert.ok(buf.includes(13), 'Expected CR byte (CRLF) in cli/statusline.ps1');
+  });
+}
+
+function getPowerShellExe() {
+  return hasCommand('pwsh')
+    ? 'pwsh'
+    : hasCommand('powershell', ['-NoProfile', '-Command', 'exit 0'])
+      ? 'powershell'
+      : null;
 }
 
 function checkRuntimeContracts() {
   console.log('\nGroup 3: Runtime Contracts');
   const statusJs = path.join(ROOT, 'cli', 'statusline.js');
+  const statusPs = path.join(ROOT, 'cli', 'statusline.ps1');
   const gateJs = path.join(ROOT, 'cli', 'mode-gate.js');
   const tabId = `verify-${process.pid}-${Date.now()}`;
   const modeFile = path.join(os.tmpdir(), `brewjunk-mode-${tabId}.txt`);
 
   try {
-    runCheck('statusline.js: vanilla exits silent', () => {
-      const r = runNode(statusJs, JSON.stringify({ cycle_mode: 'default', cwd: ROOT }), {
+    runCheck('statusline.js: vanilla exits silent and writes no temp file', () => {
+      if (fs.existsSync(modeFile)) fs.unlinkSync(modeFile);
+      const r = runNode(statusJs, JSON.stringify({ cycle_mode: 'default', cwd: ROOT, model: 'gemini-pro' }), {
         BREWJUNK_ROLE: undefined,
-        BREWJUNK_TAB_ID: undefined,
+        BREWJUNK_TAB_ID: tabId,
+        BREWJUNK_MODEL: 'fallback-model',
       });
       assert.strictEqual(r.status, 0);
       assert.strictEqual(r.stdout, '');
+      assert.ok(!fs.existsSync(modeFile), 'Vanilla agy must not write mode temp file');
     });
 
     const slCases = [
@@ -196,23 +213,89 @@ function checkRuntimeContracts() {
         const r = runNode(statusJs, JSON.stringify({ cycle_mode: mode, cwd: ROOT }), {
           BREWJUNK_ROLE: role,
           BREWJUNK_TAB_ID: tabId,
+          BREWJUNK_MODEL: undefined,
         });
         assert.strictEqual(r.status, 0);
         assert.ok(r.stdout.includes(badge), `Missing ${badge}`);
         assert.ok(r.stdout.includes(label), `Missing ${label}`);
-        assert.strictEqual(fs.readFileSync(modeFile, 'utf8').trim(), mode);
+        assert.strictEqual(fs.readFileSync(modeFile, 'utf8'), `${mode}\n`);
       });
     }
 
+    const modelCases = [
+      ['nested model.display_name', { cycle_mode: 'plan', cwd: ROOT, model: { display_name: 'Gemini Pro', id: 'g-pro' } }, 'env-model', 'plan\nGemini Pro'],
+      ['nested model.id', { cycle_mode: 'default', cwd: ROOT, model: { id: 'gemini-flash' } }, 'env-model', 'default\ngemini-flash'],
+      ['flat model string', { cycle_mode: 'accept-edits', cwd: ROOT, model: 'claude-sonnet' }, 'env-model', 'accept-edits\nclaude-sonnet'],
+      ['model_name fallback', { cycle_mode: 'plan', cwd: ROOT, model_name: 'name-tier' }, 'env-model', 'plan\nname-tier'],
+      ['model_id fallback', { cycle_mode: 'plan', cwd: ROOT, model_id: 'id-tier' }, 'env-model', 'plan\nid-tier'],
+      ['thinking_level fallback', { cycle_mode: 'plan', cwd: ROOT, thinking_level: 'high' }, 'env-model', 'plan\nhigh'],
+      ['BREWJUNK_MODEL env fallback', { cycle_mode: 'plan', cwd: ROOT }, 'env-model', 'plan\nenv-model'],
+    ];
+    for (const [label, payload, envModel, expected] of modelCases) {
+      runCheck(`statusline.js model persist: ${label}`, () => {
+        const r = runNode(statusJs, JSON.stringify(payload), {
+          BREWJUNK_ROLE: 'ARCHITECT',
+          BREWJUNK_TAB_ID: tabId,
+          BREWJUNK_MODEL: envModel,
+        });
+        assert.strictEqual(r.status, 0);
+        assert.strictEqual(fs.readFileSync(modeFile, 'utf8'), expected);
+      });
+    }
+
+    const psExe = getPowerShellExe();
+    runCheck('statusline.ps1: persists 2-line mode+model & env fallback', () => {
+      if (!psExe) return 'SKIP';
+      const env = { ...process.env, BREWJUNK_ROLE: 'ARCHITECT', BREWJUNK_TAB_ID: tabId, BREWJUNK_MODEL: 'ps-env-model' };
+      const r1 = cp.spawnSync(psExe, ['-NoProfile', '-File', statusPs], {
+        input: JSON.stringify({ cycle_mode: 'plan', cwd: ROOT, model: { display_name: 'PS Display' } }),
+        encoding: 'utf8',
+        env,
+      });
+      assert.strictEqual(r1.status, 0, r1.stderr);
+      assert.strictEqual(fs.readFileSync(modeFile, 'utf8'), 'plan\nPS Display');
+      const r2 = cp.spawnSync(psExe, ['-NoProfile', '-File', statusPs], {
+        input: JSON.stringify({ cycle_mode: 'default', cwd: ROOT }),
+        encoding: 'utf8',
+        env,
+      });
+      assert.strictEqual(r2.status, 0, r2.stderr);
+      assert.strictEqual(fs.readFileSync(modeFile, 'utf8'), 'default\nps-env-model');
+    });
+
+    const bashOk = hasCommand('bash');
+    runCheck('statusline.sh: persists 2-line mode+model & env fallback', () => {
+      if (!bashOk) return 'SKIP';
+      const cmd = `BREWJUNK_ROLE=ARCHITECT BREWJUNK_TAB_ID=${tabId} BREWJUNK_MODEL=sh-env-model bash cli/statusline.sh >/dev/null && cat "\${TMPDIR:-/tmp}/brewjunk-mode-${tabId}.txt" && rm -f "\${TMPDIR:-/tmp}/brewjunk-mode-${tabId}.txt"`;
+      const r1 = cp.spawnSync('bash', ['-c', cmd], {
+        cwd: ROOT,
+        input: JSON.stringify({ cycle_mode: 'plan', cwd: ROOT, model: { display_name: 'SH Display' } }),
+        encoding: 'utf8',
+      });
+      assert.strictEqual(r1.status, 0, r1.stderr);
+      assert.strictEqual(r1.stdout, 'plan\nSH Display');
+      const r2 = cp.spawnSync('bash', ['-c', cmd], {
+        cwd: ROOT,
+        input: JSON.stringify({ cycle_mode: 'default', cwd: ROOT }),
+        encoding: 'utf8',
+      });
+      assert.strictEqual(r2.status, 0, r2.stderr);
+      assert.strictEqual(r2.stdout, 'default\nsh-env-model');
+    });
+
     const gateCases = [
-      ['vanilla allow', undefined, 'default', '/build', false],
-      ['/debug always allow', 'BUILDER', 'plan', '/debug last', false],
-      ['ARCHITECT plan /inspect allow', 'ARCHITECT', 'plan', '/inspect', false],
-      ['ARCHITECT plan /send-job block', 'ARCHITECT', 'plan', '/send-job 1', true],
-      ['ARCHITECT default /send-job allow', 'ARCHITECT', 'default', '/send-job 1', false],
-      ['BUILDER accept-edits /build allow', 'BUILDER', 'accept-edits', '/build', false],
-      ['BUILDER plan /build block', 'BUILDER', 'plan', '/build', true],
-      ['BUILDER accept-edits /send-job block', 'BUILDER', 'accept-edits', '/send-job 1', true],
+      ['vanilla allow (1-line)', undefined, 'default', '/build', false],
+      ['vanilla allow (2-line)', undefined, 'default\nGemini Pro', '/build', false],
+      ['/debug always allow', 'BUILDER', 'plan\nGemini Flash', '/debug last', false],
+      ['ARCHITECT plan /inspect allow (1-line)', 'ARCHITECT', 'plan', '/inspect', false],
+      ['ARCHITECT plan /inspect allow (2-line LF)', 'ARCHITECT', 'plan\nGemini Pro', '/inspect', false],
+      ['ARCHITECT plan /inspect allow (2-line CRLF)', 'ARCHITECT', 'plan\r\nGemini Pro', '/inspect', false],
+      ['ARCHITECT plan /send-job block (2-line)', 'ARCHITECT', 'plan\nGemini Pro', '/send-job 1', true],
+      ['ARCHITECT default /send-job allow (2-line)', 'ARCHITECT', 'default\nGemini Pro', '/send-job 1', false],
+      ['BUILDER accept-edits /build allow (1-line)', 'BUILDER', 'accept-edits', '/build', false],
+      ['BUILDER accept-edits /build allow (2-line)', 'BUILDER', 'accept-edits\nGemini Flash', '/build', false],
+      ['BUILDER plan /build block (2-line)', 'BUILDER', 'plan\nGemini Flash', '/build', true],
+      ['BUILDER accept-edits /send-job block (2-line)', 'BUILDER', 'accept-edits\nGemini Flash', '/send-job 1', true],
     ];
     for (const [label, role, mode, input, shouldBlock] of gateCases) {
       runCheck(`mode-gate.js: ${label}`, () => {
@@ -238,14 +321,7 @@ function checkRuntimeContracts() {
 
 function checkInstallers() {
   console.log('\nGroup 4: Isolated Installer Smoke Checks');
-  const psExe =
-    process.platform === 'win32'
-      ? hasCommand('pwsh')
-        ? 'pwsh'
-        : hasCommand('powershell', ['-NoProfile', '-Command', 'exit 0'])
-          ? 'powershell'
-          : null
-      : null;
+  const psExe = process.platform === 'win32' ? getPowerShellExe() : null;
 
   runCheck('install.ps1 -Mode Copy (fresh, merge+.bak, MY_STYLE, -SkipStatusLine)', () => {
     if (!psExe) return 'SKIP';

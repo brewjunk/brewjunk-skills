@@ -12,10 +12,35 @@ if ($raw) {
 $mode = if ($state -and $state.cycle_mode) { $state.cycle_mode } else { "default" }
 $folder = if ($state -and $state.cwd) { Split-Path -Leaf $state.cwd } else { "" }
 
+$model = ""
+if ($state) {
+    if ($state.model -is [string] -and $state.model.Trim()) {
+        $model = $state.model.Trim()
+    } elseif ($state.model) {
+        if ($state.model.display_name -and "$($state.model.display_name)".Trim()) {
+            $model = "$($state.model.display_name)".Trim()
+        } elseif ($state.model.id -and "$($state.model.id)".Trim()) {
+            $model = "$($state.model.id)".Trim()
+        }
+    }
+    if (-not $model -and $state.model_name -and "$($state.model_name)".Trim()) {
+        $model = "$($state.model_name)".Trim()
+    }
+    if (-not $model -and $state.model_id -and "$($state.model_id)".Trim()) {
+        $model = "$($state.model_id)".Trim()
+    }
+    if (-not $model -and $state.thinking_level -and "$($state.thinking_level)".Trim()) {
+        $model = "$($state.thinking_level)".Trim()
+    }
+}
+if (-not $model -and $env:BREWJUNK_MODEL -and $env:BREWJUNK_MODEL.Trim()) {
+    $model = $env:BREWJUNK_MODEL.Trim()
+}
+
 if ($env:BREWJUNK_TAB_ID -and $env:BREWJUNK_TAB_ID.Trim()) {
     try {
         $modeFile = Join-Path ([System.IO.Path]::GetTempPath()) ("brewjunk-mode-" + $env:BREWJUNK_TAB_ID.Trim() + ".txt")
-        [System.IO.File]::WriteAllText($modeFile, $mode)
+        [System.IO.File]::WriteAllText($modeFile, ($mode + "`n" + $model))
     } catch {}
 }
 

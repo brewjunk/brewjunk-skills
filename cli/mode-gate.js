@@ -134,7 +134,7 @@ if (tabId) {
   try {
     const modeFile = path.join(os.tmpdir(), `brewjunk-mode-${tabId}.txt`);
     if (fs.existsSync(modeFile)) {
-      mode = fs.readFileSync(modeFile, 'utf8').trim();
+      mode = fs.readFileSync(modeFile, 'utf8').split(/\r?\n/)[0].trim();
     }
   } catch (_) {
     mode = '';
