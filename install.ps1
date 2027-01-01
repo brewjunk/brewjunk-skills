@@ -20,6 +20,20 @@ $dstSkills   = Join-Path $geminiDir "skills"
 $dstAgents   = Join-Path $geminiDir "config\agents"
 $agyCliDir   = Join-Path $geminiDir "antigravity-cli"
 
+# Safely removes a directory, file, symlink, or NTFS junction in PowerShell 5.1 & 7
+# without ever recursing into a junction's target folder.
+function Remove-TargetSafely {
+    param([string]$Path)
+    if (-not (Test-Path -LiteralPath $Path)) { return }
+    $item = Get-Item -LiteralPath $Path -Force
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
+        if ($item.PSIsContainer) { [IO.Directory]::Delete($Path) }
+        else { [IO.File]::Delete($Path) }
+    } else {
+        Remove-Item -LiteralPath $Path -Recurse -Force
+    }
+}
+
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  >> BREWJUNK SKILLS  |  Windows Installer ($Mode)" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
@@ -32,7 +46,7 @@ $foundLegacy = $legacy | Where-Object { Test-Path -LiteralPath (Join-Path $dstSk
 if ($foundLegacy) {
     if ($CleanLegacy) {
         foreach ($name in $foundLegacy) {
-            Remove-Item -LiteralPath (Join-Path $dstSkills $name) -Recurse -Force
+            Remove-TargetSafely (Join-Path $dstSkills $name)
             Write-Host "  [-] Removed legacy skill: $name" -ForegroundColor Yellow
         }
     } else {
@@ -51,7 +65,7 @@ if ($CleanLegacy -and (Test-Path -LiteralPath $strayReadme)) {
 $skillFolders = Get-ChildItem -LiteralPath $srcSkills -Directory | Sort-Object Name
 foreach ($folder in $skillFolders) {
     $target = Join-Path $dstSkills $folder.Name
-    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+    Remove-TargetSafely $target
     if ($Mode -eq "Junction") {
         New-Item -ItemType Junction -Path $target -Target $folder.FullName | Out-Null
     } else {
@@ -64,7 +78,7 @@ foreach ($folder in $skillFolders) {
 $agentFolders = Get-ChildItem -LiteralPath $srcAgents -Directory | Sort-Object Name
 foreach ($folder in $agentFolders) {
     $target = Join-Path $dstAgents $folder.Name
-    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+    Remove-TargetSafely $target
     if ($Mode -eq "Junction") {
         New-Item -ItemType Junction -Path $target -Target $folder.FullName | Out-Null
     } else {
@@ -80,7 +94,7 @@ if (-not $SkipStatusLine) {
     Write-Host "  [+] Installed $statusDst" -ForegroundColor Green
 
     $settingsPath = Join-Path $agyCliDir "settings.json"
-    $settingsObj = @{}
+    $settingsObj = [ordered]@{}
     if (Test-Path -LiteralPath $settingsPath) {
         Copy-Item -LiteralPath $settingsPath -Destination "$settingsPath.bak" -Force
         $rawJson = [System.IO.File]::ReadAllText($settingsPath)
@@ -93,7 +107,7 @@ if (-not $SkipStatusLine) {
     }
     $settingsObj["statusLine"] = [ordered]@{
         type               = "command"
-        command            = "powershell -NoProfile -ExecutionPolicy Bypass -File ~/.gemini/antigravity-cli/statusline.ps1"
+        command            = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$statusDst`""
         enabled            = $true
         stack_with_default = $true
     }
