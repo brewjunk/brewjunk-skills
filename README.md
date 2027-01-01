@@ -1,9 +1,9 @@
 # brewjunk-skills
 
-A lean, token-disciplined **Dual-CLI Software Engineering System** for **Gemini & Antigravity CLI** - featuring strict command syntax gates, persistent `architect` / `builder` custom agents, a live `< ARCHITECT >` / `< BUILDER >` status line badge, and zero-token static pre-scans.
+A lean, token-disciplined **Dual-CLI Software Engineering System** for **Gemini & Antigravity CLI** — featuring 13 strict-syntax skills, persistent `architect` / `builder` custom agents, locked `< ARCHITECT >` / `< BUILDER >` status line badges with live `Shift+Tab` mode tracking, and zero-token static pre-scans.
 
-- **Tab 1 - `< ARCHITECT >` (`High` model, Read-Only):** Plans architecture, scopes specs, reviews diffs, runs zero-token audits, owns `/state` resets, and writes tight `< 45`-line execution briefs to `.agent/NEXT_TASK.md`.
-- **Tab 2 - `< BUILDER >` (`Medium`/`Low` model, Stateless):** Reads **only** the allowlisted files in `.agent/NEXT_TASK.md`, implements (using vertical-slice TDD when requested), verifies, writes a `<= 12`-line receipt to `.agent/LAST_RESULT.md`, ships via `/ship`, and `/clear`s every task.
+- **Tab 1 — `< ARCHITECT >` (`agy-arch`, defaults to `gemini-4-neon-high`, 100% Read-Only on App Code & Git):** Runs multi-turn Spec Workshops in `[think]` mode, scopes small jobs (`/create-job`), runs pre-commit blind 2-axis inspections (`/inspect`), runs zero-token audits, owns `/state` resets, and switches to `[write]` via `Shift+Tab` only to write `SPEC.md`, `TASKS.md`, or `< 45`-line work orders into `.agent/NEXT_TASK.md` (`/send-job`).
+- **Tab 2 — `< BUILDER >` (`agy-build`, defaults to `gemini-helium-medium`, `[working]`, Stateless):** Reads **only** `AGENTS.md`, `.agent/NEXT_TASK.md`, and its `## Read ONLY` allowlist, implements (using vertical-slice TDD when requested), verifies, writes a `<= 12`-line receipt to `.agent/LAST_RESULT.md`, finishes via `/finish-job` on your cue, and `/clear`s every job.
 
 ---
 
@@ -20,38 +20,40 @@ cd brewjunk-skills
 ```bash
 git clone https://github.com/<your-username>/brewjunk-skills.git
 cd brewjunk-skills
-chmod +x install.sh && ./install.sh
+chmod +x install.sh && ./install.sh --clean-legacy
 ```
 
 What the installer sets up:
-1. Links all **11 strict-syntax skills** into `~/.gemini/skills/` (zero-admin Junctions on Windows, symlinks on macOS/Linux).
+1. Links all **13 strict-syntax skills** into `~/.gemini/skills/` (zero-admin Junctions on Windows, symlinks on macOS/Linux) and removes retired skills when `-CleanLegacy` / `--clean-legacy` is passed.
 2. Links the **2 persistent custom agents** (`architect`, `builder`) into `~/.gemini/config/agents/`.
-3. Installs the live `< ARCHITECT >` / `< BUILDER >` **status line** script and safely merges `statusLine` into `~/.gemini/antigravity-cli/settings.json` (with `.bak` backup).
+3. Installs the locked `< ARCHITECT >` / `< BUILDER >` **status line** script (with live `[think]` / `[write]` / `[working]` mode display) and safely merges `statusLine` into `~/.gemini/antigravity-cli/settings.json` (with `.bak` backup on Windows).
 4. Creates `~/.gemini/MY_STYLE.md` (preserving any existing file) and ensures `~/.gitignore_global` ignores `.agent/`.
 
-Optional: dot-source `cli/profile-helpers.ps1` in your PowerShell `$PROFILE` to unlock `agy-arch` and `agy-build` one-command tab launchers.
+Optional: dot-source `cli/profile-helpers.ps1` in your PowerShell `$PROFILE` to unlock `agy-arch` (defaults to `gemini-4-neon-high`) and `agy-build` (defaults to `gemini-helium-medium`) one-command tab launchers — pass `--model` (or `-m`) to either launcher anytime to override on the fly. Plain `agy` remains completely untouched (vanilla Antigravity CLI with no BrewJunk badge or mode gate), while `agy-arch` and `agy-build` opt into the locked roles.
 
 ---
 
-## The 11 Strict-Syntax Skills
+## The 13 Strict-Syntax Skills
 
 Every skill validates its arguments before reading files or running shell commands. Invalid or missing arguments fail fast with `[ERROR]` and `Usage:`.
 
-| Skill | Strict Syntax | Tab & Tier | Purpose |
+| Skill | Strict Syntax | Tab & Mode | Purpose |
 | :--- | :--- | :--- | :--- |
-| `/init-project` | `/init-project [refresh]` | Tab 1 (High) | 4-question stack bootstrapper + zero-token analyzer installer (`AGENTS.md`, `GEMINI.md`, `CODEBASE_MAP.md`, `.jscpd.json`). |
-| `/spec` | `/spec <new \| update> <topic>` | Tab 1 (High) | 5-question scoping interview -> lean `SPEC.md` + phased `TASKS.md`. |
-| `/architect` | `/architect <plan \| review \| pack> [context]` | Tab 1 (High) | Read-only orchestrator. Reviews receipts/diffs, agrees TDD seams, packs `.agent/NEXT_TASK.md`. |
-| `/state` | `/state <save \| resume>` | Tab 1 *(only)* | Architect-only session checkpoint (`.agent/STATE.md`) with git drift check. Zero Git writes. |
-| `/build` | `/build [go]` | Tab 2 (Med/Low) | Stateless allowlist executor. Stops on 2 strikes or `pause`. Writes `.agent/LAST_RESULT.md`. |
-| `/tdd` | `/tdd [target]` *(auto)* | Tab 2 (Med/Low) | Vertical-slice red -> green TDD at locked public seams with boundary fakes only. |
-| `/debug` | `/debug <last \| <symptom>>` | Fresh Tab (High) | Repro-first root-cause loop (`last` pulls Builder's `BLOCKED` error from `LAST_RESULT.md`). |
-| `/review` | `/review <git-ref> [--inline]` | Tab 1 *(fresh)* | Blind 2-axis diff review: Standards (`AGENTS.md` + `MY_STYLE.md`) before reading Spec. |
-| `/audit` | `/audit [dupes \| lint \| style]` | Tab 1 (High) | Zero-token pre-scan (`jscpd` + native linters) -> tiered `.agent/AUDIT_REPORT.md`. |
-| `/security` | `/security [secrets \| deps]` | Tab 1 (High) | Zero-token secret/config triage + boundary inspection -> `.agent/SECURITY_AUDIT.md`. |
-| `/ship` | `/ship [check \| release]` | Tab 2 (Med/Low) | Secret guard, smart verify (reuses fresh `PASS` receipt), Conventional Commit, push, release check. |
+| `/init-project` | `/init-project [refresh]` | Tab 1 (`[write]`) | 4-question stack bootstrapper + zero-token analyzer installer (`AGENTS.md`, `GEMINI.md`, `CODEBASE_MAP.md`, `.jscpd.json`). |
+| `/spike` | `/spike <topic or question>` | Tab 1 (`[write]`) | Stack-agnostic pre-planning research spike: checks local manifests, verifies live docs/versions/limits, writes `< 60`-line `.agent/RESEARCH.md`. |
+| `/spec` | `/spec <brainstorm \| update \| write> [topic]` | Tab 1 (`[think]` -> `[write]`) | Multi-turn Spec Workshop in `[think]` (zero writes; auto-reads `.agent/RESEARCH.md`), then `Shift+Tab` to `[write]` + `/spec write` -> `SPEC.md` & `TASKS.md`. |
+| `/create-job` | `/create-job [topic]` | Tab 1 (`[think]`) | Picks the next small job from `SPEC.md` + `TASKS.md`, inspects only relevant hunks, and agrees on edge cases & TDD seams. |
+| `/send-job` | `/send-job` | Tab 1 (`[write]`) | Writes the `< 45`-line `.agent/NEXT_TASK.md` work order with strict `Read ONLY` allowlist (new jobs or `/inspect` fixes). |
+| `/inspect` | `/inspect` | Tab 1 (`[think]`) | Pre-commit blind 2-axis inspection (Standards first, then Spec) of Builder's uncommitted work + `.agent/LAST_RESULT.md`. |
+| `/state` | `/state <save \| resume>` | Tab 1 (`[write]`) | Architect-only session checkpoint (`.agent/STATE.md`) with git drift check around `/clear` (~140k tokens). |
+| `/audit` | `/audit [dupes \| lint \| style]` | Tab 1 (`[write]`) | Zero-token pre-scan (`jscpd` + native linters) -> tiered `.agent/AUDIT_REPORT.md`. |
+| `/security` | `/security [secrets \| deps]` | Tab 1 (`[write]`) | Zero-token secret/config triage + boundary inspection -> `.agent/SECURITY_AUDIT.md`. |
+| `/build` | `/build [go]` | Tab 2 (`[working]`) | Stateless allowlist executor. Auto-invokes `/tdd` if `## TDD Seams` exists. Stops on 2 strikes or `pause`. Writes `.agent/LAST_RESULT.md`. |
+| `/tdd` | `/tdd [target]` *(auto)* | Tab 2 (`[working]`) | Vertical-slice red -> green TDD at locked public seams with boundary fakes only. |
+| `/finish-job` | `/finish-job [check \| release]` | Tab 2 (`[working]`) | Secret guard, smart verify (reuses fresh `PASS` receipt), Conventional Commit, push, release check, and `/clear` reminder. |
+| `/debug` | `/debug <last \| <symptom>>` | Fresh High Tab | Repro-first root-cause rescue when Builder hits its 2-strike wall (`last` pulls `BLOCKED` error from `LAST_RESULT.md`). |
 
-See `docs/WORKFLOW.md` for the daily 7-step loop and escape hatches.
+See `docs/WORKFLOW.md` for the daily workflow cheat sheet, or open `docs/explorer.html` in any browser for the interactive field guide.
 
 ---
 

@@ -3,22 +3,22 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BREWJUNK SKILLS - Dual-CLI Engineering System</title>
+  <title>BREWJUNK SKILLS · Field Guide</title>
   <link rel="preconnect" href="https://fonts.googleapis.com" />
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     /* =========================================================================
-       DESIGN TOKENS - CLASSIC ACADEMIC BROADSHEET (LIGHT & DARK)
-       Strict 0px corners, 1px hairline rules, zero gradients, zero drop shadows.
+       MONOCHROME BROADSHEET TOKENS (LIGHT & DARK)
+       0px corners, 1px hairline rules, zero colors, zero gradients, zero shadows.
        ========================================================================= */
     :root {
       --paper: #FFFFFF;
-      --paper-alt: #FAFAFA;
+      --paper-alt: #F7F7F5;
       --ink: #111111;
-      --ink-muted: #555555;
+      --ink-muted: #5C5C58;
       --rule: #111111;
-      --rule-muted: #D8D8D8;
+      --rule-muted: #D4D4CE;
       --inv-bg: #111111;
       --inv-ink: #FFFFFF;
       --font-serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
@@ -27,12 +27,12 @@
 
     html[data-theme="dark"] {
       --paper: #111111;
-      --paper-alt: #181818;
-      --ink: #EFECE6;
-      --ink-muted: #9E9A90;
-      --rule: #EFECE6;
-      --rule-muted: #333333;
-      --inv-bg: #EFECE6;
+      --paper-alt: #191918;
+      --ink: #F2EFE8;
+      --ink-muted: #A09C94;
+      --rule: #F2EFE8;
+      --rule-muted: #343430;
+      --inv-bg: #F2EFE8;
       --inv-ink: #111111;
     }
 
@@ -43,25 +43,23 @@
 
     html {
       scroll-behavior: smooth;
-      background-color: var(--paper);
+      background: var(--paper);
       color: var(--ink);
     }
 
     body {
       margin: 0;
       font-family: var(--font-serif);
-      font-size: 18px;
+      font-size: 19px;
       line-height: 1.55;
-      background-color: var(--paper);
+      background: var(--paper);
       color: var(--ink);
       -webkit-font-smoothing: antialiased;
+      overflow-x: hidden;
       transition: background-color 0.15s ease, color 0.15s ease;
     }
 
-    a {
-      color: inherit;
-      text-decoration: none;
-    }
+    a { color: inherit; text-decoration: none; }
 
     button {
       font-family: inherit;
@@ -72,26 +70,23 @@
       padding: 0;
     }
 
-    .mono {
-      font-family: var(--font-mono);
-    }
-
-    .italic {
-      font-style: italic;
-    }
-
-    .muted {
-      color: var(--ink-muted);
-    }
+    .mono { font-family: var(--font-mono); }
+    .muted { color: var(--ink-muted); }
 
     .page-wrap {
-      max-width: 1120px;
+      max-width: 1160px;
       margin: 0 auto;
       padding: 20px 24px 80px;
     }
 
+    .rule-full {
+      border: none;
+      border-top: 1px solid var(--rule);
+      margin: 0;
+    }
+
     /* =========================================================================
-       MASTHEAD & DOUBLE HAIRLINE RULE
+       1. MASTHEAD
        ========================================================================= */
     .double-rule-top {
       border-top: 2px solid var(--rule);
@@ -107,299 +102,590 @@
       align-items: center;
       justify-content: space-between;
       gap: 12px;
-      font-size: 11px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
       padding-bottom: 12px;
       border-bottom: 1px solid var(--rule-muted);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
     }
 
-    .utility-date {
-      font-family: var(--font-mono);
-      color: var(--ink-muted);
-      font-size: 11px;
-    }
+    .utility-left { color: var(--ink-muted); }
 
     .utility-right {
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      gap: 18px;
+      gap: 12px 16px;
     }
 
     .utility-links {
       display: flex;
+      flex-wrap: wrap;
       align-items: center;
-      gap: 14px;
+      gap: 8px 12px;
     }
 
     .utility-links a {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.12em;
       padding-bottom: 1px;
       border-bottom: 1px solid transparent;
     }
 
-    .utility-links a:hover {
-      border-bottom-color: var(--ink);
-    }
-
-    .utility-sep {
-      color: var(--rule-muted);
-    }
-
-    /* Segmented DARK | LIGHT toggle */
-    .theme-toggle {
-      display: inline-flex;
-      border: 1px solid var(--rule);
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.12em;
-    }
-
-    .theme-toggle button {
-      padding: 4px 9px;
-      text-transform: uppercase;
-      background: var(--paper);
-      color: var(--ink);
-    }
-
-    .theme-toggle button + button {
-      border-left: 1px solid var(--rule);
-    }
-
-    .theme-toggle button.active {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    /* Wide Serif Title */
-    .masthead-title {
-      text-align: center;
-      padding: 26px 8px 22px;
-    }
-
-    .masthead-title h1 {
-      margin: 0;
-      font-family: var(--font-serif);
-      font-weight: 500;
-      font-size: clamp(24px, 4.2vw, 42px);
-      letter-spacing: 0.35em;
-      text-transform: uppercase;
-      line-height: 1.2;
-      padding-left: 0.35em; /* optical centering for letter-spacing */
-    }
-
-    /* Rule-bounded Stage Nav Bar */
-    .stage-nav-bar {
-      border-top: 1px solid var(--rule);
-      border-bottom: 1px solid var(--rule);
-      padding: 10px 0;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .stage-nav-spacer {
-      width: 118px;
-      display: none;
-    }
-
-    @media (min-width: 900px) {
-      .stage-nav-spacer { display: block; }
-    }
-
-    .stage-nav-links {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 18px 26px;
-      margin: 0 auto;
-    }
-
-    .stage-nav-links a {
-      font-size: 12px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      font-family: var(--font-mono);
-      padding-bottom: 2px;
-      border-bottom: 1px solid transparent;
-    }
-
-    .stage-nav-links a:hover {
-      border-bottom-color: var(--ink);
-    }
-
-    .stage-nav-links .num {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 14px;
-      color: var(--ink-muted);
-      margin-right: 4px;
-      letter-spacing: 0;
-    }
+    .utility-links a:hover { border-bottom-color: var(--ink); }
+    .utility-sep { color: var(--rule-muted); }
 
     .search-trigger {
       display: inline-flex;
       align-items: center;
-      gap: 8px;
+      gap: 6px;
       border: 1px solid var(--rule);
-      padding: 5px 10px;
-      font-family: var(--font-mono);
-      font-size: 11px;
+      padding: 4px 10px;
+      font-size: 10.5px;
       letter-spacing: 0.12em;
       text-transform: uppercase;
       background: var(--paper);
     }
 
-    .search-trigger:hover {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    .search-trigger:hover .keycap {
-      border-color: var(--inv-ink);
-    }
+    .search-trigger:hover { background: var(--inv-bg); color: var(--inv-ink); }
+    .search-trigger:hover .keycap { border-color: var(--inv-ink); }
 
     .keycap {
       display: inline-block;
       border: 1px solid var(--rule-muted);
       padding: 0 5px;
       font-size: 10px;
-      line-height: 1.5;
+      line-height: 1.45;
     }
 
-    /* =========================================================================
-       HERO MANIFESTO
-       ========================================================================= */
-    .hero {
-      text-align: center;
-      max-width: 720px;
-      margin: 44px auto 46px;
-      padding: 0 12px;
-    }
-
-    .hero-lead {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: clamp(20px, 2.4vw, 24px);
-      line-height: 1.5;
-      margin: 0 0 28px;
-      color: var(--ink);
-    }
-
-    .hero-actions {
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: center;
-      gap: 14px;
-    }
-
-    .btn-solid, .btn-outline {
+    .theme-toggle {
       display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      padding: 11px 22px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
       border: 1px solid var(--rule);
-    }
-
-    .btn-solid {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    .btn-solid:hover {
-      background: var(--paper);
-      color: var(--ink);
-    }
-
-    .btn-outline {
-      background: var(--paper);
-      color: var(--ink);
-    }
-
-    .btn-outline:hover {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    .rule-full {
-      border: none;
-      border-top: 1px solid var(--rule);
-      margin: 0;
-    }
-
-    .rule-muted {
-      border: none;
-      border-top: 1px solid var(--rule-muted);
-      margin: 0;
-    }
-
-    /* =========================================================================
-       SECTION 1: "YOUR PATH" INTERACTIVE NODE TRACK
-       ========================================================================= */
-    .path-section {
-      padding: 36px 0 38px;
-    }
-
-    .path-label {
-      text-align: center;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      letter-spacing: 0.2em;
-      text-transform: uppercase;
-      color: var(--ink-muted);
-      margin: 0 0 26px;
-    }
-
-    .path-scroll {
-      overflow-x: auto;
-      padding-bottom: 10px;
-    }
-
-    .path-track-wrap {
-      min-width: 920px;
-      position: relative;
-    }
-
-    .path-groups-row {
-      display: grid;
-      grid-template-columns: 2fr 2fr 3fr 4fr;
-      gap: 16px;
-      margin-bottom: 18px;
-    }
-
-    .path-group-header {
-      text-align: center;
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 12px;
+      font-size: 10.5px;
       letter-spacing: 0.12em;
+    }
+
+    .theme-toggle button {
+      padding: 4px 10px;
       text-transform: uppercase;
-      color: var(--ink-muted);
-      padding-bottom: 6px;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .theme-toggle button + button { border-left: 1px solid var(--rule); }
+    .theme-toggle button.active { background: var(--inv-bg); color: var(--inv-ink); }
+
+    .masthead-title {
+      text-align: center;
+      padding: 28px 10px 24px;
       border-bottom: 1px solid var(--rule);
     }
 
-    .path-nodes-row {
-      position: relative;
-      display: grid;
-      grid-template-columns: repeat(11, 1fr);
-      gap: 6px;
-      padding-top: 4px;
+    .masthead-title h1 {
+      margin: 0 0 10px;
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: clamp(28px, 4.4vw, 46px);
+      letter-spacing: 0.3em;
+      text-transform: uppercase;
+      line-height: 1.15;
+      padding-left: 0.3em;
     }
 
-    /* Continuous thin horizontal line behind the 11 circular nodes */
+    .masthead-lead {
+      margin: 0 auto;
+      max-width: 720px;
+      font-size: clamp(18px, 2vw, 21px);
+      color: var(--ink-muted);
+    }
+
+    /* =========================================================================
+       2. THE TWO ROLES (SIDE-BY-SIDE BROADSHEET PORTRAITS)
+       ========================================================================= */
+    .section-block {
+      padding: 36px 0 42px;
+    }
+
+    .section-head-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 14px;
+      margin-bottom: 20px;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: clamp(26px, 3vw, 34px);
+      line-height: 1.2;
+    }
+
+    .roles-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 840px) {
+      .roles-grid {
+        grid-template-columns: 1fr 1fr;
+      }
+      .role-col:first-child {
+        padding-right: 32px;
+        border-right: 1px solid var(--rule);
+      }
+      .role-col:last-child {
+        padding-left: 32px;
+      }
+    }
+
+    .role-col {
+      padding: 8px 0 12px;
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+    }
+
+    @media (max-width: 839px) {
+      .role-col + .role-col {
+        margin-top: 28px;
+        padding-top: 28px;
+        border-top: 1px solid var(--rule);
+      }
+    }
+
+    .role-header {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 20px;
+    }
+
+    .portrait-frame {
+      width: 148px;
+      height: 148px;
+      flex-shrink: 0;
+      border: 1px solid var(--rule);
+      background: var(--paper-alt);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 4px;
+    }
+
+    .role-title-wrap {
+      flex: 1;
+      min-width: 190px;
+    }
+
+    .role-kicker {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .role-name {
+      margin: 0 0 8px;
+      font-family: var(--font-serif);
+      font-weight: 600;
+      font-size: 30px;
+      line-height: 1.1;
+    }
+
+    .launch-pill {
+      display: inline-block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      padding: 3px 10px;
+      border: 1px solid var(--rule);
+      background: var(--paper-alt);
+    }
+
+    .role-summary {
+      margin: 0;
+      font-size: 19px;
+      line-height: 1.5;
+    }
+
+    .mode-callout {
+      border: 1px solid var(--rule-muted);
+      background: var(--paper-alt);
+      padding: 9px 12px;
+      font-size: 15.5px;
+      line-height: 1.4;
+      color: var(--ink-muted);
+      overflow-wrap: break-word;
+    }
+
+    .mode-callout strong {
+      color: var(--ink);
+    }
+
+    .mode-callout .mono {
+      color: var(--ink);
+      font-size: 12.5px;
+    }
+
+    .chip-wrap {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+
+    .cmd-chip {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      padding: 5px 10px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+      overflow-wrap: break-word;
+    }
+
+    .cmd-chip:hover {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    /* =========================================================================
+       3. INTERACTIVE STATE FLOWCHART
+       ========================================================================= */
+    .scenario-bar {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(175px, 1fr));
+      border: 1px solid var(--rule);
+      border-bottom: none;
+      background: var(--paper);
+    }
+
+    .scenario-btn {
+      text-align: left;
+      padding: 10px 13px;
+      border-right: 1px solid var(--rule-muted);
+      border-bottom: 1px solid var(--rule-muted);
+      background: var(--paper);
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+    }
+
+    .scenario-btn:hover { background: var(--paper-alt); }
+    .scenario-btn.active {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+      border-color: var(--rule);
+    }
+
+    .flow-controls-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      padding: 10px 14px;
+      border: 1px solid var(--rule);
+      border-bottom: none;
+      background: var(--paper-alt);
+    }
+
+    .flow-btn-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 8px;
+    }
+
+    .ctrl-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      padding: 6px 12px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .ctrl-btn:hover, .ctrl-btn.playing {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .flow-meta-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .flow-frame {
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .flow-svg {
+      display: block;
+      width: 100%;
+      min-width: 920px;
+      height: auto;
+    }
+
+    /* Flowchart Interactive States */
+    .fc-node {
+      cursor: pointer;
+      transition: opacity 0.18s ease;
+    }
+
+    .fc-node.is-dim { opacity: 0.42; }
+    .fc-node.is-dim:hover { opacity: 0.85; }
+    .fc-node.is-in-path { opacity: 1; }
+    .fc-node.is-active { opacity: 1; }
+
+    .fc-node .fc-box {
+      fill: var(--paper);
+      stroke: var(--rule);
+      stroke-width: 1.4;
+      transition: fill 0.15s ease, stroke-width 0.15s ease;
+    }
+
+    .fc-node.is-in-path .fc-box {
+      fill: var(--paper-alt);
+      stroke-width: 1.6;
+    }
+
+    .fc-node.is-active .fc-box {
+      fill: var(--inv-bg);
+      stroke: var(--rule);
+      stroke-width: 2.2;
+    }
+
+    .fc-node .fc-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 600;
+      fill: var(--ink);
+    }
+
+    .fc-node .fc-sub {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      fill: var(--ink);
+    }
+
+    .fc-node .fc-mode {
+      font-family: var(--font-serif);
+      font-style: normal;
+      font-size: 13.5px;
+      fill: var(--ink-muted);
+    }
+
+    .fc-node.is-active .fc-title,
+    .fc-node.is-active .fc-sub,
+    .fc-node.is-active .fc-mode {
+      fill: var(--inv-ink);
+    }
+
+    .fc-node.is-active .fc-mode {
+      opacity: 0.9;
+    }
+
+    .fc-edge { transition: opacity 0.18s ease; }
+    .fc-edge.is-dim { opacity: 0.35; }
+    .fc-edge.is-in-path { opacity: 0.9; }
+    .fc-edge.is-active { opacity: 1; }
+
+    .fc-edge .fc-line {
+      fill: none;
+      stroke: var(--rule);
+      stroke-width: 1.4;
+    }
+
+    .fc-edge.is-active .fc-line {
+      stroke-width: 2.4;
+    }
+
+    .fc-edge .fc-flow-dash {
+      fill: none;
+      stroke: var(--paper);
+      stroke-width: 1.4;
+      stroke-dasharray: 5 11;
+      opacity: 0;
+    }
+
+    .fc-edge.is-active .fc-flow-dash {
+      opacity: 0.95;
+      animation: flowDash 0.85s linear infinite;
+    }
+
+    @keyframes flowDash {
+      to { stroke-dashoffset: -32; }
+    }
+
+    .fc-pill-rect {
+      fill: var(--paper);
+      stroke: var(--rule-muted);
+      stroke-width: 1;
+    }
+
+    .fc-pill-text {
+      font-family: var(--font-mono);
+      font-size: 10.5px;
+      fill: var(--ink-muted);
+    }
+
+    .fc-edge-label.is-active .fc-pill-rect {
+      stroke: var(--rule);
+      stroke-width: 1.5;
+    }
+
+    .fc-edge-label.is-active .fc-pill-text {
+      fill: var(--ink);
+      font-weight: 600;
+    }
+
+    .fc-edge-label.is-dim { opacity: 0.42; }
+
+    /* Compact Live Step Card beneath Flowchart */
+    .step-card {
+      border: 1px solid var(--rule);
+      border-top: none;
+      background: var(--paper-alt);
+      display: grid;
+      grid-template-columns: 1fr;
+    }
+
+    @media (min-width: 860px) {
+      .step-card {
+        grid-template-columns: 240px 1fr 310px;
+      }
+    }
+
+    .step-cell {
+      padding: 16px 18px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      overflow-wrap: break-word;
+    }
+
+    .step-cell + .step-cell {
+      border-top: 1px solid var(--rule-muted);
+    }
+
+    @media (min-width: 860px) {
+      .step-cell + .step-cell {
+        border-top: none;
+        border-left: 1px solid var(--rule-muted);
+      }
+    }
+
+    .step-role-row {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+    }
+
+    .mini-bust-box {
+      width: 40px;
+      height: 40px;
+      flex-shrink: 0;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+    }
+
+    .step-role-text {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      line-height: 1.35;
+    }
+
+    .step-title {
+      margin: 0 0 4px;
+      font-size: 20px;
+      font-weight: 600;
+      line-height: 1.25;
+    }
+
+    .step-body {
+      margin: 0;
+      font-size: 17.5px;
+      line-height: 1.48;
+      color: var(--ink-muted);
+    }
+
+    .type-box {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      padding: 9px 11px;
+    }
+
+    .type-box code {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      overflow-wrap: break-word;
+      word-break: break-word;
+      flex: 1;
+      min-width: 140px;
+    }
+
+    .copy-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.1em;
+      text-transform: uppercase;
+      border: 1px solid var(--rule);
+      padding: 5px 9px;
+      flex-shrink: 0;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .copy-btn:hover { background: var(--inv-bg); color: var(--inv-ink); }
+
+    /* =========================================================================
+       4. YOUR PATH (COMPACT MASTERY TRACK)
+       ========================================================================= */
+    .path-scroll {
+      overflow-x: auto;
+      padding: 6px 0 12px;
+      -webkit-overflow-scrolling: touch;
+    }
+
+    .path-track {
+      min-width: 1120px;
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(13, 1fr);
+      gap: 6px;
+      padding-top: 6px;
+    }
+
     .path-line {
       position: absolute;
-      top: 13px;
+      top: 15px;
       left: 4.5%;
       right: 4.5%;
       height: 1px;
@@ -414,29 +700,23 @@
       flex-direction: column;
       align-items: center;
       text-align: center;
-      padding: 0 2px;
+      gap: 6px;
+      padding: 0 3px;
     }
 
-    .path-node:hover .node-title {
-      text-decoration: underline;
-    }
+    .path-node:hover .path-cmd { text-decoration: underline; }
 
-    .node-circle {
+    .path-dot {
       width: 18px;
       height: 18px;
       border-radius: 50% !important;
       border: 1.5px solid var(--rule);
       background: var(--paper);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      margin-bottom: 10px;
       position: relative;
       overflow: hidden;
     }
 
-    /* Half-filled = inspected */
-    .node-circle.inspected::before {
+    .path-dot.read::before {
       content: '';
       position: absolute;
       left: 0;
@@ -446,38 +726,45 @@
       background: var(--ink);
     }
 
-    /* Solid filled = done */
-    .node-circle.done {
-      background: var(--ink);
-    }
+    .path-dot.mastered { background: var(--ink); }
 
-    .node-title {
-      font-family: var(--font-serif);
-      font-size: 14px;
-      font-weight: 500;
-      line-height: 1.2;
-      margin-bottom: 3px;
-      color: var(--ink);
-    }
-
-    .node-meta {
+    .path-cmd {
       font-family: var(--font-mono);
-      font-size: 9px;
-      letter-spacing: 0.08em;
-      text-transform: uppercase;
-      color: var(--ink-muted);
+      font-size: 11px;
+      font-weight: 500;
+      line-height: 1.25;
+      word-break: break-word;
+    }
+
+    .path-role-tag {
+      font-family: var(--font-mono);
+      font-size: 9.5px;
+      font-weight: 600;
+      padding: 1px 5px;
+      border: 1px solid var(--rule);
+    }
+
+    .path-role-tag.builder {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
     }
 
     .path-legend {
-      margin-top: 26px;
-      text-align: center;
-      font-size: 13px;
-      color: var(--ink-muted);
+      margin-top: 14px;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
-      justify-content: center;
-      gap: 10px 16px;
+      justify-content: space-between;
+      gap: 10px 18px;
+      font-size: 15px;
+      color: var(--ink-muted);
+    }
+
+    .legend-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 14px;
     }
 
     .legend-item {
@@ -486,462 +773,275 @@
       gap: 6px;
     }
 
-    .legend-dot {
-      display: inline-block;
-      width: 10px;
-      height: 10px;
+    .legend-swatch {
+      width: 11px;
+      height: 11px;
       border-radius: 50% !important;
-      border: 1.2px solid var(--rule);
+      border: 1.3px solid var(--rule);
+      display: inline-block;
       position: relative;
       overflow: hidden;
-      vertical-align: middle;
     }
 
-    .legend-dot.half::before {
+    .legend-swatch.half::before {
       content: '';
       position: absolute;
       left: 0; top: 0; width: 50%; height: 100%;
       background: var(--ink);
     }
 
-    .legend-dot.full {
-      background: var(--ink);
-    }
+    .legend-swatch.full { background: var(--ink); }
 
-    .reset-link {
+    .reset-btn {
+      font-family: var(--font-mono);
+      font-size: 11px;
       text-decoration: underline;
       color: var(--ink);
-      font-size: 13px;
     }
 
     /* =========================================================================
-       EDITORIAL SECTION HEADERS
+       5. THE 13 COMMANDS: GENEROUS EDITORIAL GRID
        ========================================================================= */
-    .section-block {
-      padding: 40px 0 46px;
-    }
-
-    .section-head {
-      margin-bottom: 28px;
-    }
-
-    .section-head-top {
-      display: flex;
-      flex-wrap: baseline;
-      align-items: baseline;
-      gap: 14px;
-      margin-bottom: 4px;
-    }
-
-    .stage-kicker {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 16px;
-      color: var(--ink-muted);
-      white-space: nowrap;
-    }
-
-    .section-title {
-      margin: 0;
-      font-family: var(--font-serif);
-      font-weight: 500;
-      font-size: clamp(24px, 3vw, 32px);
-      line-height: 1.2;
-    }
-
-    .section-sub {
-      margin: 4px 0 0;
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 17px;
-      color: var(--ink-muted);
-    }
-
-    /* =========================================================================
-       SECTION 2: TWO-TAB ARCHITECTURE & LIVE CLI SANDBOX
-       ========================================================================= */
-    .monograph-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 32px;
-    }
-
-    @media (min-width: 900px) {
-      .monograph-grid {
-        grid-template-columns: 1.15fr 0.85fr;
-        gap: 0;
-      }
-      .monograph-left {
-        padding-right: 28px;
-        border-right: 1px solid var(--rule-muted);
-      }
-      .monograph-right {
-        padding-left: 28px;
-      }
-    }
-
-    .sub-heading {
+    .filter-bar {
+      display: inline-flex;
+      flex-wrap: wrap;
+      border: 1px solid var(--rule);
       font-family: var(--font-mono);
       font-size: 11px;
+      letter-spacing: 0.1em;
+    }
+
+    .filter-btn {
+      padding: 6px 14px;
+      text-transform: uppercase;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .filter-btn + .filter-btn { border-left: 1px solid var(--rule); }
+    .filter-btn.active { background: var(--inv-bg); color: var(--inv-ink); }
+
+    .stage-group {
+      padding: 26px 0 30px;
+      border-top: 1px solid var(--rule-muted);
+    }
+
+    .stage-group:first-child { border-top: 1px solid var(--rule); }
+
+    .stage-label {
+      margin: 0 0 18px;
+      font-family: var(--font-mono);
+      font-size: 11.5px;
       letter-spacing: 0.14em;
       text-transform: uppercase;
-      margin: 0 0 12px;
-      padding-bottom: 6px;
-      border-bottom: 1px solid var(--rule);
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-    }
-
-    /* Role Toggle Tabs */
-    .role-switch {
-      display: grid;
-      grid-template-columns: 1fr 1fr;
-      border: 1px solid var(--rule);
-      margin-bottom: 14px;
-    }
-
-    .role-btn {
-      padding: 10px 12px;
-      text-align: left;
-      background: var(--paper);
-      color: var(--ink);
-      border: none;
-    }
-
-    .role-btn + .role-btn {
-      border-left: 1px solid var(--rule);
-    }
-
-    .role-btn.active {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    .role-btn .role-badge {
-      display: block;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 500;
-    }
-
-    .role-btn .role-desc {
-      display: block;
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 13px;
-      opacity: 0.8;
-      margin-top: 2px;
-    }
-
-    /* Quick-test command chips (sharp rectangular editorial tags) */
-    .chip-row {
-      display: flex;
-      flex-wrap: wrap;
-      gap: 6px;
-      margin-bottom: 12px;
-    }
-
-    .cmd-chip {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 3px 8px;
-      border: 1px solid var(--rule-muted);
-      color: var(--ink);
-      background: var(--paper);
-    }
-
-    .cmd-chip:hover {
-      border-color: var(--rule);
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    /* Terminal Box */
-    .cli-box {
-      border: 1px solid var(--rule);
-      background: var(--paper-alt);
-    }
-
-    .cli-output {
-      padding: 14px;
-      min-height: 190px;
-      max-height: 290px;
-      overflow-y: auto;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      line-height: 1.5;
-      white-space: pre-wrap;
-      word-break: break-word;
-      border-bottom: 1px solid var(--rule-muted);
-    }
-
-    .cli-input-row {
-      display: flex;
-      align-items: center;
-      padding: 8px 12px;
-      gap: 8px;
-      background: var(--paper);
-      border-bottom: 1px solid var(--rule);
-    }
-
-    .cli-prompt-char {
-      font-family: var(--font-mono);
-      font-weight: 500;
-      font-size: 14px;
-    }
-
-    .cli-input {
-      flex: 1;
-      border: none;
-      outline: none;
-      background: transparent;
-      color: var(--ink);
-      font-family: var(--font-mono);
-      font-size: 13px;
-    }
-
-    .cli-run-btn {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      border: 1px solid var(--rule);
-      padding: 4px 10px;
-    }
-
-    .cli-run-btn:hover {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    /* Authentic Antigravity /statusline Bar */
-    .statusline-bar {
-      padding: 7px 12px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      background: var(--paper-alt);
       color: var(--ink-muted);
     }
 
-    .statusline-badge {
-      font-weight: 500;
-      color: var(--ink);
-    }
-
-    /* Right Column: Relay & Persistent Agents Ledger */
-    .ledger-list {
-      border-top: 1px solid var(--rule-muted);
-      margin-bottom: 16px;
-    }
-
-    .ledger-item {
-      width: 100%;
-      text-align: left;
-      padding: 9px 6px;
-      border-bottom: 1px solid var(--rule-muted);
-      display: flex;
-      align-items: baseline;
-      justify-content: space-between;
-      gap: 10px;
-    }
-
-    .ledger-item:hover, .ledger-item.active {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    .ledger-item.active .ledger-meta,
-    .ledger-item:hover .ledger-meta {
-      color: var(--inv-ink);
-      opacity: 0.85;
-    }
-
-    .ledger-name {
-      font-family: var(--font-mono);
-      font-size: 12px;
-    }
-
-    .ledger-meta {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      color: var(--ink-muted);
-      white-space: nowrap;
-    }
-
-    .spec-box {
-      border: 1px solid var(--rule);
-      padding: 14px;
-      background: var(--paper-alt);
-    }
-
-    .spec-box-title {
-      font-family: var(--font-mono);
-      font-size: 12px;
-      font-weight: 500;
-      margin-bottom: 6px;
-    }
-
-    .spec-box-desc {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 15px;
-      color: var(--ink-muted);
-      margin: 0 0 10px;
-    }
-
-    .spec-box pre {
-      margin: 0;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      line-height: 1.48;
-      white-space: pre-wrap;
-      border-top: 1px solid var(--rule-muted);
-      padding-top: 10px;
-    }
-
-    /* =========================================================================
-       SECTION 3: FOUR EDITORIAL STAGE GRIDS (NEWSPAPER COLUMNS)
-       ========================================================================= */
-    .stage-grid {
+    .commands-grid {
       display: grid;
       grid-template-columns: 1fr;
-      gap: 28px;
+      gap: 20px;
     }
 
-    @media (min-width: 720px) {
-      .stage-grid.cols-2 { grid-template-columns: repeat(2, 1fr); gap: 0; }
-      .stage-grid.cols-3 { grid-template-columns: repeat(3, 1fr); gap: 0; }
-      .stage-grid.cols-4 { grid-template-columns: repeat(4, 1fr); gap: 0; }
-
-      .stage-grid > .skill-col {
-        padding: 0 22px;
-        border-right: 1px solid var(--rule-muted);
-      }
-      .stage-grid > .skill-col:first-child {
-        padding-left: 0;
-      }
-      .stage-grid > .skill-col:last-child {
-        padding-right: 0;
-        border-right: none;
+    @media (min-width: 760px) {
+      .commands-grid {
+        grid-template-columns: repeat(2, 1fr);
+        gap: 22px;
       }
     }
 
-    .skill-col {
+    @media (min-width: 960px) {
+      .commands-grid.cols-3 {
+        grid-template-columns: repeat(3, 1fr);
+        gap: 20px;
+      }
+    }
+
+    .cmd-card {
+      border: 1px solid var(--rule);
+      background: var(--paper);
+      padding: 20px 22px;
       display: flex;
       flex-direction: column;
       justify-content: space-between;
+      gap: 14px;
+      overflow-wrap: break-word;
     }
 
-    .skill-glyph {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 15px;
-      color: var(--ink-muted);
-      margin-bottom: 4px;
-    }
-
-    .skill-col-title {
-      font-family: var(--font-mono);
-      font-size: 13px;
-      font-weight: 500;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-      padding-bottom: 8px;
-      margin: 0 0 12px;
+    .cmd-card-top {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding-bottom: 10px;
       border-bottom: 1px solid var(--rule);
     }
 
-    .skill-col-desc {
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 16px;
-      line-height: 1.48;
-      margin: 0 0 14px;
+    .cmd-card-name {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 17px;
+      font-weight: 600;
+    }
+
+    .role-pill {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      padding: 3px 8px;
+      border: 1px solid var(--rule);
+      white-space: nowrap;
+    }
+
+    .role-pill.builder {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .role-pill.architect {
+      background: var(--paper);
       color: var(--ink);
     }
 
-    .skill-col-syntax {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      padding: 6px 8px;
+    .cmd-card-desc {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-style: normal;
+      font-size: 18.5px;
+      line-height: 1.5;
+      color: var(--ink);
+    }
+
+    .cmd-type-line {
       border: 1px solid var(--rule-muted);
       background: var(--paper-alt);
-      margin-bottom: 12px;
+      padding: 9px 11px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.45;
+      overflow-wrap: break-word;
       word-break: break-word;
     }
 
-    .skill-col-footer {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 8px;
-      padding-top: 10px;
-      border-top: 1px solid var(--rule-muted);
-      font-family: var(--font-mono);
-      font-size: 10px;
+    .cmd-type-ex {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
       color: var(--ink-muted);
     }
 
-    .inspect-link {
+    .cmd-card-footer {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px 14px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule-muted);
       font-family: var(--font-mono);
       font-size: 11px;
+      color: var(--ink-muted);
+    }
+
+    .details-link {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
       color: var(--ink);
       text-decoration: underline;
     }
 
     /* =========================================================================
-       APPENDIX: DAILY LOOP & ESCAPE HATCHES LEDGER
+       6. QUICK CHEAT SHEET
        ========================================================================= */
-    .appendix-grid {
+    .cheat-grid {
       display: grid;
       grid-template-columns: 1fr;
       gap: 32px;
     }
 
     @media (min-width: 840px) {
-      .appendix-grid {
+      .cheat-grid {
         grid-template-columns: 1fr 1fr;
         gap: 0;
       }
-      .appendix-left {
-        padding-right: 28px;
+      .cheat-col:first-child {
+        padding-right: 32px;
         border-right: 1px solid var(--rule-muted);
       }
-      .appendix-right {
-        padding-left: 28px;
+      .cheat-col:last-child {
+        padding-left: 32px;
       }
+    }
+
+    .sub-kicker {
+      margin: 0 0 14px;
+      padding-bottom: 7px;
+      border-bottom: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
     }
 
     .ledger-table {
       width: 100%;
       border-collapse: collapse;
-      font-size: 15px;
+      font-size: 17.5px;
     }
 
-    .ledger-table th, .ledger-table td {
-      text-align: left;
-      padding: 9px 6px;
+    .ledger-table td {
+      padding: 10px 8px 10px 0;
       border-bottom: 1px solid var(--rule-muted);
       vertical-align: top;
+      overflow-wrap: break-word;
     }
 
-    .ledger-table th {
+    .ledger-table td:first-child {
+      width: 34%;
       font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
+      font-size: 12.5px;
+      font-weight: 600;
+      padding-right: 14px;
+    }
+
+    .launcher-box {
+      margin-top: 22px;
+      border: 1px solid var(--rule);
+      background: var(--paper-alt);
+      padding: 12px 14px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .launcher-box pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.55;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+
+    footer {
+      margin-top: 48px;
+      padding-top: 14px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
       color: var(--ink-muted);
-      border-bottom: 1px solid var(--rule);
     }
 
     /* =========================================================================
-       MODALS (EDITORIAL INSPECTION & SEARCH)
+       7. MODALS (DETAIL & SEARCH)
        ========================================================================= */
     .modal-backdrop {
       position: fixed;
@@ -954,91 +1054,86 @@
       z-index: 100;
     }
 
-    .modal-backdrop.open {
-      display: flex;
-    }
+    .modal-backdrop.open { display: flex; }
 
     .modal-sheet {
       width: 100%;
-      max-width: 720px;
+      max-width: 680px;
       max-height: 88vh;
       overflow-y: auto;
       background: var(--paper);
       color: var(--ink);
       border: 1px solid var(--rule);
-      padding: 28px 30px;
+      padding: 26px 28px;
     }
 
     .modal-top {
       display: flex;
+      flex-wrap: wrap;
       align-items: flex-start;
       justify-content: space-between;
-      gap: 16px;
+      gap: 14px;
       padding-bottom: 14px;
       border-bottom: 1px solid var(--rule);
-      margin-bottom: 18px;
+      margin-bottom: 16px;
     }
 
     .modal-close {
       font-family: var(--font-mono);
       font-size: 11px;
-      letter-spacing: 0.12em;
+      letter-spacing: 0.1em;
       border: 1px solid var(--rule);
-      padding: 4px 10px;
-      text-transform: uppercase;
+      padding: 5px 11px;
     }
 
-    .modal-close:hover {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
+    .modal-close:hover { background: var(--inv-bg); color: var(--inv-ink); }
 
-    .banner-pre {
+    .modal-kicker {
       font-family: var(--font-mono);
-      font-size: 11.5px;
-      line-height: 1.4;
-      background: var(--paper-alt);
-      border: 1px solid var(--rule-muted);
-      padding: 12px 14px;
-      overflow-x: auto;
-      margin: 0 0 18px;
-    }
-
-    .modal-section-label {
-      font-family: var(--font-mono);
-      font-size: 10px;
-      letter-spacing: 0.16em;
+      font-size: 10.5px;
+      letter-spacing: 0.14em;
       text-transform: uppercase;
       color: var(--ink-muted);
       margin: 18px 0 6px;
     }
 
-    .modal-list {
+    .modal-text {
       margin: 0;
-      padding-left: 20px;
-      font-size: 16px;
+      font-size: 18.5px;
+      line-height: 1.5;
     }
 
-    .modal-list li {
-      margin-bottom: 4px;
+    .syntax-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
     }
 
-    /* Quick Check Box */
-    .quiz-box {
-      margin-top: 22px;
-      border: 1px solid var(--rule);
-      padding: 16px;
+    .syntax-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border: 1px solid var(--rule-muted);
       background: var(--paper-alt);
+      padding: 9px 11px;
+    }
+
+    .quiz-box {
+      margin-top: 20px;
+      border: 1px solid var(--rule);
+      background: var(--paper-alt);
+      padding: 16px;
     }
 
     .quiz-q {
-      font-family: var(--font-serif);
-      font-size: 17px;
-      font-weight: 500;
       margin: 0 0 12px;
+      font-size: 18px;
+      font-weight: 600;
     }
 
-    .quiz-options {
+    .quiz-opts {
       display: flex;
       flex-direction: column;
       gap: 8px;
@@ -1048,45 +1143,46 @@
       text-align: left;
       border: 1px solid var(--rule-muted);
       background: var(--paper);
-      padding: 8px 12px;
+      padding: 9px 12px;
       font-family: var(--font-mono);
       font-size: 12px;
+      overflow-wrap: break-word;
     }
 
-    .quiz-opt:hover {
-      border-color: var(--rule);
-    }
-
-    .quiz-opt.correct {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-      border-color: var(--rule);
-    }
-
-    .quiz-opt.wrong {
-      text-decoration: line-through;
-      opacity: 0.65;
-    }
+    .quiz-opt:hover { border-color: var(--rule); }
+    .quiz-opt.correct { background: var(--inv-bg); color: var(--inv-ink); border-color: var(--rule); }
+    .quiz-opt.wrong { text-decoration: line-through; opacity: 0.6; }
 
     .quiz-feedback {
       margin-top: 10px;
-      font-family: var(--font-serif);
-      font-style: italic;
-      font-size: 15px;
+      font-size: 16.5px;
+      color: var(--ink-muted);
     }
 
-    .modal-actions {
-      margin-top: 22px;
-      padding-top: 16px;
+    .modal-footer {
+      margin-top: 20px;
+      padding-top: 14px;
       border-top: 1px solid var(--rule-muted);
       display: flex;
       flex-wrap: wrap;
-      justify-content: space-between;
       align-items: center;
+      justify-content: space-between;
       gap: 12px;
     }
 
-    /* Search Modal */
+    .btn-solid {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      padding: 9px 16px;
+      border: 1px solid var(--rule);
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .btn-solid:hover { background: var(--paper); color: var(--ink); }
+
     .search-input {
       width: 100%;
       border: 1px solid var(--rule);
@@ -1096,7 +1192,7 @@
       font-family: var(--font-mono);
       font-size: 13px;
       outline: none;
-      margin-bottom: 14px;
+      margin-bottom: 12px;
     }
 
     .search-result {
@@ -1105,55 +1201,59 @@
       padding: 10px 8px;
       border-bottom: 1px solid var(--rule-muted);
       display: flex;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 12px;
-    }
-
-    .search-result:hover {
-      background: var(--inv-bg);
-      color: var(--inv-ink);
-    }
-
-    .search-result:hover .muted {
-      color: var(--inv-ink);
-      opacity: 0.8;
-    }
-
-    footer {
-      margin-top: 56px;
-      padding-top: 16px;
-      border-top: 1px solid var(--rule);
-      display: flex;
       flex-wrap: wrap;
       justify-content: space-between;
-      gap: 10px;
-      font-family: var(--font-mono);
-      font-size: 11px;
-      color: var(--ink-muted);
+      align-items: baseline;
+      gap: 8px 14px;
     }
+
+    .search-result:hover { background: var(--inv-bg); color: var(--inv-ink); }
+    .search-result:hover .muted { color: var(--inv-ink); opacity: 0.85; }
   </style>
 </head>
 <body>
+
+  <!-- Shared Monochrome Pen-and-Ink Hatching Patterns -->
+  <svg width="0" height="0" style="position:absolute;" aria-hidden="true">
+    <defs>
+      <pattern id="hatch-light" width="6" height="6" patternUnits="userSpaceOnUse" patternTransform="rotate(36)">
+        <line x1="0" y1="0" x2="0" y2="6" stroke="currentColor" stroke-width="0.75" opacity="0.45" />
+      </pattern>
+      <pattern id="hatch-dense" width="4.5" height="4.5" patternUnits="userSpaceOnUse" patternTransform="rotate(-40)">
+        <line x1="0" y1="0" x2="0" y2="4.5" stroke="currentColor" stroke-width="0.9" opacity="0.65" />
+      </pattern>
+      <pattern id="hatch-cross" width="5.5" height="5.5" patternUnits="userSpaceOnUse">
+        <path d="M0,5.5 L5.5,0 M-1,1 L1,-1 M4.5,6.5 L6.5,4.5" stroke="currentColor" stroke-width="0.75" opacity="0.5" />
+        <path d="M0,0 L5.5,5.5 M-1,4.5 L1,6.5 M4.5,-1 L6.5,1" stroke="currentColor" stroke-width="0.6" opacity="0.35" />
+      </pattern>
+    </defs>
+  </svg>
+
   <div class="page-wrap">
 
     <!-- =====================================================================
-         TOP MASTHEAD
+         1. MASTHEAD
          ===================================================================== -->
     <header>
       <div class="double-rule-top" aria-hidden="true"></div>
 
       <div class="utility-bar">
-        <div class="utility-date">FRIDAY, 1 JANUARY 2027</div>
+        <div class="utility-left">BREWJUNK SKILLS v1.1 &middot; FIELD GUIDE</div>
         <div class="utility-right">
-          <nav class="utility-links" aria-label="Utility navigation">
-            <a href="#appendix">TWO-TAB LOOP</a>
+          <nav class="utility-links" aria-label="Primary navigation">
+            <a href="#roles">THE TWO ROLES</a>
             <span class="utility-sep">|</span>
-            <a href="#sandbox">SANDBOX</a>
+            <a href="#flowchart">FLOWCHART</a>
             <span class="utility-sep">|</span>
-            <a href="#relay-ledger">AGENTS &amp; BADGE</a>
+            <a href="#commands">COMMANDS</a>
+            <span class="utility-sep">|</span>
+            <a href="#cheatsheet">CHEAT SHEET</a>
           </nav>
-          <div class="theme-toggle" role="group" aria-label="Color theme">
+          <button type="button" class="search-trigger" onclick="openSearchModal()" aria-label="Open search">
+            <span>SEARCH</span>
+            <span class="keycap">/</span>
+          </button>
+          <div class="theme-toggle" role="group" aria-label="Theme toggle">
             <button id="btn-dark" type="button" onclick="setTheme('dark')">DARK</button>
             <button id="btn-light" type="button" onclick="setTheme('light')">LIGHT</button>
           </div>
@@ -1162,270 +1262,450 @@
 
       <div class="masthead-title">
         <h1>BREWJUNK SKILLS</h1>
+        <p class="masthead-lead">Two terminal tabs, thirteen commands, small handoff folder.</p>
       </div>
-
-      <nav class="stage-nav-bar" aria-label="Workflow stages">
-        <div class="stage-nav-spacer" aria-hidden="true"></div>
-        <div class="stage-nav-links">
-          <a href="#stage-1"><span class="num">1</span>BOOTSTRAP</a>
-          <a href="#stage-2"><span class="num">2</span>PLAN &amp; STATE</a>
-          <a href="#stage-3"><span class="num">3</span>BUILD &amp; DEBUG</a>
-          <a href="#stage-4"><span class="num">4</span>QUALITY &amp; SHIP</a>
-        </div>
-        <button type="button" class="search-trigger" onclick="openSearchModal()" aria-label="Search skills and files">
-          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-            <circle cx="11" cy="11" r="7"></circle>
-            <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
-          </svg>
-          <span>SEARCH</span>
-          <span class="keycap">/</span>
-        </button>
-      </nav>
     </header>
 
     <!-- =====================================================================
-         HERO MANIFESTO
+         2. THE TWO ROLES
          ===================================================================== -->
-    <section class="hero">
-      <p class="hero-lead">
-        A lean, token-disciplined dual-CLI engineering system for Gemini &amp; Antigravity CLI - strict syntax gates, zero-token pre-scans, and persistent Architect &amp; Builder modes.
-      </p>
-      <div class="hero-actions">
-        <button type="button" class="btn-solid" onclick="openSkillModal('init-project')">START: /INIT-PROJECT &rarr;</button>
-        <button type="button" class="btn-outline" onclick="scrollToSandbox()">OPEN CLI SANDBOX [/]</button>
+    <section id="roles" class="section-block" aria-label="The Two Roles">
+      <div class="roles-grid">
+        <!-- Left: THE ARCHITECT -->
+        <div class="role-col">
+          <div class="role-header">
+            <div class="portrait-frame" id="portrait-arch"></div>
+            <div class="role-title-wrap">
+              <div class="role-kicker">Tab 1 &middot; Gemini-Neon &middot; High (default)</div>
+              <h2 class="role-name">The Architect</h2>
+              <span class="launch-pill">agy-arch</span>
+            </div>
+          </div>
+
+          <p class="role-summary">
+            Runs the Spec Workshop, shapes small jobs, inspects Builder&rsquo;s finished work before it is saved to Git, and sends clean work orders. Never edits app code or commits.
+          </p>
+
+          <div class="chip-wrap" id="arch-chips"></div>
+
+          <div class="mode-callout">
+            <strong>Note:</strong> <span class="mono">Shift+Tab</span> switches between <span class="mono">[think]</span> (read-only) and <span class="mono">[write]</span> (doc &amp; relay writes).
+          </div>
+        </div>
+
+        <!-- Right: THE BUILDER -->
+        <div class="role-col">
+          <div class="role-header">
+            <div class="portrait-frame" id="portrait-build"></div>
+            <div class="role-title-wrap">
+              <div class="role-kicker">Tab 2 &middot; Gemini-Helium &middot; Medium (default)</div>
+              <h2 class="role-name">The Builder</h2>
+              <span class="launch-pill">agy-build</span>
+            </div>
+          </div>
+
+          <p class="role-summary">
+            Reads only the work order and listed files, builds and tests the change, writes a short receipt, and commits and pushes on your cue when the job is ready.
+          </p>
+
+          <div class="chip-wrap" id="build-chips"></div>
+        </div>
       </div>
     </section>
 
     <hr class="rule-full" />
 
     <!-- =====================================================================
-         SECTION 1: YOUR PATH INTERACTIVE NODE TRACK
+         3. INTERACTIVE STATE FLOWCHART
          ===================================================================== -->
-    <section class="path-section" aria-label="Skill mastery path">
-      <h2 class="path-label">YOUR PATH</h2>
-      <div class="path-scroll">
-        <div class="path-track-wrap">
-          <div class="path-groups-row">
-            <div class="path-group-header">1 BOOTSTRAP</div>
-            <div class="path-group-header">2 PLAN &amp; STATE</div>
-            <div class="path-group-header">3 BUILD &amp; DEBUG</div>
-            <div class="path-group-header">4 QUALITY &amp; SHIP</div>
-          </div>
-          <div class="path-nodes-row" id="path-nodes">
-            <!-- Populated by JS -->
-          </div>
+    <section id="flowchart" class="section-block">
+      <div class="section-head-row">
+        <h2 class="section-title">HOW WORK FLOWS</h2>
+      </div>
+
+      <div class="scenario-bar" id="scenario-bar" role="tablist" aria-label="Workflow scenarios"></div>
+
+      <div class="flow-controls-bar">
+        <div class="flow-btn-group">
+          <button type="button" class="ctrl-btn" onclick="stepFlow(-1)">&larr; Prev</button>
+          <button type="button" class="ctrl-btn" onclick="stepFlow(1)">Next &rarr;</button>
+          <button type="button" id="btn-play" class="ctrl-btn" onclick="togglePlay()">Auto-Play</button>
         </div>
+        <div class="flow-meta-right">
+          <span id="step-counter" style="font-weight:600; color:var(--ink);">Step 1 of 9</span>
+          <span>Click any box or use <span class="keycap">&larr;</span> <span class="keycap">&rarr;</span></span>
+        </div>
+      </div>
+
+      <div class="flow-frame">
+        <svg id="flow-svg" class="flow-svg" viewBox="0 0 1240 800" role="img" aria-label="Interactive Architect and Builder state flowchart"></svg>
+      </div>
+
+      <div class="step-card" id="step-card"></div>
+    </section>
+
+    <hr class="rule-full" />
+
+    <!-- =====================================================================
+         4. YOUR PATH (COMPACT MASTERY TRACK)
+         ===================================================================== -->
+    <section id="path" class="section-block">
+      <div class="section-head-row">
+        <h2 class="section-title">YOUR PATH</h2>
+      </div>
+
+      <div class="path-scroll">
+        <div class="path-track" id="path-track"></div>
       </div>
 
       <div class="path-legend">
-        <span class="legend-item"><span class="legend-dot"></span> not started</span>
-        <span class="legend-item"><span class="legend-dot half"></span> inspected</span>
-        <span class="legend-item"><span class="legend-dot full"></span> done</span>
-        <span>&middot; a skill is done when you inspect it and pass its 1-question syntax check. Progress stays in this browser.</span>
-        <button type="button" class="reset-link" onclick="resetProgress()">Reset progress</button>
+        <div class="legend-group">
+          <span class="legend-item"><span class="legend-swatch"></span> unread</span>
+          <span class="legend-item"><span class="legend-swatch half"></span> read</span>
+          <span class="legend-item"><span class="legend-swatch full"></span> mastered</span>
+          <span class="legend-item"><span class="path-role-tag">A</span> Architect</span>
+          <span class="legend-item"><span class="path-role-tag builder">B</span> Builder</span>
+        </div>
+        <button type="button" class="reset-btn" onclick="resetProgress()">Reset progress</button>
       </div>
     </section>
 
     <hr class="rule-full" />
 
     <!-- =====================================================================
-         SECTION 2: TWO-TAB ARCHITECTURE, .AGENT/ RELAY & LIVE CLI SANDBOX
+         5. THE 13 COMMANDS: IN PLAIN ENGLISH
          ===================================================================== -->
-    <section id="sandbox" class="section-block">
-      <div class="section-head">
-        <div class="section-head-top">
-          <span class="stage-kicker">System</span>
-          <h2 class="section-title">Two-Tab Architecture &amp; Live CLI Sandbox</h2>
-        </div>
-        <p class="section-sub">
-          Test strict syntax gates, toggle persistent &lt; ARCHITECT &gt; / &lt; BUILDER &gt; modes (Shift+Tab), and inspect the .agent/ relay.
-        </p>
-      </div>
-
-      <div class="monograph-grid">
-        <!-- Left Column: Live CLI Sandbox -->
-        <div class="monograph-left">
-          <div class="sub-heading">
-            <span>ANTIGRAVITY CLI SIMULATOR</span>
-            <span class="muted">PRESS SHIFT+TAB TO FLIP ROLE</span>
-          </div>
-
-          <div class="role-switch" role="tablist" aria-label="CLI Terminal Role">
-            <button type="button" id="role-arch" class="role-btn active" onclick="setSandboxRole('ARCHITECT')">
-              <span class="role-badge">&lt; ARCHITECT &gt; [plan]</span>
-              <span class="role-desc">Tab 1 · High Model · Read-Only</span>
-            </button>
-            <button type="button" id="role-build" class="role-btn" onclick="setSandboxRole('BUILDER')">
-              <span class="role-badge">&lt; BUILDER &gt; [accept-edits]</span>
-              <span class="role-desc">Tab 2 · Med/Low · Stateless</span>
-            </button>
-          </div>
-
-          <div class="chip-row" aria-label="Quick test commands">
-            <button type="button" class="cmd-chip" onclick="runQuickCmd('/state')">/state</button>
-            <button type="button" class="cmd-chip" onclick="runQuickCmd('/state save')">/state save</button>
-            <button type="button" class="cmd-chip" onclick="runQuickCmd('/build go')">/build go</button>
-            <button type="button" class="cmd-chip" onclick="runQuickCmd('/build add login')">/build add login</button>
-            <button type="button" class="cmd-chip" onclick="runQuickCmd('/review HEAD~1')">/review HEAD~1</button>
-            <button type="button" class="cmd-chip" onclick="runQuickCmd('/ship check')">/ship check</button>
-            <button type="button" class="cmd-chip" onclick="runQuickCmd('/debug last')">/debug last</button>
-          </div>
-
-          <div class="cli-box">
-            <div id="cli-output" class="cli-output" aria-live="polite"></div>
-            <form class="cli-input-row" onsubmit="handleCliSubmit(event)">
-              <span class="cli-prompt-char">&gt;</span>
-              <input id="cli-input" class="cli-input" type="text" placeholder="Type a BrewJunk command (e.g. /state save or /build go)..." autocomplete="off" spellcheck="false" />
-              <button type="submit" class="cli-run-btn">RUN</button>
-            </form>
-            <div id="statusline-bar" class="statusline-bar"></div>
-          </div>
-        </div>
-
-        <!-- Right Column: .agent/ Relay & Persistent Agents Ledger -->
-        <div id="relay-ledger" class="monograph-right">
-          <div class="sub-heading">
-            <span>.AGENT/ RELAY &amp; PERSISTENT AGENTS</span>
-            <span class="muted">CLICK TO INSPECT</span>
-          </div>
-          <div id="ledger-list" class="ledger-list"></div>
-          <div id="spec-box" class="spec-box"></div>
+    <section id="commands" class="section-block">
+      <div class="section-head-row">
+        <h2 class="section-title">THE 13 COMMANDS</h2>
+        <div class="filter-bar" role="group" aria-label="Filter commands by role">
+          <button type="button" id="filter-all" class="filter-btn active" onclick="setRoleFilter('ALL')">ALL (13)</button>
+          <button type="button" id="filter-arch" class="filter-btn" onclick="setRoleFilter('ARCHITECT')">ARCHITECT (10)</button>
+          <button type="button" id="filter-build" class="filter-btn" onclick="setRoleFilter('BUILDER')">BUILDER (3)</button>
         </div>
       </div>
+
+      <div id="commands-container"></div>
     </section>
 
-    <!-- =====================================================================
-         SECTION 3: FOUR EDITORIAL STAGE SECTIONS
-         ===================================================================== -->
-    <div id="stages-container"></div>
+    <hr class="rule-full" />
 
     <!-- =====================================================================
-         APPENDIX: DAILY LOOP & ESCAPE HATCHES LEDGER
+         6. QUICK CHEAT SHEET
          ===================================================================== -->
-    <hr class="rule-full" />
-    <section id="appendix" class="section-block">
-      <div class="section-head">
-        <div class="section-head-top">
-          <span class="stage-kicker">Appendix</span>
-          <h2 class="section-title">Daily Loop, Escape Hatches &amp; Installation</h2>
-        </div>
-        <p class="section-sub">
-          Zero copy-pasting between terminals. Every task stays in the 20k–45k token sweet spot.
-        </p>
+    <section id="cheatsheet" class="section-block">
+      <div class="section-head-row">
+        <h2 class="section-title">QUICK CHEAT SHEET</h2>
       </div>
 
-      <div class="appendix-grid">
-        <div class="appendix-left">
-          <div class="sub-heading"><span>THE 7-STEP DAILY LOOP</span></div>
+      <div class="cheat-grid">
+        <div class="cheat-col">
+          <h3 class="sub-kicker">BrewJunk Modes (Shift+Tab) &amp; Mode Gate</h3>
           <table class="ledger-table">
-            <thead>
-              <tr>
-                <th style="width: 34px;">#</th>
-                <th style="width: 110px;">TAB</th>
-                <th>ACTION</th>
-              </tr>
-            </thead>
             <tbody>
-              <tr><td class="mono muted">1</td><td class="mono">Tab 1</td><td>New repo once: <span class="mono">/init-project</span> (and <span class="mono">/spec new &lt;topic&gt;</span> if greenfield).</td></tr>
-              <tr><td class="mono muted">2</td><td class="mono">Tab 1</td><td>Plan &amp; agree TDD seams: <span class="mono">/architect plan &lt;topic&gt;</span> &rarr; <span class="mono">/architect pack</span>.</td></tr>
-              <tr><td class="mono muted">3</td><td class="mono">Tab 2</td><td>Execute allowlist: <span class="mono">/build</span> (or <span class="mono">/build go</span>) &rarr; writes <span class="mono">.agent/LAST_RESULT.md</span>.</td></tr>
-              <tr><td class="mono muted">4</td><td class="mono">Tab 2</td><td>Test on device/browser &rarr; <span class="mono">/ship</span> &rarr; <span class="mono">/clear</span> Builder immediately.</td></tr>
-              <tr><td class="mono muted">5</td><td class="mono">Tab 1</td><td>Next slice: <span class="mono">/architect review</span> to inspect receipt &amp; <span class="mono">git diff HEAD~1</span>.</td></tr>
-              <tr><td class="mono muted">6</td><td class="mono">Tab 1</td><td>Around ~140k tokens: <span class="mono">/state save</span> &rarr; <span class="mono">/clear</span> &rarr; <span class="mono">/state resume</span>.</td></tr>
-              <tr><td class="mono muted">7</td><td class="mono">Tab 1</td><td>Milestone gates (fresh <span class="mono">/clear</span>): <span class="mono">/review &lt;ref&gt;</span>, <span class="mono">/audit</span>, <span class="mono">/security</span>.</td></tr>
+              <tr>
+                <td>[think]</td>
+                <td>Architect&rsquo;s read-only mode (maps Antigravity <span class="mono">plan</span>). Stay here while running <span class="mono">/spec brainstorm</span>, <span class="mono">/spec update</span>, <span class="mono">/create-job</span>, or <span class="mono">/inspect</span>.</td>
+              </tr>
+              <tr>
+                <td>[write]</td>
+                <td>Architect&rsquo;s doc &amp; relay write mode (maps <span class="mono">default</span>, <span class="mono">accept-edits</span>, or <span class="mono">auto</span> &mdash; no wrong-mode warnings). Tap <span class="mono">Shift+Tab</span> here for <span class="mono">/spike</span>, <span class="mono">/spec write</span>, <span class="mono">/send-job</span>, <span class="mono">/state</span>, <span class="mono">/init-project</span>, <span class="mono">/audit</span>, or <span class="mono">/security</span>.</td>
+              </tr>
+              <tr>
+                <td>[working]</td>
+                <td>Builder&rsquo;s single everyday mode (maps <span class="mono">accept-edits</span> or <span class="mono">auto</span>) for <span class="mono">/build</span>, <span class="mono">/tdd</span>, and <span class="mono">/finish-job</span>. If you press <span class="mono">Shift+Tab</span> by mistake, the status line nudges <span class="mono">[! switch to working]</span>.</td>
+              </tr>
+              <tr>
+                <td>Mode Gate</td>
+                <td>Commands run in the wrong tab or mode are blocked automatically with a switch prompt. <span class="mono">/debug</span> works in any tab or mode; plain <span class="mono">agy</span> stays vanilla with no BrewJunk badge or gate.</td>
+              </tr>
+            </tbody>
+          </table>
+
+          <h3 class="sub-kicker" style="margin-top:26px;">The .agent/ Handoff Folder</h3>
+          <table class="ledger-table">
+            <tbody>
+              <tr>
+                <td>.agent/RESEARCH.md</td>
+                <td>Compact (&lt;60-line) research brief written by <span class="mono">/spike</span>; read automatically by <span class="mono">/spec</span> and <span class="mono">/create-job</span> when present.</td>
+              </tr>
+              <tr>
+                <td>.agent/NEXT_TASK.md</td>
+                <td>Short (&lt;45-line) work order and file list sent by Architect via <span class="mono">/send-job</span>.</td>
+              </tr>
+              <tr>
+                <td>.agent/LAST_RESULT.md</td>
+                <td>Tiny pass, blocked, or paused receipt left by Builder after <span class="mono">/build</span>.</td>
+              </tr>
+              <tr>
+                <td>.agent/STATE.md</td>
+                <td>Architect&rsquo;s saved memory checkpoint across a <span class="mono">/clear</span> reset.</td>
+              </tr>
+              <tr>
+                <td>.agent/AUDIT_REPORT.md</td>
+                <td>Ranked local cleanup findings from <span class="mono">/audit</span> (plus <span class="mono">SECURITY_AUDIT.md</span> from <span class="mono">/security</span>).</td>
+              </tr>
             </tbody>
           </table>
         </div>
 
-        <div class="appendix-right">
-          <div class="sub-heading"><span>ESCAPE HATCHES</span></div>
-          <table class="ledger-table" style="margin-bottom: 24px;">
-            <thead>
-              <tr>
-                <th style="width: 140px;">CONDITION</th>
-                <th>PROTOCOL</th>
-              </tr>
-            </thead>
+        <div class="cheat-col">
+          <h3 class="sub-kicker">Loops &amp; When Things Go Sideways</h3>
+          <table class="ledger-table">
             <tbody>
-              <tr><td class="mono">2-Strike Wall</td><td>Builder writes <span class="mono">BLOCKED</span> &amp; stops. <span class="mono">/clear</span> Builder &rarr; fresh High tab <span class="mono">/debug last</span>.</td></tr>
-              <tr><td class="mono">~140k Architect</td><td>Run <span class="mono">/state save</span> &rarr; <span class="mono">/clear</span> &rarr; <span class="mono">/state resume</span>. Zero Git side-effects.</td></tr>
-              <tr><td class="mono">Builder Pause</td><td>Type <span class="mono">pause</span>. Writes <span class="mono">PAUSED</span> + remaining steps &rarr; <span class="mono">/clear</span> &rarr; Architect repacks.</td></tr>
+              <tr>
+                <td>Inspect Fix Loop</td>
+                <td>If <span class="mono">/inspect</span> flags issues, tap <span class="mono">Shift+Tab</span> to <span class="mono">[write]</span> &rarr; <span class="mono">/send-job</span> in Tab 1 &rarr; <span class="mono">/build go</span> in Tab 2 &rarr; re-run <span class="mono">/inspect</span> until clean, then <span class="mono">/finish-job</span> and <span class="mono">/clear</span> in Builder.</td>
+              </tr>
+              <tr>
+                <td>2-Strike Stop</td>
+                <td>If the same error fails twice, Builder writes a blocked note and stops. Run <span class="mono">/clear</span> in Builder, then <span class="mono">/send-job</span> in Architect or <span class="mono">/debug last</span> in a fresh High tab.</td>
+              </tr>
+              <tr>
+                <td>~140k Memory Reset</td>
+                <td>When Architect&rsquo;s chat gets long, tap <span class="mono">Shift+Tab</span> to <span class="mono">[write]</span> &rarr; <span class="mono">/state save</span> &rarr; <span class="mono">/clear</span> &rarr; <span class="mono">/state resume</span>.</td>
+              </tr>
+              <tr>
+                <td>Mid-Job Pause</td>
+                <td>Type <span class="mono">pause</span> in Builder. It notes what is left, you <span class="mono">/clear</span> Builder, and Architect sends the rest via <span class="mono">/send-job</span>.</td>
+              </tr>
             </tbody>
           </table>
 
-          <div class="sub-heading"><span>1-COMMAND INSTALL &amp; LAUNCHERS</span></div>
-          <div class="spec-box">
-            <pre>git clone https://github.com/&lt;user&gt;/brewjunk-skills.git
-cd brewjunk-skills
-.\install.ps1 -CleanLegacy
-
-# PowerShell $PROFILE launchers:
-agy-arch   # Sets &lt; ARCHITECT &gt; badge + --mode=plan
-agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
+          <div class="launcher-box">
+            <pre>agy-arch   # Tab 1: &lt; ARCHITECT &gt; · gemini-4-neon-high · [think] ↔ [write]
+agy-build  # Tab 2: &lt; BUILDER &gt;   · gemini-helium-medium · [working]
+agy        # Plain CLI untouched (no badge/gate) · pass --model to override</pre>
+            <button type="button" class="copy-btn" onclick="copyText(this, 'agy-arch\nagy-build')">COPY</button>
           </div>
         </div>
       </div>
     </section>
 
     <footer>
-      <span>BREWJUNK SKILLS v1.0 &mdash; MIT LICENSE</span>
-      <span>GEMINI &amp; ANTIGRAVITY CLI NATIVE &middot; ZERO DEPENDENCIES</span>
+      <span>BREWJUNK SKILLS v1.1 &middot; FIELD GUIDE</span>
+      <span>PRESS / TO SEARCH &middot; &larr; &rarr; TO STEP FLOWCHART</span>
     </footer>
   </div>
 
   <!-- =======================================================================
-       EDITORIAL SKILL INSPECTION MODAL
+       SKILL DETAIL MODAL
        ======================================================================= -->
   <div id="skill-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" onclick="if(event.target===this) closeModals()">
     <div class="modal-sheet" id="skill-modal-body"></div>
   </div>
 
   <!-- =======================================================================
-       EDITORIAL SEARCH MODAL (TRIGGERED BY '/')
+       QUICK SEARCH MODAL ('/')
        ======================================================================= -->
-  <div id="search-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Search BrewJunk Skills" onclick="if(event.target===this) closeModals()">
+  <div id="search-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Search Field Guide" onclick="if(event.target===this) closeModals()">
     <div class="modal-sheet">
       <div class="modal-top">
-        <div>
-          <div class="mono muted" style="font-size:10px; letter-spacing:0.14em; text-transform:uppercase;">INDEX SEARCH</div>
-          <h3 style="margin:2px 0 0; font-weight:500; font-size:24px;">Skills, Strict Flags &amp; .agent/ Relay</h3>
-        </div>
+        <h3 style="margin:0; font-weight:500; font-size:24px;">Quick Search</h3>
         <button type="button" class="modal-close" onclick="closeModals()">ESC</button>
       </div>
-      <input id="search-input" class="search-input" type="text" placeholder="Filter by skill, flag (--inline, go, save, last), agent, or .agent/ file..." oninput="renderSearchResults()" />
+      <input id="search-input" class="search-input" type="text" placeholder="Search commands, modes, or handoff files..." oninput="renderSearchResults()" />
       <div id="search-results"></div>
     </div>
   </div>
 
   <script>
     /* =========================================================================
-       DATA MODEL: ALL 11 STRICT-SYNTAX SKILLS
+       PEN-AND-INK EDITORIAL CARICATURE PORTRAITS (viewBox 0 0 180 180)
        ========================================================================= */
-    const SKILLS = [
+    function architectPortraitSvg(size = 138) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 180 180" fill="none" stroke="currentColor" aria-hidden="true">
+          <!-- Ribbed turtleneck & shoulders -->
+          <path d="M24 172 C29 144 48 134 72 130 L108 130 C132 134 151 144 156 172 Z" fill="url(#hatch-cross)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M64 128 C69 142 111 142 116 128 L113 116 C104 124 76 124 67 116 Z" fill="var(--paper)" stroke="currentColor" stroke-width="1.8"/>
+          <path d="M72 126 L71 137 M80 129 L79 139 M90 130 L90 140 M100 129 L101 139 M108 126 L109 137" stroke="currentColor" stroke-width="1" opacity="0.8"/>
+
+          <!-- Drafting pencil tucked behind right ear -->
+          <g transform="rotate(-32 132 76)">
+            <rect x="116" y="68" width="44" height="7" fill="var(--paper)" stroke="currentColor" stroke-width="1.6"/>
+            <line x1="119" y1="71.5" x2="157" y2="71.5" stroke="currentColor" stroke-width="0.7" opacity="0.65"/>
+            <polygon points="160,68 171,71.5 160,75" fill="var(--paper)" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+            <polygon points="166.5,70 171,71.5 166.5,73" fill="currentColor" stroke="none"/>
+            <rect x="110" y="68" width="6" height="7" fill="url(#hatch-dense)" stroke="currentColor" stroke-width="1.4"/>
+          </g>
+
+          <!-- Ears -->
+          <path d="M48 84 C39 83 38 99 47 101" fill="var(--paper)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+          <path d="M44 89 C42 92 43 96 46 97" stroke="currentColor" stroke-width="1" stroke-linecap="round"/>
+          <path d="M128 83 C137 82 137 98 128 100" fill="var(--paper)" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+
+          <!-- Expressive face & jaw with loose ink contour -->
+          <path d="M49 72 C48 44 66 30 90 30 C114 30 128 45 128 73 C128 94 120 113 105 122 C96 127 82 127 72 121 C58 112 50 94 49 72 Z" fill="var(--paper)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M53 92 C58 108 70 119 88 123 C103 124 116 115 124 100" stroke="currentColor" stroke-width="0.85" opacity="0.55"/>
+
+          <!-- Cheek hatching & light goatee/stubble -->
+          <path d="M108 102 L118 96 M105 108 L117 102 M100 114 L112 108" stroke="currentColor" stroke-width="0.9" opacity="0.5"/>
+          <path d="M82 118 L83 123 M87 119 L87 124 M92 119 L92 124 M97 118 L96 123" stroke="currentColor" stroke-width="1" opacity="0.65" stroke-linecap="round"/>
+
+          <!-- Tousled cross-hatched hair -->
+          <path d="M46 76 C40 58 44 37 60 26 C74 16 99 15 117 25 C133 34 137 54 131 74 C126 59 119 47 108 43 C96 39 82 44 70 42 C59 40 52 52 49 68 Z" fill="url(#hatch-dense)" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/>
+          <path d="M54 33 C61 19 78 12 96 15 M68 25 C79 14 100 14 114 22 M86 19 C99 11 115 15 125 26 M46 50 C38 43 41 30 52 25 M121 36 C132 30 141 37 137 49" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+
+          <!-- Thoughtful raised eyebrow & focused brow -->
+          <path d="M59 66 C66 61 75 61 82 65" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+          <path d="M98 62 C106 56 116 57 122 63" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+
+          <!-- Slightly tilted round horn-rimmed glasses -->
+          <g transform="rotate(-3 90 80)">
+            <circle cx="70" cy="80" r="15.5" fill="var(--paper)" stroke="currentColor" stroke-width="2.6"/>
+            <circle cx="109" cy="79" r="15.5" fill="var(--paper)" stroke="currentColor" stroke-width="2.6"/>
+            <path d="M85.5 79.5 C88 75.5 91 75.5 93.5 79" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/>
+            <line x1="48" y1="77" x2="54.5" y2="78.5" stroke="currentColor" stroke-width="2"/>
+            <line x1="124.5" y1="77.5" x2="130" y2="76" stroke="currentColor" stroke-width="2"/>
+            <!-- Lens glint -->
+            <line x1="60" y1="73" x2="67" y2="68" stroke="currentColor" stroke-width="1.1" opacity="0.6"/>
+            <line x1="99" y1="72" x2="106" y2="67" stroke="currentColor" stroke-width="1.1" opacity="0.6"/>
+            <!-- Bright eyes -->
+            <circle cx="72" cy="80.5" r="2.9" fill="currentColor" stroke="none"/>
+            <circle cx="111" cy="79.5" r="2.9" fill="currentColor" stroke="none"/>
+            <circle cx="73" cy="79.3" r="0.9" fill="var(--paper)" stroke="none"/>
+            <circle cx="112" cy="78.3" r="0.9" fill="var(--paper)" stroke="none"/>
+            <path d="M63 77.5 C68 75 74 75 78 77.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+            <path d="M102 76.5 C107 74 113 74 117 76.5" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+          </g>
+
+          <!-- Characterful nose -->
+          <path d="M90 77 C88 87 84 94 86 98 C87 101 93 101 95 98" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+
+          <!-- Expressive grin -->
+          <path d="M75 108 C84 113 96 112 103 107" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M101 105.5 C104 106 105 108 103.5 109.5" stroke="currentColor" stroke-width="1.1" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function builderPortraitSvg(size = 138) {
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 180 180" fill="none" stroke="currentColor" aria-hidden="true">
+          <!-- Rolled-collar work jacket & overall straps -->
+          <path d="M20 172 C24 142 45 133 72 130 L108 130 C135 133 156 142 160 172 Z" fill="var(--paper)" stroke="currentColor" stroke-width="2.1" stroke-linejoin="round"/>
+          <path d="M48 135 L66 131 L69 172 L45 172 Z" fill="url(#hatch-cross)" stroke="currentColor" stroke-width="1.7"/>
+          <path d="M114 131 L132 135 L135 172 L111 172 Z" fill="url(#hatch-cross)" stroke="currentColor" stroke-width="1.7"/>
+          <circle cx="57" cy="156" r="3.4" fill="var(--paper)" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="123" cy="156" r="3.4" fill="var(--paper)" stroke="currentColor" stroke-width="1.6"/>
+          <polyline points="68,130 90,152 112,130" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linejoin="round"/>
+          <!-- Small wrench peek from strap -->
+          <path d="M126 143 L138 131" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/>
+          <circle cx="140" cy="129" r="3.2" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/>
+
+          <!-- Ears -->
+          <path d="M46 86 C36 86 36 104 47 105" fill="var(--paper)" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+          <path d="M134 86 C144 86 144 104 133 105" fill="var(--paper)" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/>
+
+          <!-- Square jaw & face -->
+          <path d="M47 71 L133 71 L133 95 C133 116 118 131 90 132 C62 131 47 116 47 95 Z" fill="var(--paper)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          <path d="M51 102 C55 117 69 128 90 129 C111 128 125 117 129 102" stroke="currentColor" stroke-width="0.9" opacity="0.5"/>
+
+          <!-- Jaw stubble -->
+          <path d="M55 110 L59 116 M62 116 L66 121 M71 121 L74 126 M81 124 L82 129 M99 124 L98 129 M109 121 L106 126 M118 116 L114 121 M125 110 L121 116" stroke="currentColor" stroke-width="1.05" opacity="0.55" stroke-linecap="round"/>
+
+          <!-- Ribbed hard hat tilted slightly back -->
+          <g transform="rotate(4 90 60)">
+            <path d="M36 71 C58 76 122 76 144 71 C128 80 52 80 36 71 Z" fill="url(#hatch-dense)" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M38 67 C38 34 58 20 90 20 C122 20 142 34 142 67 Z" fill="var(--paper)" stroke="currentColor" stroke-width="2.3" stroke-linejoin="round"/>
+            <path d="M116 27 C130 35 138 49 140 65 L122 66 C120 51 115 38 106 27 Z" fill="url(#hatch-light)" stroke="none"/>
+            <path d="M78 21 C79 16 101 16 102 21 L105 64 L75 64 Z" fill="var(--paper-alt)" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>
+            <line x1="90" y1="18" x2="90" y2="63" stroke="currentColor" stroke-width="1" opacity="0.6"/>
+            <path d="M25 68 C47 61 133 61 155 68 C150 75 133 76 90 76 C47 76 30 75 25 68 Z" fill="var(--paper)" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/>
+          </g>
+
+          <!-- Bold brows & upbeat eyes -->
+          <path d="M59 84 C66 80 76 80.5 82 84" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+          <path d="M98 84 C104 80.5 114 80 121 84" stroke="currentColor" stroke-width="2.8" stroke-linecap="round"/>
+          <circle cx="71" cy="92" r="3" fill="currentColor" stroke="none"/>
+          <circle cx="109" cy="92" r="3" fill="currentColor" stroke="none"/>
+          <path d="M62 90.5 C67 88 74 88 79 90.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          <path d="M101 90.5 C106 88 113 88 118 90.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+
+          <!-- Sturdy nose & confident crooked grin -->
+          <path d="M90 87 L87 99 C88 103 94 103 96 99" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round"/>
+          <path d="M70 110 C82 119 101 119 113 107" stroke="currentColor" stroke-width="2.3" stroke-linecap="round"/>
+          <path d="M111 105 C114.5 105.5 115 108 113 110" stroke="currentColor" stroke-width="1.2" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    function miniBustSvg(role, size = 30) {
+      if (role === 'ARCHITECT') {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true">
+            <path d="M8 16 C8 8 12.5 5.5 18 5.5 C23.5 5.5 28 8 28 16 C28 24.5 23.5 30 18 30 C12.5 30 8 24.5 8 16 Z" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/>
+            <path d="M7 14.5 C7 6.5 12.5 3.5 19 4.5 C25 4.5 29 8 28 14.5 C24.5 10 21 9 16.5 10 C12 10 9 11.5 7 14.5 Z" fill="currentColor" stroke="none"/>
+            <line x1="26" y1="13" x2="32.5" y2="6.5" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>
+            <circle cx="13.5" cy="18" r="4" fill="var(--paper)" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="22.5" cy="17.8" r="4" fill="var(--paper)" stroke="currentColor" stroke-width="1.6"/>
+            <line x1="17.5" y1="17.9" x2="18.5" y2="17.9" stroke="currentColor" stroke-width="1.6"/>
+            <circle cx="13.8" cy="18" r="1.1" fill="currentColor" stroke="none"/>
+            <circle cx="22.8" cy="17.8" r="1.1" fill="currentColor" stroke="none"/>
+            <path d="M15 25 Q18.5 26.8 21.5 24.5" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
+      return `
+        <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true">
+          <path d="M9 16 L27 16 L27 21.5 C27 27 23 30.5 18 30.5 C13 30.5 9 27 9 21.5 Z" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/>
+          <path d="M6.5 15 C6.5 8 11.5 5 18 5 C24.5 5 29.5 8 29.5 15 Z" fill="var(--paper)" stroke="currentColor" stroke-width="1.6"/>
+          <path d="M15 5.3 L15 14.5 M21 5.3 L21 14.5" stroke="currentColor" stroke-width="1.2"/>
+          <path d="M4.5 15 Q18 12.8 31.5 15 Q29 17.5 18 17.5 Q7 17.5 4.5 15 Z" fill="var(--paper)" stroke="currentColor" stroke-width="1.6"/>
+          <circle cx="14" cy="20.8" r="1.2" fill="currentColor" stroke="none"/>
+          <circle cx="22" cy="20.8" r="1.2" fill="currentColor" stroke="none"/>
+          <path d="M13.5 25.2 Q18.5 28 23 24.5" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/>
+        </svg>
+      `;
+    }
+
+    /* =========================================================================
+       DATA: THE 13 COMMANDS (PLAIN HUMAN ENGLISH)
+       ========================================================================= */
+    const COMMANDS = [
       {
         id: 'init-project',
         stage: 1,
         name: '/init-project',
-        shortName: '/init-project',
-        pathMeta: '2 MODES',
-        glyph: 'init()',
-        tab: 'Tab 1',
-        tabRole: 'ARCHITECT',
-        model: 'High',
-        invoke: 'Explicit',
-        roleLabel: 'Architect // Bootstrap',
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
         syntax: '/init-project [refresh]',
-        defaultCmd: '/init-project',
-        desc: '4-question stack bootstrapper that detects your language, installs zero-token local analyzers (jscpd + native linters), and writes lean AGENTS.md, GEMINI.md, CODEBASE_MAP.md, TASKS.md, and .jscpd.json.',
-        failExample: '[ERROR] Invalid argument.\nUsage: /init-project [refresh]\n  (empty) -- full 4-question bootstrap & analyzer install\n  refresh -- re-detect tools & update AGENTS.md / CODEBASE_MAP.md only',
-        scope: [
-          'Inspects ONLY repo root manifests, top-level folders, and git config - never bulk-reads source code.',
-          'Always confirms before installing global or project-local analyzers (jscpd, ruff, biome, knip, detekt, clippy).',
-          'Writes 1-line GEMINI.md pointer, AGENTS.md (<55L), CODEBASE_MAP.md (<120L), .jscpd.json, and ensures ~/.gitignore_global ignores .agent/.'
+        example: '/init-project refresh',
+        flowScenario: 'normal',
+        flowNode: 'spec',
+        desc: 'Sets up any project in a minute. Detects your tools, offers to install fast local checkers, and writes the starter guides both tabs share.',
+        when: 'Run once on a brand-new project in agy-arch [write] mode, or with refresh whenever you want to update your project guides.',
+        touches: 'Writes AGENTS.md, GEMINI.md, CODEBASE_MAP.md, TASKS.md, and .jscpd.json. Never reads through your whole codebase.',
+        usages: [
+          { cmd: '/init-project', note: 'Full 4-question setup and optional tool install.' },
+          { cmd: '/init-project refresh', note: 'Refresh your project guides without reinstalling tools.' }
         ],
         quiz: {
-          q: 'Which command updates AGENTS.md and CODEBASE_MAP.md without re-running the full tool installation wizard?',
-          options: ['/init-project refresh', '/init-project --force', '/init-project update'],
+          q: 'Which command updates your project guides without re-running tool installs?',
+          options: ['/init-project refresh', '/init-project --reset', '/init-project update'],
+          correct: 0
+        }
+      },
+      {
+        id: 'spike',
+        stage: 1,
+        name: '/spike',
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
+        syntax: '/spike <topic or question>',
+        example: '/spike auth library options & limits',
+        flowScenario: 'normal',
+        flowNode: 'spike',
+        desc: 'Optional pre-planning research spike for any stack. Checks local manifests if present, verifies live docs, versions, and limits online, and saves a compact (<60-line) .agent/RESEARCH.md.',
+        when: 'Use in agy-arch in [write] mode before /spec brainstorm or /create-job whenever you want real-world facts verified instead of guessing.',
+        touches: 'Writes ONLY .agent/RESEARCH.md (<60 lines). Never edits source code, never bulk-reads files, and marks uncheckable details UNVERIFIED.',
+        usages: [
+          { cmd: '/spike <topic or question>', note: 'Check local context, verify live docs/versions/limits, write .agent/RESEARCH.md.' }
+        ],
+        quiz: {
+          q: 'What should you do right after /spike finishes writing .agent/RESEARCH.md?',
+          options: ['Run /clear to flush search noise, then switch to [think] mode for /spec brainstorm or /create-job', 'Start editing source code directly in Architect', 'Run /finish-job in Builder'],
           correct: 0
         }
       },
@@ -1433,107 +1713,114 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         id: 'spec',
         stage: 1,
         name: '/spec',
-        shortName: '/spec',
-        pathMeta: '2 VERBS',
-        glyph: 'spec()',
-        tab: 'Tab 1',
-        tabRole: 'ARCHITECT',
-        model: 'High',
-        invoke: 'Explicit',
-        roleLabel: 'Architect // Read-Only',
-        syntax: '/spec <new | update> <topic>',
-        defaultCmd: '/spec update Garden Zones v1.2',
-        desc: 'Read-only 5-question scoping interview for greenfield apps or new milestones, producing a lean SPEC.md and phased vertical-slice TASKS.md ready for /architect.',
-        failExample: '[ERROR] Missing required verb and topic.\nUsage: /spec <new | update> <topic>\n  new <topic>    -- greenfield SPEC.md + TASKS.md\n  update <topic> -- append a new milestone slice',
-        scope: [
-          'Never edits source code or runs build/test commands.',
-          'Asks max 5 sharp questions (Goal, Flows/Data, Constraints, Explicit Non-Goals, Verification Standard).',
-          'Sizes every TASKS.md slice for a single stateless Builder run.'
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch ([think] → [write])',
+        syntax: '/spec <brainstorm | update | write> [topic]',
+        example: '/spec brainstorm Garden Zones v1.2',
+        flowScenario: 'normal',
+        flowNode: 'spec',
+        desc: 'Unhurried, back-and-forth Spec Workshop. Brainstorm goals, tricky cases, and what to leave out in [think] mode with zero files written, then switch to [write] mode and run /spec write.',
+        when: 'Use at the start of a new project or milestone. Automatically reads .agent/RESEARCH.md if present; after /spec write locks in your plan, run /clear.',
+        touches: 'Reads .agent/RESEARCH.md if present; writes zero files during brainstorm or update; /spec write saves SPEC.md and Builder-sized jobs in TASKS.md.',
+        usages: [
+          { cmd: '/spec brainstorm <topic>', note: 'Multi-turn discovery workshop in [think] mode (zero files written).' },
+          { cmd: '/spec update <topic>', note: 'Multi-turn workshop for a new milestone in an existing project.' },
+          { cmd: '/spec write', note: 'Switch via Shift+Tab to [write] mode, then write SPEC.md and TASKS.md.' }
         ],
         quiz: {
-          q: 'What is the valid syntax to scope a new v1.2 milestone in an existing repo?',
-          options: ['/spec Garden Zones v1.2', '/spec update Garden Zones v1.2', '/spec --milestone Garden Zones'],
-          correct: 1
+          q: 'What should you do before running /spec write after brainstorming in [think] mode?',
+          options: ['Press Shift+Tab to switch to [write] mode', 'Switch to Builder Tab 2', 'Run /finish-job first'],
+          correct: 0
         }
       },
       {
-        id: 'architect',
+        id: 'create-job',
         stage: 2,
-        name: '/architect',
-        shortName: '/architect',
-        pathMeta: '3 VERBS',
-        glyph: 'plan()',
-        tab: 'Tab 1',
-        tabRole: 'ARCHITECT',
-        model: 'High',
-        invoke: 'Explicit',
-        roleLabel: 'Architect // Read-Only',
-        syntax: '/architect <plan | review | pack> [context]',
-        defaultCmd: '/architect pack',
-        desc: 'Read-only orchestrator. Reads AGENTS.md, CODEBASE_MAP.md, and LAST_RESULT.md; agrees TDD seams; and packs a <45-line .agent/NEXT_TASK.md with a strict Read ONLY allowlist.',
-        failExample: '[ERROR] Missing subcommand.\nUsage: /architect <plan | review | pack> [context]\n  plan [topic] -- discuss scope, edge cases & TDD seams\n  review       -- inspect .agent/LAST_RESULT.md + git diff --stat\n  pack         -- write <45-line .agent/NEXT_TASK.md',
-        scope: [
-          'NEVER edits source code, build configs, or runs build/test commands.',
-          'Reads .agent/LAST_RESULT.md and git diff --stat before inspecting targeted hunks.',
-          'Exclusive owner of /state save and /state resume resets.'
+        name: '/create-job',
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch in [think] mode',
+        syntax: '/create-job [topic]',
+        example: '/create-job',
+        flowScenario: 'normal',
+        flowNode: 'create',
+        desc: 'Picks the next small job from your plan, checks only the relevant files, and agrees with you on edge cases and where to place tests. Zero files written.',
+        when: 'Use in agy-arch in [think] mode to shape the next piece of work before sending it to Builder.',
+        touches: 'Read-only: checks your project guides, .agent/RESEARCH.md (if present), SPEC.md, TASKS.md, and only the exact code lines needed.',
+        usages: [
+          { cmd: '/create-job', note: 'Pick the next unchecked job from TASKS.md.' },
+          { cmd: '/create-job <topic>', note: 'Shape a specific job or feature from your plan.' }
         ],
         quiz: {
-          q: 'Which file is /architect allowed to write when you lock in a task for Builder?',
-          options: ['Any source file in src/', '.agent/NEXT_TASK.md (<45 lines)', '.agent/LAST_RESULT.md (<=12 lines)'],
-          correct: 1
+          q: 'Which mode should Architect stay in while running /create-job?',
+          options: ['[think] mode (read-only safety switch ON)', '[write] mode', '[working] mode'],
+          correct: 0
+        }
+      },
+      {
+        id: 'send-job',
+        stage: 2,
+        name: '/send-job',
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
+        syntax: '/send-job',
+        example: '/send-job',
+        flowScenario: 'normal',
+        flowNode: 'send',
+        desc: 'Writes the short (<45-line) work order into .agent/NEXT_TASK.md with the exact list of files Builder is allowed to read. Works for both new jobs and /inspect fix passes.',
+        when: 'Tap Shift+Tab to [write] mode and run /send-job once you are happy with /create-job, or right after /inspect flags something to fix.',
+        touches: 'Writes ONLY .agent/NEXT_TASK.md. Never edits app code or touches Git.',
+        usages: [
+          { cmd: '/send-job', note: 'Write the agreed work order (or fix list) to .agent/NEXT_TASK.md.' }
+        ],
+        quiz: {
+          q: 'When do you use /send-job?',
+          options: ['In [write] mode for both brand-new jobs and /inspect fix loops', 'Only after Builder runs /finish-job', 'Inside Builder Tab 2'],
+          correct: 0
         }
       },
       {
         id: 'state',
         stage: 2,
         name: '/state',
-        shortName: '/state',
-        pathMeta: '2 MODES',
-        glyph: 'S(t)',
-        tab: 'Tab 1 ONLY',
-        tabRole: 'ARCHITECT',
-        model: 'High',
-        invoke: 'Explicit',
-        roleLabel: 'Architect // Read-Only',
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
         syntax: '/state <save | resume>',
-        defaultCmd: '/state save',
-        desc: 'Architect-only session checkpoint before and after /clear. Zero Git writes. Saves <40-line .agent/STATE.md; resume performs a git drift check and prints the Blueprint header.',
-        failExample: '[ERROR] Invalid or missing argument.\nUsage: /state <save | resume>\n  save   -- snapshot context to .agent/STATE.md before /clear\n  resume -- reload .agent/STATE.md after /clear with drift check',
-        scope: [
-          'Architect-only - Builder never runs /state.',
-          'Strictly read-only on Git: never commits, pushes, or closes issues.',
-          'Auto-deletes .agent/STATE.md only once resumed work begins.'
+        example: '/state save',
+        flowScenario: 'full',
+        flowNode: 'state',
+        desc: 'Saves the Architect’s working memory before you clear a long chat, then brings it right back with a quick check for any new Git commits.',
+        when: 'Use in agy-arch in [write] mode when your chat approaches ~140k tokens and starts feeling heavy.',
+        touches: 'Writes and reads .agent/STATE.md only. Never edits code or touches Git.',
+        usages: [
+          { cmd: '/state save', note: 'Save decisions and next step before running /clear.' },
+          { cmd: '/state resume', note: 'Reload your saved memory in the fresh chat.' }
         ],
         quiz: {
-          q: 'What happens if you type bare /state with no argument?',
-          options: ['It overwrites .agent/STATE.md automatically', 'It halts immediately with [ERROR] and prints Usage: /state <save | resume>', 'It commits and pushes your branch'],
-          correct: 1
+          q: 'Which tab is allowed to run /state save and /state resume?',
+          options: ['Architect Tab 1 only', 'Builder Tab 2 only', 'Both tabs'],
+          correct: 0
         }
       },
       {
         id: 'build',
         stage: 3,
         name: '/build',
-        shortName: '/build',
-        pathMeta: '2 MODES',
-        glyph: 'exec()',
-        tab: 'Tab 2',
-        tabRole: 'BUILDER',
-        model: 'Med / Low',
-        invoke: 'Explicit',
-        roleLabel: 'Builder // Scoped Exec',
+        role: 'BUILDER',
+        model: 'Gemini-Helium (Medium default) · agy-build in [working] mode',
         syntax: '/build [go]',
-        defaultCmd: '/build go',
-        desc: 'Stateless allowlist executor. Reads ONLY AGENTS.md, .agent/NEXT_TASK.md, and Read ONLY files. Invokes /tdd if ## TDD Seams exists, runs ## Verify, and writes <=12-line .agent/LAST_RESULT.md.',
-        failExample: '[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/architect).\nUsage: /build [go]\n  (empty) -- print 3-bullet plan and wait for ok\n  go      -- execute .agent/NEXT_TASK.md immediately',
-        scope: [
-          'Circuit breaker: stops after 2 failed attempts on the same error, or immediately on "pause".',
-          'Updates CODEBASE_MAP.md only when files or public signatures change.',
-          'Always followed by manual test -> /ship -> /clear Builder.'
+        example: '/build go',
+        flowScenario: 'normal',
+        flowNode: 'build',
+        desc: 'Reads the work order, edits only the listed files, runs your tests, writes a short receipt, and suggests letting Architect inspect (/inspect) or running /finish-job to skip inspection.',
+        when: 'Run in agy-build in [working] mode right after Architect sends .agent/NEXT_TASK.md (for a new job or a fix loop).',
+        touches: 'Edits only the files listed in NEXT_TASK.md and writes .agent/LAST_RESULT.md. Stops automatically on 2 failed tries or "pause".',
+        usages: [
+          { cmd: '/build', note: 'Shows a 3-bullet plan and waits for your ok.' },
+          { cmd: '/build go', note: 'Starts building right away without asking.' }
         ],
         quiz: {
-          q: 'Why does /build reject free-text like "/build add login"?',
-          options: ['To prevent bypassing Architect\'s Read ONLY allowlist in .agent/NEXT_TASK.md', 'Because Builder cannot edit files', 'Because login requires /security first'],
+          q: 'What does Builder suggest right after /build finishes with Status: PASS?',
+          options: ['Let Architect inspect (/inspect), or run /finish-job to skip inspection', 'Builder immediately pushes without asking', 'Builder runs /state save'],
           correct: 0
         }
       },
@@ -1541,107 +1828,91 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         id: 'tdd',
         stage: 3,
         name: '/tdd',
-        shortName: '/tdd',
-        pathMeta: 'AUTO-INVOKE',
-        glyph: 'red→green',
-        tab: 'Tab 2',
-        tabRole: 'BUILDER',
-        model: 'Med / Low',
-        invoke: 'Auto',
-        roleLabel: 'Builder // Red-Green',
+        role: 'BUILDER',
+        model: 'Gemini-Helium (Medium default) · agy-build in [working] mode',
         syntax: '/tdd [target]',
-        defaultCmd: '/tdd TaskScheduleCalculator',
-        desc: 'Vertical-slice red -> green TDD at locked public seams (consumes ## TDD Seams directly without re-asking). Boundary fakes only, independent literals, refactoring deferred to /review.',
-        failExample: '[ERROR] No ## TDD Seams found in .agent/NEXT_TASK.md and no target provided.\nUsage: /tdd <target>\n  (auto) -- invoked by /build when ## TDD Seams is present',
-        scope: [
-          'One failing test -> smallest green implementation -> repeat (no horizontal bulk tests).',
-          'Mock system boundaries only (network, clock, RNG, filesystem); never mock internal collaborators.',
-          'Expected values must be independent known-good literals (no tautological assertions).'
+        example: 'Runs automatically during /build',
+        flowScenario: 'normal',
+        flowNode: 'tdd',
+        desc: 'Builds tricky behavior one small failing test at a time so logic stays solid. Runs automatically whenever the work order asks for test-first steps.',
+        when: 'Usually automatic during /build, or call it directly on a specific feature or helper.',
+        touches: 'Writes focused tests at public entry points and minimal passing code one slice at a time.',
+        usages: [
+          { cmd: '/tdd', note: 'Triggered automatically by /build when tests are requested.' },
+          { cmd: '/tdd <target>', note: 'Run test-first directly on a specific piece of logic.' }
         ],
         quiz: {
-          q: 'Where does structural refactoring happen in the BrewJunk TDD workflow?',
-          options: ['Inside every red -> green cycle', 'Deferred to /review under the green test net', 'Never'],
-          correct: 1
+          q: 'When does /tdd usually run in the two-tab workflow?',
+          options: ['Automatically inside Builder when the work order includes test seams', 'Inside Architect before /send-job', 'Only after /finish-job'],
+          correct: 0
         }
       },
       {
         id: 'debug',
         stage: 3,
         name: '/debug',
-        shortName: '/debug',
-        pathMeta: '2 MODES',
-        glyph: 'repro()',
-        tab: 'Fresh Tab',
-        tabRole: 'ARCHITECT',
-        model: 'High',
-        invoke: 'Explicit',
-        roleLabel: 'Debugger // Repro First',
-        syntax: '/debug <last | <symptom>>',
-        defaultCmd: '/debug last',
-        desc: 'Repro-first root-cause diagnosis. "last" pulls the exact blocker from .agent/LAST_RESULT.md. Enforces a fast red repro command before any theory, then minimizes and tests ranked hypotheses.',
-        failExample: '[ERROR] Missing debug target.\nUsage: /debug <last | <symptom>>\n  last      -- diagnose the BLOCKED error in .agent/LAST_RESULT.md\n  <symptom> -- describe the failing behavior or error',
-        scope: [
-          'No theorizing before a fast, deterministic red repro command exists.',
-          'Shows 3–5 ranked falsifiable hypotheses to the user before probing.',
-          'Tags every temporary log [DEBUG-xxxx] and greps to zero during teardown.'
+        role: 'ARCHITECT',
+        rolePill: 'RESCUE · ANY TAB',
+        model: 'Gemini-Neon (High) · Fresh Rescue Tab (any tab/mode)',
+        syntax: '/debug <last | symptom>',
+        example: '/debug last',
+        flowScenario: 'stuck',
+        flowNode: 'debug',
+        desc: 'Tracks down stubborn bugs from scratch. Builds a fast way to trigger the bug first, narrows down the real cause, proves the fix, and cleans up temporary logs.',
+        when: 'Open a fresh High tab after Builder hits its 2-strike stop, or whenever a tough bug appears.',
+        touches: 'Reads .agent/LAST_RESULT.md (with last) and runs targeted repro checks; leaves no stray debug logs behind.',
+        usages: [
+          { cmd: '/debug last', note: 'Pick up the exact error that blocked Builder.' },
+          { cmd: '/debug <symptom>', note: 'Investigate any bug you noticed yourself.' }
         ],
         quiz: {
-          q: 'After Builder hits its 2-strike wall, what is the fastest way to hand the exact failure to a fresh High tab?',
+          q: 'What is the fastest way to hand a 2-strike Builder failure to a fresh High tab?',
           options: ['/debug last', '/build go', '/state resume'],
           correct: 0
         }
       },
       {
-        id: 'review',
+        id: 'inspect',
         stage: 4,
-        name: '/review',
-        shortName: '/review',
-        pathMeta: '2 AXES',
-        glyph: 'A ⊥ B',
-        tab: 'Tab 1 (Fresh)',
-        tabRole: 'ARCHITECT',
-        model: 'High',
-        invoke: 'Explicit',
-        roleLabel: 'Reviewer // Blind 2-Axis',
-        syntax: '/review <git-ref> [--inline]',
-        defaultCmd: '/review HEAD~1',
-        desc: 'Blind 2-axis diff review with a fresh-context gate. Prints Pass 1 (Standards: AGENTS.md + MY_STYLE.md + Fowler smells) completely BEFORE reading Pass 2 (Spec).',
-        failExample: '[ERROR] Missing required <git-ref>.\nUsage: /review <git-ref> [--inline]\n  <git-ref> -- commit SHA, tag, main, or HEAD~N\n  --inline  -- bypass the fresh-context gate',
-        scope: [
-          'Pauses to warn about author bias if the current thread edited code (unless --inline is passed).',
-          'Never merges or cross-ranks Standards and Spec findings.',
-          'Checks #issue, .agent/NEXT_TASK.md, and SPEC.md in Pass 2 only.'
+        name: '/inspect',
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch in [think] mode',
+        syntax: '/inspect',
+        example: '/inspect',
+        flowScenario: 'fixloop',
+        flowNode: 'inspect',
+        desc: 'Zero-argument pre-commit inspection. Automatically reads Builder’s .agent/LAST_RESULT.md and uncommitted diff, checking Standards blind first and then checking against your Spec.',
+        when: 'Run bare /inspect in agy-arch in [think] mode right after Builder finishes a job (no commit hashes or flags needed).',
+        touches: '100% read-only: inspects uncommitted changes, LAST_RESULT.md, NEXT_TASK.md, and SPEC.md. Never edits files.',
+        usages: [
+          { cmd: '/inspect', note: 'Inspect the uncommitted job Builder just finished (zero arguments).' }
         ],
         quiz: {
-          q: 'Why does /review print ## Standards completely before reading the Spec?',
-          options: ['To save tokens', 'To prevent spec confirmation bias during the Standards pass', 'Because git diff hides specs'],
-          correct: 1
+          q: 'What do you do in Architect if /inspect finds issues in Builder’s uncommitted work?',
+          options: ['Shift+Tab to [write] mode and run /send-job to send a fix to Builder', 'Edit the source code directly in Architect', 'Run /finish-job anyway'],
+          correct: 0
         }
       },
       {
         id: 'audit',
         stage: 4,
         name: '/audit',
-        shortName: '/audit',
-        pathMeta: '4 SCOPES',
-        glyph: 'scan()',
-        tab: 'Tab 1',
-        tabRole: 'ARCHITECT',
-        model: 'High',
-        invoke: 'Explicit',
-        roleLabel: 'Architect // Zero-Token',
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
         syntax: '/audit [dupes | lint | style]',
-        defaultCmd: '/audit dupes',
-        desc: 'Zero-token codebase hygiene audit. Runs jscpd (honoring .jscpd.json), largest-file scan, native dead-code linters, and bloat grep first, then writes tiered .agent/AUDIT_REPORT.md.',
-        failExample: '[ERROR] Invalid scope.\nUsage: /audit [dupes | lint | style]\n  (empty) -- full zero-token hygiene sweep\n  dupes | lint | style -- focused single scanner pass',
-        scope: [
-          'Never edits source files directly or bulk-reads the codebase.',
-          'Opens ONLY flagged file:line hunks to filter framework false positives.',
-          'Groups max 15 findings into Tiers 1–3 + Skip List for user selection.'
+        example: '/audit',
+        flowScenario: 'fixloop',
+        flowNode: 'inspect',
+        desc: 'Runs fast local scanners to spot unused code, duplicates, and oversized files without burning AI tokens reading every file.',
+        when: 'Run in agy-arch in [write] mode after a few jobs to keep the project lean and tidy.',
+        touches: 'Runs local tools and writes a ranked report to .agent/AUDIT_REPORT.md. Never edits source code.',
+        usages: [
+          { cmd: '/audit', note: 'Run the full local cleanup scan.' },
+          { cmd: '/audit dupes', note: 'Scan only for duplicated blocks.' }
         ],
         quiz: {
-          q: 'Which static scanner does /audit run first for cross-language duplicate detection?',
-          options: ['jscpd (honoring .jscpd.json)', 'git bisect', 'grep -r TODO'],
+          q: 'Does /audit edit your source files directly?',
+          options: ['No, it writes a ranked report so you pick items to send via /send-job', 'Yes, it deletes files automatically', 'Only in Builder tab'],
           correct: 0
         }
       },
@@ -1649,163 +1920,309 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         id: 'security',
         stage: 4,
         name: '/security',
-        shortName: '/security',
-        pathMeta: '3 SCOPES',
-        glyph: 'sec()',
-        tab: 'Tab 1',
-        tabRole: 'ARCHITECT',
-        model: 'High',
-        invoke: 'Explicit',
-        roleLabel: 'Architect // Security',
+        role: 'ARCHITECT',
+        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
         syntax: '/security [secrets | deps]',
-        defaultCmd: '/security secrets',
-        desc: 'Zero-token secret/config/dependency triage + selective boundary inspection (storage, network, AI prompts, release build) writing severity-ranked .agent/SECURITY_AUDIT.md.',
-        failExample: '[ERROR] Invalid scope.\nUsage: /security [secrets | deps]\n  (empty) -- full attack-surface audit\n  secrets -- fast leak, .gitignore & config sweep\n  deps    -- dependency & permission check',
-        scope: [
-          'Always redacts discovered keys or tokens as <REDACTED>.',
-          'Inspects only security-relevant boundary files.',
-          'Groups findings into Pass 1 (Critical/High) and Pass 2 (Medium/Low).'
+        example: '/security secrets',
+        flowScenario: 'fixloop',
+        flowNode: 'inspect',
+        desc: 'Scans for leaked keys, weak settings, and risky boundaries, then hands you a severity-ranked list of what to tighten up.',
+        when: 'Run in agy-arch in [write] mode before a release or whenever you add new API keys, storage, or network code.',
+        touches: 'Writes .agent/SECURITY_AUDIT.md with any discovered keys hidden as <REDACTED>.',
+        usages: [
+          { cmd: '/security', note: 'Full security sweep across keys, network, and storage.' },
+          { cmd: '/security secrets', note: 'Quick check for leaked keys or config mistakes.' }
         ],
         quiz: {
-          q: 'How must /security display any discovered API key or credential in .agent/SECURITY_AUDIT.md?',
-          options: ['Print the full key for verification', 'Show file:line + <REDACTED>', 'Delete the file automatically'],
-          correct: 1
+          q: 'How does /security display any key it finds in its report?',
+          options: ['Hidden as <REDACTED> with file and line', 'Printed in plain text', 'Emailed to you'],
+          correct: 0
         }
       },
       {
-        id: 'ship',
+        id: 'finish-job',
         stage: 4,
-        name: '/ship',
-        shortName: '/ship',
-        pathMeta: '3 MODES',
-        glyph: 'git↗',
-        tab: 'Tab 2',
-        tabRole: 'BUILDER',
-        model: 'Med / Low',
-        invoke: 'Explicit',
-        roleLabel: 'Builder // Git Ship',
-        syntax: '/ship [check | release]',
-        defaultCmd: '/ship check',
-        desc: 'Diff & secret guard (explicit staging, never blind git add -A), smart verify (reuses fresh PASS in LAST_RESULT.md if tree unchanged), Conventional Commit, push, and optional release check.',
-        failExample: '[ERROR] Invalid mode.\nUsage: /ship [check | release]\n  (empty) -- verify, commit & push\n  check   -- read-only dry-run (status, diff, secret scan)\n  release -- commit, push & guided tag/release flow',
-        scope: [
-          'Never force-pushes, never commits secrets, never tags without confirmation.',
-          'Skips redundant build runs when .agent/LAST_RESULT.md shows PASS on the exact tree.',
-          'Ends with reminder: Run /clear in Builder.'
+        name: '/finish-job',
+        role: 'BUILDER',
+        model: 'Gemini-Helium (Medium default) · agy-build in [working] mode',
+        syntax: '/finish-job [check | release]',
+        example: '/finish-job',
+        flowScenario: 'normal',
+        flowNode: 'finish',
+        desc: 'Builder-owned Git finish on your cue. Checks for leaked secrets, reuses Builder’s fresh PASS receipt if nothing changed, commits cleanly, pushes, and reminds you to /clear Builder.',
+        when: 'Run in agy-build in [working] mode once /inspect is clean (or right after /build PASS if you want to skip inspection), then run /clear.',
+        touches: 'Stages only verified files, commits with a clear message, and pushes to Git so Architect never has to run Git writes.',
+        usages: [
+          { cmd: '/finish-job', note: 'Verify, commit, and push your finished job.' },
+          { cmd: '/finish-job check', note: 'Read-only dry-run to preview diff and secret scan.' },
+          { cmd: '/finish-job release', note: 'Commit, push, and walk through tagging a release.' }
         ],
         quiz: {
-          q: 'Which /ship mode runs a read-only dry-run (status, diff, secret scan) without committing?',
-          options: ['/ship --dry-run', '/ship check', '/ship verify'],
-          correct: 1
+          q: 'Which tab owns /finish-job in BrewJunk Skills v1.1?',
+          options: ['Builder Tab 2 (keeps Git commits and pushes inside Builder)', 'Architect Tab 1', 'Neither, commit manually'],
+          correct: 0
         }
       }
     ];
 
     const STAGES = [
-      { num: 1, id: 'stage-1', title: 'Bootstrap & Scoping', sub: 'Detect stack, install zero-token local analyzers, and lock in lean project contracts.', cols: 'cols-2' },
-      { num: 2, id: 'stage-2', title: 'Planning & Session State', sub: 'Read-only architectural planning, TDD seam agreement, and drift-checked /clear resets.', cols: 'cols-2' },
-      { num: 3, id: 'stage-3', title: 'Scoped Execution & Root-Cause Debugging', sub: 'Stateless allowlist building, vertical-slice TDD, and repro-first bug diagnosis.', cols: 'cols-3' },
-      { num: 4, id: 'stage-4', title: 'Quality Gates & Shipping', sub: 'Unbiased blind reviews, zero-token hygiene and security sweeps, and safe Git shipping.', cols: 'cols-4' }
+      { num: 1, title: 'Stage 1: Starting & Spec Workshop' },
+      { num: 2, title: 'Stage 2: Creating Jobs & Memory' },
+      { num: 3, title: 'Stage 3: Building & Rescue' },
+      { num: 4, title: 'Stage 4: Inspecting & Finishing' }
     ];
 
-    const RELAY_LEDGER = [
+    /* =========================================================================
+       FLOWCHART DATA (STRICT NON-OVERLAPPING 1240x800 COORDINATES, v1.1)
+       ========================================================================= */
+    const FLOW_NODES = [
+      // Row 1A (y=92..184, h=92, cy=138): ARCHITECT TAB 1
       {
-        id: 'next-task',
-        name: '.agent/NEXT_TASK.md',
-        meta: 'Arch → Build · <45L',
-        desc: 'The strict execution brief written by Architect and consumed by Builder.',
-        snippet: `## Goal\n## Suggested Model (Low | Medium | High)\n## Read ONLY\n- exact/file/paths/only.kt\n## Steps\n## Guardrails\n## Verify\n## TDD Seams (optional -> Invoke /tdd)`
+        id: 'spec', type: 'rect', role: 'ARCHITECT',
+        x: 28, y: 92, w: 206, h: 92,
+        title: 'SPEC WORKSHOP', sub: '/spec brainstorm / write', mode: 'agy-arch in [think] mode',
+        roleTag: 'Architect · agy-arch in [think] → [write]',
+        stepTitle: 'Brainstorm freely, then write your plan',
+        stepBody: 'Stay in [think] mode for /spec brainstorm <topic> (or /spec update) and chat back and forth with zero files written. When ready, tap Shift+Tab to [write] mode, run /spec write, then /clear.',
+        typeText: '/spec brainstorm <topic> → Shift+Tab → /spec write'
       },
       {
-        id: 'last-result',
-        name: '.agent/LAST_RESULT.md',
-        meta: 'Build → Arch · <=12L',
-        desc: 'Compact receipt written by Builder so Architect never ingests raw build logs.',
-        snippet: `Status: PASS | BLOCKED | PAUSED\nBase Commit: f6ebdaf\nFiles Changed: SplashTiming.kt, SplashScreen.kt\nVerify Command & Result: gradlew testDebugUnitTest -q (EXIT 0)\nNotes / Next: Ready for on-device rotation test.`
+        id: 'create', type: 'rect', role: 'ARCHITECT',
+        x: 264, y: 92, w: 204, h: 92,
+        title: '1. CREATE JOB', sub: '/create-job', mode: 'agy-arch in [think] mode',
+        roleTag: 'Architect · agy-arch in [think] mode',
+        stepTitle: 'Pick the next small job & agree on tests',
+        stepBody: 'In agy-arch [think] mode, /create-job picks the next item from your plan, reads only the relevant code, and agrees on edge cases and test seams with zero files written.',
+        typeText: '/create-job'
       },
       {
-        id: 'state-md',
-        name: '.agent/STATE.md',
-        meta: 'Arch Only · <40L',
-        desc: 'Read-only session checkpoint across /clear. Auto-deleted once resumed work starts.',
-        snippet: `## Repo Snapshot (branch, HEAD sha, dirty count)\n## Goal\n## Locked Decisions & Dead Ends\n## Key Files (max 5)\n## Next Step\n## Constraints`
+        id: 'cap', type: 'diamond', role: 'ARCHITECT',
+        cx: 546, cy: 138, rx: 52, ry: 46,
+        title: '~140k?', sub: '', mode: '',
+        roleTag: 'Architect · Tab 1 · Memory check',
+        stepTitle: 'Check if Architect’s chat is getting full',
+        stepBody: 'If the token meter is near 140k, flip to [write] mode, save memory, and clear before sending the job. Otherwise move straight to /send-job.',
+        typeText: '/state save'
       },
       {
-        id: 'audit-report',
-        name: '.agent/AUDIT_REPORT.md',
-        meta: '/audit · Max 15',
-        desc: 'Prioritized output from zero-token jscpd + native linter pre-scans.',
-        snippet: `Tier 1 - Safe Deletions (dead code, unused helpers)\nTier 2 - High-Value Deduplication (shared helpers)\nTier 3 - Style & Readability (MY_STYLE.md drift)\nSkip List - Churn not worth taking right now`
+        id: 'send', type: 'rect', role: 'ARCHITECT',
+        x: 646, y: 92, w: 210, h: 92,
+        title: '2. SEND JOB', sub: '/send-job', mode: 'agy-arch in [write] mode',
+        roleTag: 'Architect · agy-arch in [write] mode',
+        stepTitle: 'Write the short Builder work order',
+        stepBody: 'Tap Shift+Tab to [write] mode and run /send-job to write a <45-line work order into .agent/NEXT_TASK.md (works for both new jobs and /inspect fix passes).',
+        typeText: '/send-job'
       },
       {
-        id: 'security-audit',
-        name: '.agent/SECURITY_AUDIT.md',
-        meta: '/security · C/H/M/L',
-        desc: 'Redacted attack-surface findings grouped into Pass 1 (C/H) and Pass 2 (M/L).',
-        snippet: `C-1 / H-1 / M-1 / L-1\n- Exact file:line (secrets shown as <REDACTED>)\n- Concrete exploit / impact\n- Minimal, actionable fix`
+        id: 'inspect', type: 'rect', role: 'ARCHITECT',
+        x: 996, y: 92, w: 212, h: 92,
+        title: '4. INSPECT WORK', sub: '/inspect', mode: 'agy-arch in [think] mode',
+        roleTag: 'Architect · agy-arch in [think] mode',
+        stepTitle: 'Zero-argument pre-commit inspection',
+        stepBody: 'In agy-arch [think] mode, run bare /inspect to read Builder’s uncommitted diff and LAST_RESULT.md (Standards blind first, then Spec). If issues turn up, Shift+Tab to [write] mode and run /send-job to fix.',
+        typeText: '/inspect'
+      },
+
+      // Row 1B (y=244..332, h=88, cy=288): ARCHITECT RESEARCH SPIKE & ESCAPE HATCHES
+      {
+        id: 'spike', type: 'rect', role: 'ARCHITECT',
+        x: 28, y: 244, w: 206, h: 88,
+        title: 'SPIKE (OPTIONAL)', sub: '/spike <topic>', mode: 'agy-arch in [write] mode',
+        roleTag: 'Architect · agy-arch in [write] mode',
+        stepTitle: 'Verify live docs & options before planning',
+        stepBody: 'Optional pre-planning research spike. Checks local manifests if present, verifies current versions, limits, and trade-offs online, and writes a <60-line .agent/RESEARCH.md. Run /clear, then switch to [think] mode for /spec brainstorm or /create-job.',
+        typeText: '/spike <topic or question> → /clear'
       },
       {
-        id: 'agent-arch',
-        name: '~/.gemini/config/agents/architect/agent.md',
-        meta: 'Persistent Agent',
-        desc: 'Keeps Tab 1 permanently locked in read-only Architect mode via /agents.',
-        snippet: `---\nname: architect\ndescription: Read-only project architect.\n---\nNEVER edit source code or run build/git-write commands.\nWrite ONLY to .agent/*, SPEC.md, and TASKS.md.`
+        id: 'state', type: 'rect', role: 'ARCHITECT',
+        x: 440, y: 244, w: 212, h: 88,
+        title: 'RESET MEMORY', sub: '/state save → /clear', mode: 'agy-arch in [write] mode',
+        roleTag: 'Architect · agy-arch in [write] mode',
+        stepTitle: 'Refresh memory without losing decisions',
+        stepBody: 'Tap Shift+Tab to [write] mode, save your goal and decisions to .agent/STATE.md, run /clear to reset tokens to zero, then reload cleanly with /state resume.',
+        typeText: '/state save → /clear → /state resume'
       },
       {
-        id: 'agent-build',
-        name: '~/.gemini/config/agents/builder/agent.md',
-        meta: 'Persistent Agent',
-        desc: 'Keeps Tab 2 locked to allowlist execution, 2-strike stop, and /ship.',
-        snippet: `---\nname: builder\ndescription: Stateless scoped executor.\n---\nRead ONLY AGENTS.md, .agent/NEXT_TASK.md & ## Read ONLY.\nStop after 2 failed attempts or "pause". Never run /state.`
+        id: 'debug', type: 'rect', role: 'ARCHITECT',
+        x: 778, y: 244, w: 212, h: 88,
+        title: 'RESCUE BUG', sub: '/debug last', mode: 'Fresh High tab',
+        roleTag: 'Fresh High Tab · Rescue Only',
+        stepTitle: 'Hunt the root cause from scratch',
+        stepBody: 'When Builder hits its 2-strike wall, /clear Builder and open a fresh High tab to run /debug last. Reproduce first and prove the real cause before sending the next job.',
+        typeText: '/debug last'
+      },
+
+      // Row 3A (y=520..612, h=92, cy=566): BUILDER TAB 2
+      {
+        id: 'build', type: 'rect', role: 'BUILDER',
+        x: 576, y: 520, w: 214, h: 92,
+        title: '3. BUILD JOB', sub: '/build  or  /build go', mode: 'agy-build in [working] mode',
+        roleTag: 'Builder · agy-build in [working] mode',
+        stepTitle: 'Build & verify the work order',
+        stepBody: 'Builder reads only the files listed in NEXT_TASK.md, builds the change, runs verification, writes LAST_RESULT.md, and nudges you: "I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job."',
+        typeText: '/build go'
       },
       {
-        id: 'statusline',
-        name: 'statusline.ps1 + agy-arch / agy-build',
-        meta: 'Live CLI Badge',
-        desc: 'Renders < ARCHITECT > or < BUILDER > directly beneath the > prompt box and syncs on Shift+Tab.',
-        snippet: `# settings.json -> statusLine.stack_with_default = true\nfunction agy-arch  { $env:BREWJUNK_ROLE="ARCHITECT"; agy --mode=plan @args }\nfunction agy-build { $env:BREWJUNK_ROLE="BUILDER";   agy --mode=accept-edits @args }`
+        id: 'verify', type: 'diamond', role: 'BUILDER',
+        cx: 884, cy: 566, rx: 64, ry: 46,
+        title: 'Tests pass?', sub: '', mode: '',
+        roleTag: 'Builder · Tab 2 · 2-Strike Guard',
+        stepTitle: 'Verify build and tests',
+        stepBody: 'On PASS, Builder writes LAST_RESULT.md and suggests letting Architect run /inspect, or running /finish-job right away to skip inspection. On 2 failures of the same error, Builder stops and writes a BLOCKED note.',
+        typeText: 'Runs ## Verify automatically'
+      },
+      {
+        id: 'finish', type: 'rect', role: 'BUILDER',
+        x: 996, y: 520, w: 212, h: 92,
+        title: '5. FINISH & CLEAR', sub: '/finish-job → /clear', mode: 'agy-build in [working] mode',
+        roleTag: 'Builder · agy-build in [working] mode',
+        stepTitle: 'Commit, push & clear Builder',
+        stepBody: 'Once /inspect looks clean (or right after /build PASS if you skip inspection), run /finish-job in Builder to guard secrets, reuse the fresh PASS receipt, commit, and push, then run /clear.',
+        typeText: '/finish-job  →  /clear'
+      },
+
+      // Row 3B (y=674..762, h=88, cy=718)
+      {
+        id: 'pause', type: 'rect', role: 'BUILDER',
+        x: 154, y: 674, w: 224, h: 88,
+        title: 'PAUSE MID-JOB', sub: 'Type "pause" → /clear', mode: 'agy-build in [working] mode',
+        roleTag: 'Builder · agy-build in [working] mode',
+        stepTitle: 'Stop cleanly halfway through',
+        stepBody: 'Type "pause" anytime you need to stop early. Builder saves what is left into LAST_RESULT.md, you /clear Builder, and Architect sends the rest via /send-job.',
+        typeText: 'pause'
+      },
+      {
+        id: 'tdd', type: 'rect', role: 'BUILDER',
+        x: 576, y: 674, w: 214, h: 88,
+        title: 'RED → GREEN', sub: '/tdd (runs auto)', mode: 'agy-build in [working] mode',
+        roleTag: 'Builder · agy-build in [working] mode',
+        stepTitle: 'One failing test at a time',
+        stepBody: 'When the work order includes test seams, Builder automatically runs /tdd to write one failing test, make it pass, and repeat until the job is green.',
+        typeText: '/tdd (runs automatically)'
+      }
+    ];
+
+    const FLOW_EDGES = [
+      { id: 'e_spike_spec', d: 'M 131 244 L 131 184', lx: 131, ly: 214, pw: 108, ph: 22, label: 'RESEARCH.md ↑' },
+      { id: 'e_spec_create', d: 'M 234 138 L 264 138', lx: null, ly: null, label: '' },
+      { id: 'e_create_cap', d: 'M 468 138 L 494 138', lx: null, ly: null, label: '' },
+      { id: 'e_cap_send', d: 'M 598 138 L 646 138', lx: 622, ly: 138, pw: 28, label: 'No' },
+      { id: 'e_cap_state', d: 'M 546 184 L 546 244', lx: 546, ly: 214, pw: 34, label: 'Yes' },
+      { id: 'e_state_create', d: 'M 440 288 L 392 288 L 392 184', lx: 392, ly: 236, pw: 54, label: 'Fresh' },
+      { id: 'e_send_build', d: 'M 683 184 L 683 520', lx: 683, ly: 400, pw: 134, ph: 26, label: 'NEXT_TASK.md ↓' },
+      { id: 'e_build_tdd', d: 'M 658 612 L 658 674', lx: 683, ly: 643, pw: 74, ph: 22, label: 'auto /tdd' },
+      { id: 'e_tdd_build', d: 'M 708 674 L 708 612', lx: null, ly: null, label: '' },
+      { id: 'e_build_verify', d: 'M 790 566 L 820 566', lx: null, ly: null, label: '' },
+      { id: 'e_verify_debug', d: 'M 884 520 L 884 332', lx: 884, ly: 400, pw: 124, ph: 26, label: '↑ BLOCKED (2x)' },
+      { id: 'e_debug_send', d: 'M 778 288 L 748 288 L 748 184', lx: 748, ly: 216, pw: 58, ph: 22, label: 'Repack' },
+      { id: 'e_verify_inspect', d: 'M 948 566 L 972 566 L 972 496 L 1054 496 L 1054 184', lx: 1054, ly: 400, pw: 138, ph: 26, label: '↑ LAST_RESULT.md' },
+      { id: 'e_verify_finish', d: 'M 884 612 L 884 664 L 1102 664 L 1102 612', lx: 993, ly: 664, pw: 146, ph: 22, label: 'PASS (skip /inspect)' },
+      { id: 'e_inspect_send', d: 'M 996 138 L 856 138', lx: 926, ly: 138, pw: 104, ph: 22, label: 'Issues → Fix' },
+      { id: 'e_inspect_finish', d: 'M 1164 184 L 1164 520', lx: 1164, ly: 288, pw: 68, ph: 24, label: 'Clean ↓' },
+      { id: 'e_finish_create', d: 'M 1208 566 L 1220 566 L 1220 60 L 366 60 L 366 92', lx: 751, ly: 60, pw: 76, ph: 22, label: 'Next job' },
+      { id: 'e_build_pause', d: 'M 576 584 L 468 584 L 468 718 L 378 718', lx: 468, ly: 650, pw: 66, ph: 22, label: '"pause"' },
+      { id: 'e_pause_send', d: 'M 320 674 L 320 344 L 664 344 L 664 184', lx: 320, ly: 400, pw: 74, ph: 26, label: '↑ PAUSED' }
+    ];
+
+    const SCENARIOS = [
+      {
+        id: 'normal',
+        label: '1. Spike → Spec → First Job',
+        steps: [
+          { node: 'spike', edges: [] },
+          { node: 'spec', edges: ['e_spike_spec'] },
+          { node: 'create', edges: ['e_spec_create'] },
+          { node: 'send', edges: ['e_create_cap', 'e_cap_send'] },
+          { node: 'build', edges: ['e_send_build'] },
+          { node: 'tdd', edges: ['e_build_tdd', 'e_tdd_build'] },
+          { node: 'verify', edges: ['e_build_verify'] },
+          { node: 'inspect', edges: ['e_verify_inspect'] },
+          { node: 'finish', edges: ['e_inspect_finish'] }
+        ]
+      },
+      {
+        id: 'fixloop',
+        label: '2. Inspect → Fix Loop → Finish',
+        steps: [
+          { node: 'inspect', edges: [] },
+          { node: 'send', edges: ['e_inspect_send'] },
+          { node: 'build', edges: ['e_send_build'] },
+          { node: 'verify', edges: ['e_build_verify'] },
+          { node: 'inspect', edges: ['e_verify_inspect'] },
+          { node: 'finish', edges: ['e_inspect_finish'] }
+        ]
+      },
+      {
+        id: 'stuck',
+        label: '3. Builder Stuck (2 Strikes)',
+        steps: [
+          { node: 'build', edges: [] },
+          { node: 'verify', edges: ['e_build_verify'] },
+          { node: 'debug', edges: ['e_verify_debug'] },
+          { node: 'send', edges: ['e_debug_send'] },
+          { node: 'build', edges: ['e_send_build'] }
+        ]
+      },
+      {
+        id: 'full',
+        label: '4. Chat Gets Full (~140k)',
+        steps: [
+          { node: 'create', edges: [] },
+          { node: 'cap', edges: ['e_create_cap'] },
+          { node: 'state', edges: ['e_cap_state'] },
+          { node: 'create', edges: ['e_state_create'] }
+        ]
+      },
+      {
+        id: 'pause',
+        label: '5. Pause Mid-Job',
+        steps: [
+          { node: 'build', edges: [] },
+          { node: 'pause', edges: ['e_build_pause'] },
+          { node: 'send', edges: ['e_pause_send'] },
+          { node: 'build', edges: ['e_send_build'] }
+        ]
       }
     ];
 
     /* =========================================================================
-       STATE & PERSISTENCE (THEME + PROGRESS)
+       STATE & PERSISTENCE
        ========================================================================= */
-    const STORAGE_KEY_PROGRESS = 'brewjunk_skills_progress_v1';
-    const STORAGE_KEY_THEME = 'brewjunk_skills_theme_v1';
+    const THEME_KEY = 'brewjunk_fg_theme_v3';
+    const PROGRESS_KEY = 'brewjunk_fg_progress_v1_1';
 
-    let progress = {}; // { [skillId]: 'inspected' | 'done' }
-    let sandboxRole = 'ARCHITECT';
-    let activeLedgerId = 'next-task';
+    let progress = {};
+    let activeScenarioId = 'normal';
+    let activeStepIdx = 0;
+    let playTimer = null;
+    let roleFilter = 'ALL';
 
     function loadState() {
       try {
-        const saved = localStorage.getItem(STORAGE_KEY_PROGRESS);
-        if (saved) progress = JSON.parse(saved);
+        const savedProg = localStorage.getItem(PROGRESS_KEY);
+        if (savedProg) progress = JSON.parse(savedProg);
       } catch (e) { progress = {}; }
 
-      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'light';
+      let savedTheme = 'light';
+      try { savedTheme = localStorage.getItem(THEME_KEY) || 'light'; } catch (e) {}
       setTheme(savedTheme, false);
     }
 
     function saveProgress() {
-      try {
-        localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progress));
-      } catch (e) {}
+      try { localStorage.setItem(PROGRESS_KEY, JSON.stringify(progress)); } catch (e) {}
     }
 
     function markSkill(id, status) {
-      if (status === 'inspected' && progress[id] === 'done') return;
+      if (status === 'read' && progress[id] === 'mastered') return;
       progress[id] = status;
       saveProgress();
       renderPathTrack();
-      renderStages();
     }
 
     function resetProgress() {
       progress = {};
       saveProgress();
       renderPathTrack();
-      renderStages();
     }
 
     function setTheme(theme, persist = true) {
@@ -1813,314 +2230,349 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
       document.getElementById('btn-dark').classList.toggle('active', theme === 'dark');
       document.getElementById('btn-light').classList.toggle('active', theme === 'light');
       if (persist) {
-        try { localStorage.setItem(STORAGE_KEY_THEME, theme); } catch (e) {}
+        try { localStorage.setItem(THEME_KEY, theme); } catch (e) {}
       }
     }
 
     /* =========================================================================
-       RENDER: YOUR PATH NODE TRACK
+       RENDER: ROLE CHIPS
+       ========================================================================= */
+    function renderRoleChips() {
+      const archChips = [
+        { label: '/spike', id: 'spike' },
+        { label: '/spec brainstorm|write', id: 'spec' },
+        { label: '/create-job', id: 'create-job' },
+        { label: '/send-job', id: 'send-job' },
+        { label: '/inspect', id: 'inspect' },
+        { label: '/state save|resume', id: 'state' },
+        { label: '/init-project', id: 'init-project' },
+        { label: '/audit', id: 'audit' },
+        { label: '/security', id: 'security' },
+        { label: '/debug (fresh tab)', id: 'debug' }
+      ];
+
+      const buildChips = [
+        { label: '/build [go]', id: 'build' },
+        { label: '/tdd (automatic)', id: 'tdd' },
+        { label: '/finish-job', id: 'finish-job' },
+        { label: '/clear (every job)', id: 'finish-job' }
+      ];
+
+      document.getElementById('arch-chips').innerHTML = archChips.map(c =>
+        `<button type="button" class="cmd-chip" onclick="openSkillModal('${c.id}')">${escapeHtml(c.label)}</button>`
+      ).join('');
+
+      document.getElementById('build-chips').innerHTML = buildChips.map(c =>
+        `<button type="button" class="cmd-chip" onclick="openSkillModal('${c.id}')">${escapeHtml(c.label)}</button>`
+      ).join('');
+    }
+
+    /* =========================================================================
+       RENDER: INTERACTIVE STATE FLOWCHART (4 STRICT LAYERS)
+       ========================================================================= */
+    function getScenario() {
+      return SCENARIOS.find(s => s.id === activeScenarioId) || SCENARIOS[0];
+    }
+
+    function selectScenario(id, stepIdx = 0) {
+      stopPlay();
+      activeScenarioId = id;
+      activeStepIdx = stepIdx;
+      renderFlowchart();
+    }
+
+    function stepFlow(delta) {
+      const sc = getScenario();
+      activeStepIdx = (activeStepIdx + delta + sc.steps.length) % sc.steps.length;
+      renderFlowchart();
+    }
+
+    function clickFlowNode(nodeId) {
+      stopPlay();
+      const sc = getScenario();
+      const idx = sc.steps.findIndex(st => st.node === nodeId);
+      if (idx >= 0) {
+        activeStepIdx = idx;
+        renderFlowchart();
+        return;
+      }
+      const other = SCENARIOS.find(s => s.steps.some(st => st.node === nodeId));
+      if (other) {
+        activeScenarioId = other.id;
+        activeStepIdx = other.steps.findIndex(st => st.node === nodeId);
+        renderFlowchart();
+      }
+    }
+
+    function togglePlay() {
+      if (playTimer) {
+        stopPlay();
+      } else {
+        const btn = document.getElementById('btn-play');
+        btn.classList.add('playing');
+        btn.textContent = 'Pause';
+        playTimer = setInterval(() => stepFlow(1), 2400);
+      }
+    }
+
+    function stopPlay() {
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = null;
+      }
+      const btn = document.getElementById('btn-play');
+      if (btn) {
+        btn.classList.remove('playing');
+        btn.textContent = 'Auto-Play';
+      }
+    }
+
+    function renderFlowchart() {
+      const sc = getScenario();
+      const cur = sc.steps[activeStepIdx];
+      const pathNodes = new Set(sc.steps.map(s => s.node));
+      const pathEdges = new Set(sc.steps.flatMap(s => s.edges));
+      const activeEdges = new Set(cur.edges);
+
+      // Scenario tabs
+      document.getElementById('scenario-bar').innerHTML = SCENARIOS.map(s => `
+        <button type="button" role="tab" aria-selected="${s.id === activeScenarioId}"
+          class="scenario-btn ${s.id === activeScenarioId ? 'active' : ''}"
+          onclick="selectScenario('${s.id}')">${escapeHtml(s.label)}</button>
+      `).join('');
+
+      document.getElementById('step-counter').textContent = `Step ${activeStepIdx + 1} of ${sc.steps.length}`;
+
+      // Layer 2: Orthogonal Connector Paths
+      const edgesLayer = FLOW_EDGES.map(e => {
+        const cls = activeEdges.has(e.id) ? 'is-active' : (pathEdges.has(e.id) ? 'is-in-path' : 'is-dim');
+        return `
+          <g class="fc-edge ${cls}">
+            <path class="fc-line" d="${e.d}" marker-end="url(#fc-arrow)" />
+            <path class="fc-flow-dash" d="${e.d}" />
+          </g>
+        `;
+      }).join('');
+
+      // Layer 3: Transition Pill Labels (strictly above paths, below nodes)
+      const labelsLayer = FLOW_EDGES.filter(e => e.label).map(e => {
+        const cls = activeEdges.has(e.id) ? 'is-active' : (pathEdges.has(e.id) ? 'is-in-path' : 'is-dim');
+        const pw = e.pw || (e.label.length * 7 + 16);
+        const ph = e.ph || 22;
+        return `
+          <g class="fc-edge-label ${cls}">
+            <rect class="fc-pill-rect" x="${e.lx - pw / 2}" y="${e.ly - ph / 2}" width="${pw}" height="${ph}" />
+            <text class="fc-pill-text" x="${e.lx}" y="${e.ly + 4}" text-anchor="middle">${escapeHtml(e.label)}</text>
+          </g>
+        `;
+      }).join('');
+
+      // Layer 4: Interactive State Boxes & Decision Diamonds (Topmost)
+      const nodesLayer = FLOW_NODES.map(n => {
+        const cls = cur.node === n.id ? 'is-active' : (pathNodes.has(n.id) ? 'is-in-path' : 'is-dim');
+        if (n.type === 'diamond') {
+          const pts = `${n.cx},${n.cy - n.ry} ${n.cx + n.rx},${n.cy} ${n.cx},${n.cy + n.ry} ${n.cx - n.rx},${n.cy}`;
+          return `
+            <g class="fc-node ${cls}" onclick="clickFlowNode('${n.id}')">
+              <polygon class="fc-box" points="${pts}" />
+              <text class="fc-title" x="${n.cx}" y="${n.cy + 4}" text-anchor="middle">${escapeHtml(n.title)}</text>
+            </g>
+          `;
+        }
+        return `
+          <g class="fc-node ${cls}" onclick="clickFlowNode('${n.id}')">
+            <rect class="fc-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" />
+            <text class="fc-title" x="${n.x + n.w / 2}" y="${n.y + 26}" text-anchor="middle">${escapeHtml(n.title)}</text>
+            <text class="fc-sub" x="${n.x + n.w / 2}" y="${n.y + 49}" text-anchor="middle">${escapeHtml(n.sub)}</text>
+            ${n.mode ? `<text class="fc-mode" x="${n.x + n.w / 2}" y="${n.y + 72}" text-anchor="middle">${escapeHtml(n.mode)}</text>` : ''}
+          </g>
+        `;
+      }).join('');
+
+      document.getElementById('flow-svg').innerHTML = `
+        <defs>
+          <marker id="fc-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
+            <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--rule)" />
+          </marker>
+        </defs>
+
+        <!-- LAYER 1: Zone Backgrounds & Dashed Dividers -->
+        <rect x="14" y="14" width="1212" height="340" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
+        <text x="30" y="38" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="var(--ink)">ARCHITECT  &middot;  TAB 1</text>
+        <text x="1210" y="38" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--ink-muted)">Shift+Tab: [think] to scope &amp; inspect &harr; [write] to save notes</text>
+
+        <rect x="14" y="368" width="1212" height="64" fill="var(--paper-alt)" stroke="none" />
+        <line x1="14" y1="368" x2="1226" y2="368" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
+        <line x1="14" y1="432" x2="1226" y2="432" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
+        <text x="82" y="404" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="var(--ink)">HANDOFF  &middot;  .agent/</text>
+
+        <rect x="14" y="446" width="1212" height="340" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
+        <text x="82" y="470" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="11.5" font-weight="600" letter-spacing="1.2" fill="var(--ink)">BUILDER  &middot;  TAB 2</text>
+        <text x="1210" y="470" text-anchor="end" font-family="JetBrains Mono, monospace" font-size="11" fill="var(--ink-muted)">Commits via /finish-job &rarr; /clear</text>
+
+        <!-- LAYER 2: Orthogonal Connector Paths -->
+        ${edgesLayer}
+
+        <!-- LAYER 3: Transition Pill Labels -->
+        ${labelsLayer}
+
+        <!-- LAYER 4: Interactive State Nodes (Topmost) -->
+        ${nodesLayer}
+      `;
+
+      // Compact Live Step Card
+      const activeNode = FLOW_NODES.find(n => n.id === cur.node);
+      document.getElementById('step-card').innerHTML = `
+        <div class="step-cell">
+          <div class="step-role-row">
+            <span class="mini-bust-box">${miniBustSvg(activeNode.role, 30)}</span>
+            <span class="step-role-text">${escapeHtml(activeNode.roleTag)}</span>
+          </div>
+        </div>
+        <div class="step-cell">
+          <h3 class="step-title">${escapeHtml(activeNode.stepTitle)}</h3>
+          <p class="step-body">${escapeHtml(activeNode.stepBody)}</p>
+        </div>
+        <div class="step-cell">
+          <div class="type-box">
+            <code>${escapeHtml(activeNode.typeText)}</code>
+            <button type="button" class="copy-btn" onclick="copyText(this, '${escapeJs(activeNode.typeText)}')">COPY</button>
+          </div>
+        </div>
+      `;
+    }
+
+    /* =========================================================================
+       RENDER: YOUR PATH (13-NODE MASTERY TRACK)
        ========================================================================= */
     function renderPathTrack() {
-      const wrap = document.getElementById('path-nodes');
-      wrap.innerHTML = `<div class="path-line" aria-hidden="true"></div>` + SKILLS.map(s => {
-        const st = progress[s.id] || '';
+      const wrap = document.getElementById('path-track');
+      wrap.innerHTML = `<div class="path-line" aria-hidden="true"></div>` + COMMANDS.map(c => {
+        const st = progress[c.id] || '';
+        const isBuild = c.role === 'BUILDER';
         return `
-          <button type="button" class="path-node" onclick="openSkillModal('${s.id}')" title="Inspect ${s.name}">
-            <span class="node-circle ${st}" aria-label="${st || 'not started'}"></span>
-            <span class="node-title">${s.shortName}</span>
-            <span class="node-meta">${s.pathMeta}</span>
+          <button type="button" class="path-node" onclick="openSkillModal('${c.id}')" title="Open ${c.name}">
+            <span class="path-dot ${st}" aria-label="${st || 'unread'}"></span>
+            <span class="path-cmd">${escapeHtml(c.name)}</span>
+            <span class="path-role-tag ${isBuild ? 'builder' : ''}">${isBuild ? 'B' : 'A'}</span>
           </button>
         `;
       }).join('');
     }
 
     /* =========================================================================
-       RENDER: FOUR EDITORIAL STAGES
+       RENDER: THE 13 COMMANDS (RESPONSIVE 2- OR 3-COLUMN EDITORIAL GRID)
        ========================================================================= */
-    function getStatusGlyph(id) {
-      const st = progress[id];
-      if (st === 'done') return '● done';
-      if (st === 'inspected') return '◐ inspected';
-      return '○ not started';
+    function setRoleFilter(role) {
+      roleFilter = role;
+      document.getElementById('filter-all').classList.toggle('active', role === 'ALL');
+      document.getElementById('filter-arch').classList.toggle('active', role === 'ARCHITECT');
+      document.getElementById('filter-build').classList.toggle('active', role === 'BUILDER');
+      renderCommands();
     }
 
-    function renderStages() {
-      const container = document.getElementById('stages-container');
-      container.innerHTML = STAGES.map(stage => {
-        const items = SKILLS.filter(s => s.stage === stage.num);
+    function renderCommands() {
+      const container = document.getElementById('commands-container');
+      container.innerHTML = STAGES.map(st => {
+        const items = COMMANDS.filter(c => c.stage === st.num && (roleFilter === 'ALL' || c.role === roleFilter));
+        if (!items.length) return '';
+        const gridCls = items.length === 3 ? 'commands-grid cols-3' : 'commands-grid';
         return `
-          <hr class="rule-full" />
-          <section id="${stage.id}" class="section-block">
-            <div class="section-head">
-              <div class="section-head-top">
-                <span class="stage-kicker">Stage ${stage.num}</span>
-                <h2 class="section-title">${stage.title}</h2>
-              </div>
-              <p class="section-sub">${stage.sub}</p>
+          <div class="stage-group">
+            <h3 class="stage-label">${escapeHtml(st.title)}</h3>
+            <div class="${gridCls}">
+              ${items.map(c => {
+                const isBuild = c.role === 'BUILDER';
+                return `
+                  <article class="cmd-card">
+                    <div>
+                      <div class="cmd-card-top">
+                        <h4 class="cmd-card-name">${escapeHtml(c.name)}</h4>
+                        <span class="role-pill ${isBuild ? 'builder' : 'architect'}">
+                          ${escapeHtml(c.rolePill || (isBuild ? 'BUILDER · TAB 2' : 'ARCHITECT · TAB 1'))}
+                        </span>
+                      </div>
+                      <p class="cmd-card-desc" style="margin-top:12px;">${escapeHtml(c.desc)}</p>
+                    </div>
+                    <div>
+                      <div class="cmd-type-line">
+                        <span>${escapeHtml(c.syntax)}</span>
+                        <span class="cmd-type-ex">Example: ${escapeHtml(c.example)}</span>
+                      </div>
+                      <div class="cmd-card-footer" style="margin-top:12px;">
+                        <span>${escapeHtml(c.model)}</span>
+                        <button type="button" class="details-link" onclick="openSkillModal('${c.id}')">Read details &rarr;</button>
+                      </div>
+                    </div>
+                  </article>
+                `;
+              }).join('')}
             </div>
-            <div class="stage-grid ${stage.cols}">
-              ${items.map(s => `
-                <article class="skill-col">
-                  <div>
-                    <div class="skill-glyph">${s.glyph}</div>
-                    <h3 class="skill-col-title">${s.name}</h3>
-                    <p class="skill-col-desc">${s.desc}</p>
-                    <div class="skill-col-syntax">${escapeHtml(s.syntax)}</div>
-                  </div>
-                  <div class="skill-col-footer">
-                    <span>${s.tab} &middot; ${s.model} &middot; ${s.invoke}</span>
-                    <span>${getStatusGlyph(s.id)} &middot; <button type="button" class="inspect-link" onclick="openSkillModal('${s.id}')">Inspect &rarr;</button></span>
-                  </div>
-                </article>
-              `).join('')}
-            </div>
-          </section>
+          </div>
         `;
       }).join('');
     }
 
     /* =========================================================================
-       RENDER: .AGENT/ RELAY & PERSISTENT AGENTS LEDGER
-       ========================================================================= */
-    function renderLedger() {
-      const list = document.getElementById('ledger-list');
-      list.innerHTML = RELAY_LEDGER.map(item => `
-        <button type="button" class="ledger-item ${item.id === activeLedgerId ? 'active' : ''}" onclick="selectLedger('${item.id}')">
-          <span class="ledger-name">${escapeHtml(item.name)}</span>
-          <span class="ledger-meta">${escapeHtml(item.meta)}</span>
-        </button>
-      `).join('');
-
-      const active = RELAY_LEDGER.find(x => x.id === activeLedgerId);
-      document.getElementById('spec-box').innerHTML = `
-        <div class="spec-box-title">${escapeHtml(active.name)}</div>
-        <p class="spec-box-desc">${escapeHtml(active.desc)}</p>
-        <pre>${escapeHtml(active.snippet)}</pre>
-      `;
-    }
-
-    function selectLedger(id) {
-      activeLedgerId = id;
-      renderLedger();
-    }
-
-    /* =========================================================================
-       LIVE CLI SYNTAX SANDBOX (STRICT ARGUMENT GATES)
-       ========================================================================= */
-    function makeBanner(cmdLabel, roleLabel) {
-      const line2 = `  >> BREWJUNK SKILLS  |  ${cmdLabel}`;
-      const line3 = `  -- [${roleLabel}] `.padEnd(50, '-');
-      return [
-        '==================================================',
-        line2,
-        line3,
-        '=================================================='
-      ].join('\n');
-    }
-
-    function setSandboxRole(role) {
-      sandboxRole = role;
-      document.getElementById('role-arch').classList.toggle('active', role === 'ARCHITECT');
-      document.getElementById('role-build').classList.toggle('active', role === 'BUILDER');
-      renderStatusline();
-    }
-
-    function renderStatusline() {
-      const bar = document.getElementById('statusline-bar');
-      if (sandboxRole === 'ARCHITECT') {
-        bar.innerHTML = `<span><span class="statusline-badge">&lt; ARCHITECT &gt;</span>  [plan]  GardenControl</span><span>ctx 24%</span>`;
-      } else {
-        bar.innerHTML = `<span><span class="statusline-badge">&lt; BUILDER &gt;</span>  [accept-edits]  GardenControl</span><span>ctx 11%</span>`;
-      }
-    }
-
-    function evaluateCliCommand(raw) {
-      const trimmed = raw.trim();
-      if (!trimmed) return;
-      const parts = trimmed.split(/\s+/);
-      const cmd = parts[0].toLowerCase();
-      const args = parts.slice(1);
-      const skill = SKILLS.find(s => s.name === cmd);
-
-      if (!skill) {
-        return `Unknown command: ${trimmed}\nTry one of: /init-project, /spec, /architect, /state, /build, /tdd, /debug, /review, /audit, /security, /ship`;
-      }
-
-      // Mark inspected when tested
-      markSkill(skill.id, 'inspected');
-
-      // Validate strict syntax gates per skill
-      if (cmd === '/state') {
-        if (args.length !== 1 || !['save', 'resume'].includes(args[0])) {
-          return `${makeBanner('/state', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        const receipt = args[0] === 'save'
-          ? `Saved .agent/STATE.md (main @ f6ebdaf, clean).\nRun /clear, then /state resume.`
-          : `Loaded .agent/STATE.md - Git drift: None.\nGoal: Polish GardenControl & ship brewjunk-skills.\nReady to proceed with Next Step, or pick another item?`;
-        return `${makeBanner(`/state ${args[0]}`, skill.roleLabel)}\n${receipt}`;
-      }
-
-      if (cmd === '/build') {
-        if (args.length > 1 || (args.length === 1 && args[0] !== 'go')) {
-          return `${makeBanner('/build', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        const receipt = args[0] === 'go'
-          ? `Reading ONLY AGENTS.md, .agent/NEXT_TASK.md, and 2 allowlisted files...\nVerify: .\\gradlew.bat testDebugUnitTest -q -> PASS (EXIT 0)\nWrote .agent/LAST_RESULT.md (9 lines). Next: Test -> /ship -> /clear.`
-          : `3-Bullet Plan (from .agent/NEXT_TASK.md):\n1. Update SplashTiming.kt with 8s fallback.\n2. Run pure-JVM unit tests.\n3. Write .agent/LAST_RESULT.md.\nReply "ok" to proceed (or use /build go).`;
-        return `${makeBanner(trimmed, skill.roleLabel)}\n${receipt}`;
-      }
-
-      if (cmd === '/ship') {
-        if (args.length > 1 || (args.length === 1 && !['check', 'release'].includes(args[0]))) {
-          return `${makeBanner('/ship', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        const mode = args[0] || 'default';
-        const receipt = mode === 'check'
-          ? `[DRY-RUN] Branch: main (up to date) | Modified: 2 files | Secrets scan: 0 hits.\nSmart Verify: .agent/LAST_RESULT.md PASS matches HEAD.`
-          : mode === 'release'
-          ? `Verified, committed, pushed. Latest tag: v1.0-mvp.\nSuggested next tag: v1.1.0 - Confirm before creating tag? [y/N]`
-          : `Smart Verify: Reused fresh PASS in .agent/LAST_RESULT.md.\nShipped: a91c302 feat: polish splash timing & dark fade\nNext: Run /clear in Builder.`;
-        return `${makeBanner(trimmed, skill.roleLabel)}\n${receipt}`;
-      }
-
-      if (cmd === '/review') {
-        const inline = args.includes('--inline');
-        const refs = args.filter(a => a !== '--inline');
-        if (refs.length !== 1) {
-          return `${makeBanner('/review', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        return `${makeBanner(trimmed, skill.roleLabel)}\nPinned merge-base: ${refs[0]} (${inline ? 'inline bypass' : 'fresh session OK'})\n## Standards (Blind Pass 1): 0 hard violations, 1 possible Duplicated Code.\n## Spec (Pass 2): 0 missing, 0 scope creep, 0 wrong behavior.`;
-      }
-
-      if (cmd === '/init-project') {
-        if (args.length > 1 || (args.length === 1 && args[0] !== 'refresh')) {
-          return `${makeBanner('/init-project', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        return `${makeBanner(trimmed, skill.roleLabel)}\nDetected: Kotlin/Android (Gradle) | Tools: jscpd v5, lintDebug.\nPresenting 4-question check-in with pre-filled defaults... Reply "ok" to write AGENTS.md, GEMINI.md, CODEBASE_MAP.md & .jscpd.json.`;
-      }
-
-      if (cmd === '/audit') {
-        if (args.length > 1 || (args.length === 1 && !['dupes', 'lint', 'style'].includes(args[0]))) {
-          return `${makeBanner('/audit', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        return `${makeBanner(trimmed, skill.roleLabel)}\nZero-token pre-scan complete (${args[0] || 'full'}): jscpd -> 2 clones, lintDebug -> 1 unused helper.\nWrote .agent/AUDIT_REPORT.md (Tier 1: 1, Tier 2: 2, Tier 3: 1). Pick a tier to pack.`;
-      }
-
-      if (cmd === '/security') {
-        if (args.length > 1 || (args.length === 1 && !['secrets', 'deps'].includes(args[0]))) {
-          return `${makeBanner('/security', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        return `${makeBanner(trimmed, skill.roleLabel)}\nZero-token surface triage (${args[0] || 'full'}): 0 leaked keys, 0 cleartext URLs.\nWrote .agent/SECURITY_AUDIT.md (Critical: 0, High: 0, Medium: 1, Low: 2).`;
-      }
-
-      if (cmd === '/architect') {
-        if (args.length === 0 || !['plan', 'review', 'pack'].includes(args[0])) {
-          return `${makeBanner('/architect', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        const verb = args[0];
-        const receipt = verb === 'pack'
-          ? `Packed .agent/NEXT_TASK.md (38 lines, strict Read ONLY allowlist) -- run /build in Builder.`
-          : verb === 'review'
-          ? `Read .agent/LAST_RESULT.md (PASS) & git diff --stat (2 files, +44/-12). Ready for next slice.`
-          : `Planning "${args.slice(1).join(' ') || 'next milestone'}" - read AGENTS.md & CODEBASE_MAP.md. Let's confirm TDD seams.`;
-        return `${makeBanner(`/architect ${verb}`, skill.roleLabel)}\n${receipt}`;
-      }
-
-      if (cmd === '/spec') {
-        if (args.length < 2 || !['new', 'update'].includes(args[0])) {
-          return `${makeBanner('/spec', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        return `${makeBanner(`/spec ${args[0]}`, skill.roleLabel)}\nScoping "${args.slice(1).join(' ')}" - 5 quick questions (Goal, Flows, Constraints, Non-Goals, Verification) before writing SPEC.md & TASKS.md.`;
-      }
-
-      if (cmd === '/debug') {
-        if (args.length === 0) {
-          return `${makeBanner('/debug', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        const target = args[0] === 'last' ? 'BLOCKED error from .agent/LAST_RESULT.md' : `"${args.join(' ')}"`;
-        return `${makeBanner(trimmed, skill.roleLabel)}\nPhase 1 (Red Repro First) for ${target}.\nConstructing fast deterministic failing command before generating 3–5 ranked hypotheses...`;
-      }
-
-      if (cmd === '/tdd') {
-        if (args.length === 0) {
-          return `${makeBanner('/tdd', skill.roleLabel)}\n${skill.failExample}`;
-        }
-        return `${makeBanner(trimmed, skill.roleLabel)}\nProposing public seam for ${args.join(' ')} (catches/misses) before starting Red -> Green vertical slice #1.`;
-      }
-    }
-
-    function handleCliSubmit(e) {
-      e.preventDefault();
-      const input = document.getElementById('cli-input');
-      const val = input.value.trim();
-      if (!val) return;
-      const out = document.getElementById('cli-output');
-      out.textContent = evaluateCliCommand(val);
-      out.scrollTop = 0;
-    }
-
-    function runQuickCmd(cmd) {
-      const input = document.getElementById('cli-input');
-      input.value = cmd;
-      const out = document.getElementById('cli-output');
-      out.textContent = evaluateCliCommand(cmd);
-      out.scrollTop = 0;
-    }
-
-    function scrollToSandbox() {
-      document.getElementById('sandbox').scrollIntoView({ behavior: 'smooth' });
-      setTimeout(() => document.getElementById('cli-input').focus(), 350);
-    }
-
-    /* =========================================================================
-       EDITORIAL SKILL INSPECTION MODAL & 1-QUESTION QUICK CHECK
+       MODALS: SKILL DETAILS & '/' QUICK SEARCH
        ========================================================================= */
     function openSkillModal(id) {
-      const s = SKILLS.find(x => x.id === id);
-      if (!s) return;
-      markSkill(s.id, 'inspected');
+      const c = COMMANDS.find(x => x.id === id);
+      if (!c) return;
+      markSkill(c.id, 'read');
+      const isBuild = c.role === 'BUILDER';
 
-      const body = document.getElementById('skill-modal-body');
-      body.innerHTML = `
+      document.getElementById('skill-modal-body').innerHTML = `
         <div class="modal-top">
-          <div>
-            <div class="mono muted" style="font-size:10px; letter-spacing:0.14em; text-transform:uppercase;">
-              STAGE ${s.stage} &middot; ${s.tab} &middot; ${s.model} &middot; ${s.invoke}
+          <div style="display:flex; align-items:center; gap:12px;">
+            <span class="mini-bust-box">${miniBustSvg(c.role, 30)}</span>
+            <div>
+              <span class="role-pill ${isBuild ? 'builder' : 'architect'}" style="display:inline-block; margin-bottom:4px;">
+                ${escapeHtml(c.rolePill || (isBuild ? 'BUILDER · TAB 2' : 'ARCHITECT · TAB 1'))}
+              </span>
+              <h3 id="modal-title" class="mono" style="margin:0; font-size:22px; font-weight:600;">${escapeHtml(c.name)}</h3>
             </div>
-            <h3 id="modal-title" style="margin:2px 0 0; font-weight:500; font-size:28px;">${s.name}</h3>
           </div>
           <button type="button" class="modal-close" onclick="closeModals()">ESC</button>
         </div>
 
-        <pre class="banner-pre">${escapeHtml(makeBanner(s.name, s.roleLabel))}</pre>
+        <p class="modal-text">${escapeHtml(c.desc)}</p>
 
-        <p style="margin:0 0 14px; font-style:italic; font-size:18px;">${escapeHtml(s.desc)}</p>
+        <div class="modal-kicker">When to use it</div>
+        <p class="modal-text">${escapeHtml(c.when)}</p>
 
-        <div class="modal-section-label">STRICT SYNTAX GRAMMAR &amp; FAIL-FAST GATE</div>
-        <div class="skill-col-syntax" style="margin-bottom:8px;">${escapeHtml(s.syntax)}</div>
-        <pre class="banner-pre" style="margin-bottom:14px;">${escapeHtml(s.failExample)}</pre>
+        <div class="modal-kicker">What it touches</div>
+        <p class="modal-text">${escapeHtml(c.touches)}</p>
 
-        <div class="modal-section-label">STRICT SCOPE &amp; WORKFLOW</div>
-        <ul class="modal-list">
-          ${s.scope.map(line => `<li>${escapeHtml(line)}</li>`).join('')}
-        </ul>
+        <div class="modal-kicker">Strict syntax</div>
+        <div class="syntax-list">
+          ${c.usages.map(u => `
+            <div class="syntax-row">
+              <div>
+                <div class="mono" style="font-size:12.5px; font-weight:600;">${escapeHtml(u.cmd)}</div>
+                <div class="muted" style="font-size:16px;">${escapeHtml(u.note)}</div>
+              </div>
+              <button type="button" class="copy-btn" onclick="copyText(this, '${escapeJs(u.cmd)}')">COPY</button>
+            </div>
+          `).join('')}
+        </div>
 
         <div class="quiz-box">
-          <div class="mono muted" style="font-size:10px; letter-spacing:0.14em; text-transform:uppercase; margin-bottom:6px;">
-            1-QUESTION SYNTAX CHECK (${progress[s.id] === 'done' ? '● DONE' : 'PASS TO MARK ● DONE'})
+          <div class="mono muted" style="font-size:10px; letter-spacing:0.12em; text-transform:uppercase; margin-bottom:6px;">
+            Quick check (${progress[c.id] === 'mastered' ? 'Mastered' : 'Pass to mark mastered'})
           </div>
-          <p class="quiz-q">${escapeHtml(s.quiz.q)}</p>
-          <div class="quiz-options" id="quiz-options">
-            ${s.quiz.options.map((opt, idx) => `
-              <button type="button" class="quiz-opt" onclick="answerQuiz('${s.id}', ${idx}, this)">${escapeHtml(opt)}</button>
+          <p class="quiz-q">${escapeHtml(c.quiz.q)}</p>
+          <div class="quiz-opts" id="quiz-opts">
+            ${c.quiz.options.map((opt, idx) => `
+              <button type="button" class="quiz-opt" onclick="answerQuiz('${c.id}', ${idx}, this)">${escapeHtml(opt)}</button>
             `).join('')}
           </div>
           <div id="quiz-feedback" class="quiz-feedback"></div>
         </div>
 
-        <div class="modal-actions">
-          <span class="mono muted" style="font-size:11px;">Status: ${getStatusGlyph(s.id)}</span>
-          <button type="button" class="btn-solid" onclick="testInSandbox('${s.id}')">TEST IN CLI SANDBOX &rarr;</button>
+        <div class="modal-footer">
+          <span class="mono muted" style="font-size:11px;">${escapeHtml(c.model)}</span>
+          <button type="button" class="btn-solid" onclick="jumpToFlowchart('${c.id}')">Show in flowchart &rarr;</button>
         </div>
       `;
 
@@ -2128,32 +2580,41 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
     }
 
     function answerQuiz(skillId, idx, btnEl) {
-      const s = SKILLS.find(x => x.id === skillId);
+      const c = COMMANDS.find(x => x.id === skillId);
       const fb = document.getElementById('quiz-feedback');
-      const allBtns = document.querySelectorAll('#quiz-options .quiz-opt');
-      allBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+      document.querySelectorAll('#quiz-opts .quiz-opt').forEach(b => b.classList.remove('correct', 'wrong'));
 
-      if (idx === s.quiz.correct) {
+      if (idx === c.quiz.correct) {
         btnEl.classList.add('correct');
-        markSkill(skillId, 'done');
-        fb.textContent = 'Correct - marked ● done on YOUR PATH.';
+        markSkill(skillId, 'mastered');
+        fb.textContent = 'Spot on! Marked mastered on Your Path.';
       } else {
         btnEl.classList.add('wrong');
-        fb.textContent = 'Not quite - review the strict syntax gate above and try again.';
+        fb.textContent = 'Not quite. Check the notes above and try again.';
       }
     }
 
-    function testInSandbox(skillId) {
-      const s = SKILLS.find(x => x.id === skillId);
+    function jumpToFlowchart(skillId) {
+      const c = COMMANDS.find(x => x.id === skillId);
       closeModals();
-      setSandboxRole(s.tabRole);
-      runQuickCmd(s.defaultCmd);
-      scrollToSandbox();
+      if (!c) return;
+      const sc = SCENARIOS.find(s => s.id === c.flowScenario) || SCENARIOS[0];
+      const idx = sc.steps.findIndex(st => st.node === c.flowNode);
+      selectScenario(sc.id, idx >= 0 ? idx : 0);
+      document.getElementById('flowchart').scrollIntoView({ behavior: 'smooth' });
     }
 
-    /* =========================================================================
-       EDITORIAL SEARCH MODAL ('/')
-       ========================================================================= */
+    const EXTRA_SEARCH_ITEMS = [
+      { title: '[think] mode', meta: 'MODE', desc: 'Architect’s read-only mode (maps plan) for /spec brainstorm, /spec update, /create-job, and /inspect.', target: '#cheatsheet' },
+      { title: '[write] mode', meta: 'MODE', desc: 'Architect’s doc/relay write mode (maps default, accept-edits, or auto) for /spike, /spec write, /send-job, /state, /init-project, /audit, and /security.', target: '#cheatsheet' },
+      { title: '[working] mode', meta: 'MODE', desc: 'Builder’s single mode (maps accept-edits or auto) for /build, /tdd, and /finish-job. Nudges [! switch to working] if switched away.', target: '#cheatsheet' },
+      { title: 'Mode Gate & plain agy', meta: 'GUARD', desc: 'Blocks wrong-tab/wrong-mode commands automatically; /debug works anywhere and plain agy stays untouched.', target: '#cheatsheet' },
+      { title: '.agent/RESEARCH.md', meta: 'HANDOFF', desc: 'Compact (<60-line) pre-planning research brief written by /spike.', target: '#cheatsheet' },
+      { title: '.agent/NEXT_TASK.md', meta: 'HANDOFF', desc: 'Short work order written by Architect (/send-job) for Builder.', target: '#cheatsheet' },
+      { title: '.agent/LAST_RESULT.md', meta: 'HANDOFF', desc: 'Compact pass, blocked, or paused receipt from Builder.', target: '#cheatsheet' },
+      { title: '.agent/STATE.md', meta: 'HANDOFF', desc: 'Architect’s saved memory across a /clear reset.', target: '#cheatsheet' }
+    ];
+
     function openSearchModal() {
       document.getElementById('search-modal').classList.add('open');
       const input = document.getElementById('search-input');
@@ -2166,38 +2627,50 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
       const q = document.getElementById('search-input').value.trim().toLowerCase();
       const wrap = document.getElementById('search-results');
 
-      const skillHits = SKILLS.filter(s =>
-        !q ||
-        s.name.toLowerCase().includes(q) ||
-        s.syntax.toLowerCase().includes(q) ||
-        s.desc.toLowerCase().includes(q) ||
-        s.tab.toLowerCase().includes(q)
-      ).map(s => `
-        <button type="button" class="search-result" onclick="closeModals(); openSkillModal('${s.id}')">
-          <span><strong class="mono">${escapeHtml(s.name)}</strong> <span class="mono muted" style="font-size:11px;">${escapeHtml(s.syntax)}</span></span>
-          <span class="mono muted" style="font-size:10px;">${s.tab}</span>
+      const cmdHits = COMMANDS.filter(c =>
+        !q || c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.role.toLowerCase().includes(q)
+      ).map(c => `
+        <button type="button" class="search-result" onclick="closeModals(); openSkillModal('${c.id}')">
+          <span><strong class="mono">${escapeHtml(c.name)}</strong> <span class="muted" style="font-size:16px;">: ${escapeHtml(c.desc.split('.')[0])}.</span></span>
+          <span class="mono muted" style="font-size:10px;">${escapeHtml(c.role)}</span>
         </button>
       `);
 
-      const ledgerHits = RELAY_LEDGER.filter(l =>
-        !q ||
-        l.name.toLowerCase().includes(q) ||
-        l.desc.toLowerCase().includes(q) ||
-        l.snippet.toLowerCase().includes(q)
-      ).map(l => `
-        <button type="button" class="search-result" onclick="closeModals(); selectLedger('${l.id}'); document.getElementById('relay-ledger').scrollIntoView({behavior:'smooth'});">
-          <span><strong class="mono">${escapeHtml(l.name)}</strong> <span class="italic muted" style="font-size:14px;">- ${escapeHtml(l.desc)}</span></span>
-          <span class="mono muted" style="font-size:10px;">${escapeHtml(l.meta)}</span>
+      const extraHits = EXTRA_SEARCH_ITEMS.filter(x =>
+        !q || x.title.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q) || x.meta.toLowerCase().includes(q)
+      ).map(x => `
+        <button type="button" class="search-result" onclick="closeModals(); document.querySelector('${x.target}').scrollIntoView({behavior:'smooth'});">
+          <span><strong class="mono">${escapeHtml(x.title)}</strong> <span class="muted" style="font-size:16px;">: ${escapeHtml(x.desc)}</span></span>
+          <span class="mono muted" style="font-size:10px;">${escapeHtml(x.meta)}</span>
         </button>
       `);
 
-      const all = [...skillHits, ...ledgerHits];
-      wrap.innerHTML = all.length ? all.join('') : `<p class="italic muted" style="padding:12px 0;">No matching skills, flags, or relay files.</p>`;
+      const all = [...cmdHits, ...extraHits];
+      wrap.innerHTML = all.length ? all.join('') : `<p class="muted" style="padding:12px 0;">No matches found.</p>`;
     }
 
     function closeModals() {
       document.getElementById('skill-modal').classList.remove('open');
       document.getElementById('search-modal').classList.remove('open');
+    }
+
+    /* =========================================================================
+       UTILITIES & KEYBOARD SHORTCUTS
+       ========================================================================= */
+    function copyText(btn, text) {
+      try {
+        const ta = document.createElement('textarea');
+        ta.value = text;
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        document.body.appendChild(ta);
+        ta.select();
+        document.execCommand('copy');
+        document.body.removeChild(ta);
+        const old = btn.textContent;
+        btn.textContent = 'COPIED';
+        setTimeout(() => { btn.textContent = old; }, 1100);
+      } catch (e) {}
     }
 
     function escapeHtml(str) {
@@ -2208,9 +2681,10 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         .replace(/"/g, '&quot;');
     }
 
-    /* =========================================================================
-       KEYBOARD SHORTCUTS ('/', 'Esc', 'Shift+Tab')
-       ========================================================================= */
+    function escapeJs(str) {
+      return String(str).replace(/\\/g, '\\\\').replace(/'/g, "\\'").replace(/\n/g, '\\n');
+    }
+
     document.addEventListener('keydown', (e) => {
       const tag = (document.activeElement && document.activeElement.tagName) || '';
       const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
@@ -2226,9 +2700,19 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
         return;
       }
 
-      if (e.key === 'Tab' && e.shiftKey) {
-        e.preventDefault();
-        setSandboxRole(sandboxRole === 'ARCHITECT' ? 'BUILDER' : 'ARCHITECT');
+      const modalOpen = document.getElementById('skill-modal').classList.contains('open') ||
+                        document.getElementById('search-modal').classList.contains('open');
+
+      if (!isTyping && !modalOpen) {
+        if (e.key === 'ArrowRight') {
+          e.preventDefault();
+          stopPlay();
+          stepFlow(1);
+        } else if (e.key === 'ArrowLeft') {
+          e.preventDefault();
+          stopPlay();
+          stepFlow(-1);
+        }
       }
     });
 
@@ -2236,11 +2720,12 @@ agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
        INIT
        ========================================================================= */
     loadState();
+    document.getElementById('portrait-arch').innerHTML = architectPortraitSvg(138);
+    document.getElementById('portrait-build').innerHTML = builderPortraitSvg(138);
+    renderRoleChips();
+    renderFlowchart();
     renderPathTrack();
-    renderStages();
-    renderLedger();
-    renderStatusline();
-    runQuickCmd('/state');
+    renderCommands();
   </script>
 </body>
 </html>

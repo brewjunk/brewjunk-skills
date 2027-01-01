@@ -66,4 +66,4 @@ Show the ranked list to the user before instrumenting.
 ## Phase 6: Teardown
 - [ ] `grep` confirms zero `[DEBUG-` logs remain and throwaway harnesses are deleted
 - [ ] Repo's full verify command (from `AGENTS.md`) passes
-- [ ] Print a 2-line root-cause summary ready for `/ship`.
+- [ ] Print a 2-line root-cause summary ready for `/finish-job`.

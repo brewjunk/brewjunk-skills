@@ -56,4 +56,4 @@ Wait for confirmation before installing or writing anything.
   2. `AGENTS.md` (`< 55` lines): stack guardrails, boundaries, `Follow ~/.gemini/MY_STYLE.md`, exact **Targeted test / Full verify / Zero-token static audit** commands, and `.agent/` relay contract.
   3. `CODEBASE_MAP.md` (`< 120` lines): compact tree + public entry points/signatures only.
   4. `TASKS.md` (only if absent) and `.jscpd.json` (`minLines: 8`, `minTokens: 50`, `reporters: ["ai"]`, stack ignores).
-- Print a 5-line receipt and end with: `Next: run /spec new <topic> or /architect plan <topic>.`
+- Print a 5-line receipt and end with: `Next: run /spec brainstorm <topic> (in [think] mode) or /create-job.`

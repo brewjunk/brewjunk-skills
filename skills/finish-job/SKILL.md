@@ -1,22 +1,22 @@
 ---
-name: ship
-description: Inspect repo state, verify safely against AGENTS.md (reusing fresh Builder PASS receipts), guard against leaked secrets, commit with Conventional Commits, push, and check releases.
+name: finish-job
+description: Builder-owned Git finish. Verifies repo state (reusing fresh Builder PASS receipts), guards against leaked secrets, commits with Conventional Commits, pushes, and reminds to /clear Builder.
 argument-hint: "[check | release]"
 disable-model-invocation: true
 ---
 
-# Git Ship (Verify, Commit & Push)
+# Finish Job (Builder — Verify, Commit & Push)
 
 ## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
-Allowed grammar: `/ship` (empty) OR `/ship check` OR `/ship release` (exact single token).
+Allowed grammar: `/finish-job` (empty) OR `/finish-job check` OR `/finish-job release` (exact single token).
 - If any other argument is supplied, print ONLY the banner + error below and **stop immediately**:
 ```text
 ==================================================
-  >> BREWJUNK SKILLS  |  /ship
-  -- [Builder // Git Ship] -----------------------
+  >> BREWJUNK SKILLS  |  /finish-job
+  -- [Builder // Commit & Push] ------------------
 ==================================================
 [ERROR] Invalid mode.
-Usage: /ship [check | release]
+Usage: /finish-job [check | release]
   (empty) -- verify, commit & push changes
   check   -- read-only dry-run (status, diff, secret scan, verify status)
   release -- verify, commit, push & guided tag/release flow
@@ -25,8 +25,8 @@ Usage: /ship [check | release]
 Print this header first when valid:
 ```text
 ==================================================
-  >> BREWJUNK SKILLS  |  /ship
-  -- [Builder // Git Ship] -----------------------
+  >> BREWJUNK SKILLS  |  /finish-job
+  -- [Builder // Commit & Push] ------------------
 ==================================================
 ```
 
@@ -46,11 +46,11 @@ Run read-only checks (PowerShell & POSIX safe):
   4. **Commit & push:** Draft a concise Conventional Commit (`feat:`, `fix:`, `refactor:`, `chore:`, `docs:`) grounded in the diff, then `git commit -m "..."` and `git push` (if tree is clean and ahead, just `git push`).
 
 ## 3. Release Check
-- If invoked as `/ship release` (or if tags/releases already exist or a version file changed), suggest the next logical semver tag and **stop to ask** before tagging or publishing.
+- If invoked as `/finish-job release` (or if tags/releases already exist or a version file changed), suggest the next logical semver tag and **stop to ask** before tagging or publishing.
 
 ## 4. Compact Receipt
 End with 4 crisp bullets:
 - **Branch & Sync:** `<branch>` (synced / ahead / behind)
-- **Shipped:** `<short-sha> <message>` (or `Dry-run complete` / `Working tree clean`)
+- **Finished:** `<short-sha> <message>` (or `Dry-run complete` / `Working tree clean`)
 - **Latest Release:** `<tag>` (or `None`)
 - **Next:** `Run /clear in Builder.`

@@ -15,7 +15,7 @@ Allowed grammar: `/build` (empty) OR `/build go` (exact single token). Free-text
   >> BREWJUNK SKILLS  |  /build
   -- [Builder // Scoped Exec] --------------------
 ==================================================
-[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/architect).
+[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/create-job).
 Usage: /build [go]
   (empty) -- print 3-bullet plan from .agent/NEXT_TASK.md and wait for ok
   go      -- execute .agent/NEXT_TASK.md immediately
@@ -37,7 +37,7 @@ Print this header first when valid:
 
 ## Workflow
 1. Print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
-2. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, invoke the `tdd` skill and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/review`).
+2. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, invoke the `tdd` skill and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
 3. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
 4. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
 5. Run the exact `## Verify` command from `.agent/NEXT_TASK.md`.
@@ -48,5 +48,5 @@ Print this header first when valid:
    - **Verify Command & Result:** exact command + exit status
    - **Notes / Next:** 1–2 concise lines (exact error + file:line if `BLOCKED`, remaining steps if `PAUSED`)
 7. Print a 3-line summary and stop:
-   - If `PASS`: remind `Test -> /ship -> /clear`.
-   - If `BLOCKED` or `PAUSED`: remind `/clear Builder -> run /architect review (or /debug last in a fresh High tab).`
+   - If `PASS`: `I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job.`
+   - If `BLOCKED` or `PAUSED`: `Next: /clear Builder -> run /send-job in Architect (or /debug last in a fresh High tab).`

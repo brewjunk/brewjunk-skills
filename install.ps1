@@ -41,7 +41,7 @@ Write-Host "==================================================" -ForegroundColor
 New-Item -ItemType Directory -Force -Path $dstSkills, $dstAgents, $agyCliDir | Out-Null
 
 # 1. Optional cleanup of replaced legacy/third-party skills
-$legacy = @("clear-head-onward", "code-review", "diagnosing-bugs", "handle-git", "handoff", "implement")
+$legacy = @("architect", "clear-head-onward", "code-review", "diagnosing-bugs", "handle-git", "handoff", "implement", "review", "ship")
 $foundLegacy = $legacy | Where-Object { Test-Path -LiteralPath (Join-Path $dstSkills $_) }
 if ($foundLegacy) {
     if ($CleanLegacy) {
@@ -61,7 +61,7 @@ if ($CleanLegacy -and (Test-Path -LiteralPath $strayReadme)) {
     Write-Host "  [-] Removed stray skills\README.md" -ForegroundColor Yellow
 }
 
-# 2. Install all 11 skills
+# 2. Install all 13 skills
 $skillFolders = Get-ChildItem -LiteralPath $srcSkills -Directory | Sort-Object Name
 foreach ($folder in $skillFolders) {
     $target = Join-Path $dstSkills $folder.Name
@@ -87,11 +87,20 @@ foreach ($folder in $agentFolders) {
     Write-Host "  [+] Installed agent $($folder.Name)" -ForegroundColor Green
 }
 
-# 4. Install statusline.ps1 & safely merge into ~/.gemini/antigravity-cli/settings.json
+# 4. Install statusline.js, mode-gate.js & statusline.ps1, merge settings.json and hooks.json
 if (-not $SkipStatusLine) {
-    $statusDst = Join-Path $agyCliDir "statusline.ps1"
-    Copy-Item -LiteralPath (Join-Path $srcCli "statusline.ps1") -Destination $statusDst -Force
-    Write-Host "  [+] Installed $statusDst" -ForegroundColor Green
+    $statusJsDst  = Join-Path $agyCliDir "statusline.js"
+    $modeGateDst  = Join-Path $agyCliDir "mode-gate.js"
+    $statusPs1Dst = Join-Path $agyCliDir "statusline.ps1"
+
+    Copy-Item -LiteralPath (Join-Path $srcCli "statusline.js")  -Destination $statusJsDst  -Force
+    Copy-Item -LiteralPath (Join-Path $srcCli "mode-gate.js")  -Destination $modeGateDst  -Force
+    Copy-Item -LiteralPath (Join-Path $srcCli "statusline.ps1") -Destination $statusPs1Dst -Force
+    Write-Host "  [+] Installed $statusJsDst" -ForegroundColor Green
+    Write-Host "  [+] Installed $modeGateDst" -ForegroundColor Green
+    Write-Host "  [+] Installed $statusPs1Dst" -ForegroundColor Green
+
+    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
 
     $settingsPath = Join-Path $agyCliDir "settings.json"
     $settingsObj = [ordered]@{}
@@ -107,13 +116,38 @@ if (-not $SkipStatusLine) {
     }
     $settingsObj["statusLine"] = [ordered]@{
         type               = "command"
-        command            = "powershell -NoProfile -ExecutionPolicy Bypass -File `"$statusDst`""
+        command            = "node `"$statusJsDst`""
         enabled            = $true
         stack_with_default = $true
     }
-    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
     [System.IO.File]::WriteAllText($settingsPath, ($settingsObj | ConvertTo-Json -Depth 10), $utf8NoBom)
-    Write-Host "  [+] Configured statusLine in $settingsPath (backup: settings.json.bak)" -ForegroundColor Green
+    Write-Host "  [+] Configured Node statusLine in $settingsPath (backup: settings.json.bak)" -ForegroundColor Green
+
+    $configDir = Join-Path $geminiDir "config"
+    New-Item -ItemType Directory -Force -Path $configDir | Out-Null
+    $hooksPath = Join-Path $configDir "hooks.json"
+    $hooksObj = [ordered]@{}
+    if (Test-Path -LiteralPath $hooksPath) {
+        Copy-Item -LiteralPath $hooksPath -Destination "$hooksPath.bak" -Force
+        $rawHooks = [System.IO.File]::ReadAllText($hooksPath)
+        if ($rawHooks.Trim()) {
+            $parsedHooks = $rawHooks | ConvertFrom-Json
+            foreach ($prop in $parsedHooks.PSObject.Properties) {
+                $hooksObj[$prop.Name] = $prop.Value
+            }
+        }
+    }
+    $preInvList = New-Object System.Collections.ArrayList
+    [void]$preInvList.Add([ordered]@{
+        type    = "command"
+        command = "node `"$modeGateDst`""
+        timeout = 5
+    })
+    $hooksObj["brewjunk-mode-gate"] = [ordered]@{
+        PreInvocation = $preInvList
+    }
+    [System.IO.File]::WriteAllText($hooksPath, ($hooksObj | ConvertTo-Json -Depth 10), $utf8NoBom)
+    Write-Host "  [+] Configured brewjunk-mode-gate PreInvocation hook in $hooksPath" -ForegroundColor Green
 }
 
 # 5. Install MY_STYLE.md at ~/.gemini/MY_STYLE.md (migrate from skills\ if needed)

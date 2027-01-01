@@ -7,7 +7,7 @@ disable-model-invocation: true
 
 # Session State (Architect Only — Read-Only)
 
-Single-thread only. **NEVER commit, push, edit source code, or close issues** — Git belongs strictly to `/ship` in Builder.
+Single-thread only. **NEVER commit, push, edit source code, or close issues** — Git belongs strictly to `/finish-job` in Builder.
 
 ## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
 Allowed grammar: `/state save` OR `/state resume` (exact single token required; bare `/state` or any other argument is rejected).

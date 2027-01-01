@@ -46,4 +46,4 @@ Print this header first when valid:
    - **Untrusted Input & AI Prompts:** Validation, path traversal/URI checks, prompt-injection delimiters, output caps.
    - **Auth, Permissions & Release Build:** Least-privilege manifests, debug/release splits, minification/obfuscation, CORS/headers.
 3. **Write `.agent/SECURITY_AUDIT.md`** grouped by `Critical` / `High` / `Medium` / `Low` (`C-1`, `H-1`, `M-1`, `L-1`), each `<= 4` lines (`file:line`, concrete impact, minimal fix).
-4. Print a severity count table + recommended Pass 1 (Critical/High) vs. Pass 2 (Medium/Low) grouping, and ask which pass to pack via `/architect pack`.
+4. Print a severity count table + recommended Pass 1 (Critical/High) vs. Pass 2 (Medium/Low) grouping, and ask which pass to send via `Shift+Tab` (`[write]`) -> `/send-job`.

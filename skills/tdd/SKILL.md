@@ -38,7 +38,7 @@ Work one thin behavior slice at a time — never write all tests up front:
 1. **Red:** Write **one** failing test for the next concrete behavior. Run only that single test and confirm it fails for the expected reason.
 2. **Green:** Write the smallest implementation needed to pass it. Re-run the single test until green.
 3. **Repeat** for the next behavior slice.
-4. **No refactoring inside the loop:** Defer structural refactoring to `/review`.
+4. **No refactoring inside the loop:** Defer structural refactoring to `/inspect`.
 
 ## 3. Non-Negotiable Test Rules
 - **Independent expected values:** Assert against known-good literals or spec examples — never recompute expected values using the same formula as the implementation.

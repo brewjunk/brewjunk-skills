@@ -1,24 +1,28 @@
 ---
 name: spec
-description: Read-only project and feature scoping interview. Asks 5 focused questions and writes a lean SPEC.md and phased TASKS.md ready for /architect.
-argument-hint: "<new | update> <topic>"
+description: Multi-turn read-only Spec Workshop in [think] mode. Explores goals, flows, edge cases, and non-goals before distilling SPEC.md and Builder-sized slices in TASKS.md.
+argument-hint: "<brainstorm | update | write> [topic]"
 disable-model-invocation: true
 ---
 
-# Feature & Project Scoping (Read-Only)
+# Feature & Project Scoping (Read-Only Workshop)
 
 ## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
-Allowed grammar: `/spec <new | update> <topic>` (first token MUST be exact `new` or `update`, followed by a non-empty `<topic>`).
+Allowed grammar: `/spec <brainstorm | update | write> [topic]`:
+- First token MUST be exact `brainstorm`, `update`, or `write`.
+- `brainstorm` and `update` REQUIRE a non-empty `<topic>`.
+- `write` takes NO `<topic>` (reject extra arguments after `write`).
 - If missing or invalid, print ONLY the banner + error below and **stop immediately**:
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /spec
   -- [Architect // Read-Only] --------------------
 ==================================================
-[ERROR] Missing required verb and topic.
-Usage: /spec <new | update> <topic>
-  new <topic>    -- greenfield SPEC.md + phased TASKS.md
-  update <topic> -- append a new milestone to SPEC.md & TASKS.md
+[ERROR] Invalid subcommand or missing topic.
+Usage: /spec <brainstorm | update | write> [topic]
+  brainstorm <topic> -- multi-turn [think] workshop (zero files written)
+  update <topic>     -- multi-turn workshop for a new milestone in an existing repo
+  write              -- distill the workshop into SPEC.md + Builder-sized TASKS.md
 ```
 
 Print this header first when valid:
@@ -31,18 +35,15 @@ Print this header first when valid:
 
 ## Strict Scope
 - **NEVER edit source code or run build/test commands.**
-- Write ONLY `SPEC.md` and `TASKS.md`.
-- In an existing repo, read `AGENTS.md` and `CODEBASE_MAP.md` first — never bulk-read source files.
+- During `brainstorm` and `update`, write **zero files** — stay purely conversational until `/spec write`.
+- During `write`, write ONLY `SPEC.md` and `TASKS.md`.
+- Automatically read `.agent/RESEARCH.md` first if it exists (skip cleanly if it does not).
+- In an existing repo (`update`), read `AGENTS.md`, `CODEBASE_MAP.md`, and existing `SPEC.md` first — never bulk-read source files.
 
-## Workflow
-1. **Quick Interview (1 turn, max 5 sharp questions):** Ask only what isn't clear from `<topic>`, offering crisp defaults:
-   - **Goal & Users:** Core job-to-be-done and success signal.
-   - **Key Flows & Data:** Main screens/endpoints/commands and core entities.
-   - **Constraints & Stack:** Platform, offline/latency/security rules, external APIs.
-   - **Non-Goals:** What we are explicitly cutting to stay lean.
-   - **Verification Standard:** What "done" looks like (tests + manual check).
-2. **Draft & Confirm:** Summarize scope in `<= 10` bullets and wait for `ok` (or tweaks).
-3. **Write Lean Docs:**
-   - `SPEC.md`: Overview, Core Flows, Data/Architecture Boundaries, Explicit Non-Goals, Verification Standard.
-   - `TASKS.md`: Phased vertical-slice checklist (each slice sized for 1 stateless Builder run).
-4. Stop with 1 line: `Spec locked in SPEC.md & TASKS.md -- run /architect plan <slice>.`
+## Mode Behavior
+- **`brainstorm <topic>` (use in `[think]` mode):** Unhurried, multi-turn discovery workshop. Challenge assumptions, ask sharp questions, and explore goals, flows, edge cases, constraints, and non-goals across as many turns as the user wants. Write **no files** until the user switches via `Shift+Tab` to `[write]` and runs `/spec write`.
+- **`update <topic>` (use in `[think]` mode):** Same multi-turn workshop for a new milestone in an existing repo. Read `AGENTS.md`, `CODEBASE_MAP.md`, and existing `SPEC.md` first, then refine the new milestone conversationally with zero files written until `Shift+Tab` -> `[write]` -> `/spec write`.
+- **`write` (use in `[write]` mode):** Distill the current session into:
+  - `SPEC.md`: Overview, Core Flows, Data/Architecture Boundaries, Edge Cases, Explicit Non-Goals, Verification Standard.
+  - `TASKS.md`: Phased vertical-slice checklist where each slice is sized for 1 stateless Builder run (20k–45k tokens).
+  End with 1 line: `Spec locked in SPEC.md & TASKS.md -- run /clear, then /create-job.`

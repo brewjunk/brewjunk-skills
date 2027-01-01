@@ -44,4 +44,4 @@ Print this header first when valid:
 3. **Selective verification:** Open ONLY the top flagged hunks to filter false positives (ignore framework entry points, `@Preview`, serialization DTOs, ORM/reflection hooks).
 4. **Write `.agent/AUDIT_REPORT.md`** (max 15 findings total, exact `file:line`, 1–2 lines each):
    - **Tier 1 — Safe Deletions** | **Tier 2 — High-Value Deduplication** | **Tier 3 — Style & Readability** | **Skip List**.
-5. Print a compact summary table (counts per tier + top 3 wins) and ask which tier/items to pack via `/architect pack`.
+5. Print a compact summary table (counts per tier + top 3 wins) and ask which tier/items to send via `Shift+Tab` (`[write]`) -> `/send-job`.
