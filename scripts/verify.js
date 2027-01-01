@@ -116,6 +116,29 @@ function checkSkillsAndAgents() {
       assert.ok(fm.description && fm.description.length > 0);
     }
   });
+
+  runCheck('Skill /finish-job closeout & receipt contract', () => {
+    const text = fs.readFileSync(path.join(skillsDir, 'finish-job', 'SKILL.md'), 'utf8');
+    for (const token of [
+      '- [x] ~~',
+      'JOB-SHEET.md',
+      'TASKS.md',
+      'delete `.agent/NEXT_TASK.md`',
+      'JOB-SHEET.md updated',
+      '.agent/NEXT_TASK.md deleted',
+    ]) {
+      assert.ok(text.includes(token), `Missing required contract token in finish-job: ${token}`);
+    }
+  });
+
+  runCheck('Skill /build missing-brief & thinking-level contract', () => {
+    const text = fs.readFileSync(path.join(skillsDir, 'build', 'SKILL.md'), 'utf8');
+    const exactErr = '[ERROR] No active job found in .agent/NEXT_TASK.md -- run /send-job in Architect first.';
+    assert.ok(text.includes(exactErr), 'Missing exact missing-brief error message in build');
+    for (const badge of ['🟢', '🟡', '⚪']) {
+      assert.ok(text.includes(badge), `Missing thinking-level badge in build: ${badge}`);
+    }
+  });
 }
 
 function checkSyntaxAndLf() {

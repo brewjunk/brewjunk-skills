@@ -36,7 +36,7 @@ Print this header first when valid:
 - **Circuit breaker:** Stop after **2 failed attempts** on the same error, or immediately if the user says `pause`. Never run `/state` in Builder.
 
 ## Workflow
-1. **Missing-brief guard:** Right after printing the banner and before the 3-bullet plan or execution, if `.agent/NEXT_TASK.md` does not exist, print `[ERROR] No pending .agent/NEXT_TASK.md -- run /send-job in Architect first.` and stop.
+1. **Missing-brief guard:** Right after printing the banner and before the 3-bullet plan or execution, if `.agent/NEXT_TASK.md` does not exist, print `[ERROR] No active job found in .agent/NEXT_TASK.md -- run /send-job in Architect first.` and stop immediately.
 2. **Thinking-level match check:** Read line 2 of `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` (fallback `BREWJUNK_MODEL`), normalize (`xhigh`/`high` -> `High`, `medium` -> `Medium`, `low`/`lite` -> `Low`, else unknown), and compare against `## Suggested Model`:
    - **Match:** print `🟢 Thinking level match: <current> (recommended: <suggested>)` and proceed.
    - **Mismatch:** print `🟡 Thinking level mismatch: current is <current>, brief recommends <suggested> (run /model to switch, or reply 'ok' to proceed)` and pause for `/model` or `ok` (even on `/build go`).

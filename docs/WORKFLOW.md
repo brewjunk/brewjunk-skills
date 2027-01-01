@@ -36,12 +36,12 @@
 5. **Send Job** *(in `agy-arch in [write] mode`)*:
    Run `/send-job` to send the next undone (`[ ]`) job from `JOB-SHEET.md` (or `/send-job <job#>` such as `/send-job 132` for a specific numbered job), briefly inspect only live relevant code hunks, and write the `< 45`-line `.agent/NEXT_TASK.md` work order.
 6. **Build** *(run `agy-build in [working] mode`)*:
-   Run `/build` (or `/build go`). Builder implements, verifies, writes `.agent/LAST_RESULT.md`, and suggests running `/inspect` in Architect (or `/finish-job` if you want to skip inspection).
+   Run `/build` (or `/build go`). Builder checks for an active `.agent/NEXT_TASK.md` (missing-brief guard) and verifies thinking-level match (`🟢`/`🟡`/`⚪`), then implements, verifies, writes `.agent/LAST_RESULT.md`, and suggests running `/inspect` in Architect (or `/finish-job` if you want to skip inspection).
 7. **Pre-Commit Inspect** *(optional, in `agy-arch in [think] mode`)*:
    Run `/inspect` to inspect Builder's uncommitted changes and `.agent/LAST_RESULT.md` blind (Standards first, then Spec).
    - **If issues found:** Press `Shift+Tab` to switch `agy-arch in [write] mode`, run `/send-job`, run `/build go` in Builder, and re-run `/inspect`.
 8. **Finish & Clear** *(in `agy-build in [working] mode`)*:
-   Run `/finish-job` (reuses Builder's fresh `PASS` receipt if unchanged, marks the completed job `[x]` on `JOB-SHEET.md`, commits with Conventional Commits, and pushes), then run `/clear` in Builder.
+   Run `/finish-job` (reuses Builder's fresh `PASS` receipt if unchanged, marks the completed job `- [x] ~~...~~` in `JOB-SHEET.md` or `TASKS.md` pre-commit, commits with Conventional Commits, deletes `.agent/NEXT_TASK.md` post-commit while keeping `.agent/LAST_RESULT.md`, pushes, and confirms `JOB-SHEET.md updated` / `.agent/NEXT_TASK.md deleted` in the receipt), then run `/clear` in Builder.
 9. **Reset Architect Anytime (~140k tokens) & Milestone Gates**:
    - From **any** Architect stage (including long `/spec brainstorm` sessions), switch `agy-arch` to `[write]` mode -> `/state save` -> `/clear` -> `/state resume` (in `[write]` or `[think]` mode).
    - Switch `agy-arch in [write] mode` for `/audit` and `/security` at milestone checkpoints (they write `.agent/AUDIT_REPORT.md` and `.agent/SECURITY_AUDIT.md`).
