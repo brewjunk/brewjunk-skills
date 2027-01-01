@@ -1,12 +1,27 @@
 ---
 name: build
 description: Stateless scoped executor for any codebase. Reads .agent/NEXT_TASK.md and its Read ONLY allowlist, implements and verifies changes, writes .agent/LAST_RESULT.md, and stops.
+argument-hint: "[go]"
 disable-model-invocation: true
 ---
 
 # Builder Mode (Scoped Executor)
 
-Print this header first:
+## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
+Allowed grammar: `/build` (empty) OR `/build go` (exact single token). Free-text feature prompts are rejected so Builder never bypasses `.agent/NEXT_TASK.md`.
+- If any other argument is supplied, print ONLY the banner + error below and **stop immediately**:
+```text
+==================================================
+  >> BREWJUNK SKILLS  |  /build
+  -- [Builder // Scoped Exec] --------------------
+==================================================
+[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/architect).
+Usage: /build [go]
+  (empty) -- print 3-bullet plan from .agent/NEXT_TASK.md and wait for ok
+  go      -- execute .agent/NEXT_TASK.md immediately
+```
+
+Print this header first when valid:
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /build
@@ -21,12 +36,12 @@ Print this header first:
 - **Circuit breaker:** Stop after **2 failed attempts** on the same error, or immediately if the user says `pause`. Never run `/state` in Builder.
 
 ## Workflow
-1. Print a 3-bullet plan (<= 6 lines) and wait for `ok` (skip waiting if invoked as `/build go`).
+1. Print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
 2. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, invoke the `tdd` skill and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/review`).
 3. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
 4. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
 5. Run the exact `## Verify` command from `.agent/NEXT_TASK.md`.
-6. Overwrite `.agent/LAST_RESULT.md` (strictly **<= 12 lines**):
+6. Overwrite `.agent/LAST_RESULT.md` (strictly **`<= 12` lines**):
    - **Status:** `PASS`, `BLOCKED`, or `PAUSED`
    - **Base Commit:** current `git rev-parse --short HEAD`
    - **Files Changed:** comma-separated short paths
@@ -34,4 +49,4 @@ Print this header first:
    - **Notes / Next:** 1–2 concise lines (exact error + file:line if `BLOCKED`, remaining steps if `PAUSED`)
 7. Print a 3-line summary and stop:
    - If `PASS`: remind `Test -> /ship -> /clear`.
-   - If `BLOCKED` or `PAUSED`: remind `/clear Builder -> tell Architect to check .agent/LAST_RESULT.md (or run /debug in a fresh High tab).`
+   - If `BLOCKED` or `PAUSED`: remind `/clear Builder -> run /architect review (or /debug last in a fresh High tab).`

@@ -1,6 +1,7 @@
 ---
 name: state
 description: Architect-only session checkpoint. Saves compact context to .agent/STATE.md before /clear (/state save), or reloads it after /clear with a git drift check (/state resume).
+argument-hint: "<save | resume>"
 disable-model-invocation: true
 ---
 
@@ -8,13 +9,23 @@ disable-model-invocation: true
 
 Single-thread only. **NEVER commit, push, edit source code, or close issues** — Git belongs strictly to `/ship` in Builder.
 
-## Mode Detection
-- Invoked with `resume` (e.g., `/state resume` or `/state resume <next instruction>`): run **Resume Mode**.
-- Anything else (`/state` or `/state save`): run **Save Mode**.
+## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
+Allowed grammar: `/state save` OR `/state resume` (exact single token required; bare `/state` or any other argument is rejected).
+- If missing or invalid, print ONLY the banner + error below and **stop immediately**:
+```text
+==================================================
+  >> BREWJUNK SKILLS  |  /state
+  -- [Architect // Read-Only] --------------------
+==================================================
+[ERROR] Invalid or missing argument.
+Usage: /state <save | resume>
+  save   -- snapshot session context to .agent/STATE.md before /clear
+  resume -- reload .agent/STATE.md after /clear with a git drift check
+```
 
 ---
 
-## Save Mode (Before `/clear`)
+## Save Mode (`/state save`)
 Print this header first:
 ```text
 ==================================================
@@ -24,10 +35,10 @@ Print this header first:
 ```
 
 1. **Snapshot Git state (read-only):** Run `git branch --show-current`, `git log -1 --oneline`, and `git status --short`. Ensure `.agent/` exists.
-2. **Write `.agent/STATE.md` (strictly < 40 lines, no raw diffs or secrets):**
+2. **Write `.agent/STATE.md` (strictly `< 40` lines, no raw diffs or secrets):**
    - `## Repo Snapshot`: Branch, `HEAD` short SHA + subject, dirty file count/list (or `clean`), last `.agent/LAST_RESULT.md` status (if present).
    - `## Goal`: 1–2 plain-English sentences.
-   - `## Locked Decisions & Dead Ends`: Choices already settled + rejected ideas (why).
+   - `## Locked Decisions & Dead Ends`: Settled choices + rejected approaches (why).
    - `## Key Files`: Up to 5 `path` — short responsibility bullets.
    - `## Next Step`: Single concrete next action + short remaining queue.
    - `## Constraints`: Active guardrails or user rules to preserve.
@@ -37,7 +48,7 @@ Print this header first:
 
 ---
 
-## Resume Mode (After `/clear`)
+## Resume Mode (`/state resume`)
 Print this header first:
 ```text
 ==================================================
@@ -46,13 +57,11 @@ Print this header first:
 ==================================================
 ```
 
-1. **Load & check drift:** Read `.agent/STATE.md` (stop if missing). Compare current `git branch --show-current`, `git log -1 --oneline`, and `git status --short` against `## Repo Snapshot`, and run `git log <saved-sha>..HEAD --oneline` for newer commits. Also check `.agent/LAST_RESULT.md` if modified since save.
-2. **Print concise briefing** (plain-English, scannable):
+1. **Load & check drift:** Read `.agent/STATE.md` (stop if missing). Compare current `git branch --show-current`, `git log -1 --oneline`, and `git status --short` against `## Repo Snapshot`, and run `git log <saved-sha>..HEAD --oneline` for newer commits. Check `.agent/LAST_RESULT.md` if modified since save.
+2. **Print concise briefing:**
    - **Goal:** 1 sentence.
    - **Drift / Updates:** `None` or exact new commits / Builder receipt changes.
    - **Constraints:** 1 line.
    - **Next Step:** Concrete next action (+ up to 3 remaining queued items).
-3. **Checkpoint:**
-   - If the user passed a next instruction with `/state resume ...`, proceed immediately.
-   - Otherwise ask once: `Ready to proceed with Next Step, or pick another item?` and wait.
+3. **Checkpoint:** Ask once: `Ready to proceed with Next Step, or pick another item?` and wait.
 4. **Cleanup:** Delete `.agent/STATE.md` only once work on the next step begins.

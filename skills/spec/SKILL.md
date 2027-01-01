@@ -1,12 +1,27 @@
 ---
 name: spec
 description: Read-only project and feature scoping interview. Asks 5 focused questions and writes a lean SPEC.md and phased TASKS.md ready for /architect.
+argument-hint: "<new | update> <topic>"
 disable-model-invocation: true
 ---
 
 # Feature & Project Scoping (Read-Only)
 
-Print this header first:
+## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
+Allowed grammar: `/spec <new | update> <topic>` (first token MUST be exact `new` or `update`, followed by a non-empty `<topic>`).
+- If missing or invalid, print ONLY the banner + error below and **stop immediately**:
+```text
+==================================================
+  >> BREWJUNK SKILLS  |  /spec
+  -- [Architect // Read-Only] --------------------
+==================================================
+[ERROR] Missing required verb and topic.
+Usage: /spec <new | update> <topic>
+  new <topic>    -- greenfield SPEC.md + phased TASKS.md
+  update <topic> -- append a new milestone to SPEC.md & TASKS.md
+```
+
+Print this header first when valid:
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /spec
@@ -16,18 +31,18 @@ Print this header first:
 
 ## Strict Scope
 - **NEVER edit source code or run build/test commands.**
-- Write ONLY `SPEC.md` and `TASKS.md` (or update existing ones if scoping a new milestone like v1.2).
-- If working in an existing repo, read `AGENTS.md` and `CODEBASE_MAP.md` first — never bulk-read source files.
+- Write ONLY `SPEC.md` and `TASKS.md`.
+- In an existing repo, read `AGENTS.md` and `CODEBASE_MAP.md` first — never bulk-read source files.
 
 ## Workflow
-1. **Quick Interview (1 turn, max 5 sharp questions):** Based on the user's pitch, ask only what isn't already clear, offering crisp defaults:
+1. **Quick Interview (1 turn, max 5 sharp questions):** Ask only what isn't clear from `<topic>`, offering crisp defaults:
    - **Goal & Users:** Core job-to-be-done and success signal.
-   - **Key Flows & Data:** Main screens/endpoints/commands and core data entities.
+   - **Key Flows & Data:** Main screens/endpoints/commands and core entities.
    - **Constraints & Stack:** Platform, offline/latency/security rules, external APIs.
-   - **Non-Goals (v1):** What we are explicitly cutting to stay lean.
+   - **Non-Goals:** What we are explicitly cutting to stay lean.
    - **Verification Standard:** What "done" looks like (tests + manual check).
-2. **Draft & Confirm:** Summarize the agreed scope in <=10 bullets and ask for `ok` (or tweaks) before writing files.
+2. **Draft & Confirm:** Summarize scope in `<= 10` bullets and wait for `ok` (or tweaks).
 3. **Write Lean Docs:**
-   - `SPEC.md` (concise, scannable): Overview, Core Flows, Data/Architecture Boundaries, Explicit Non-Goals, Verification Standard.
-   - `TASKS.md`: Phased checklist broken into small, independently shippable vertical slices (each slice sized for 1 Builder run).
-4. Stop with 1 line: `Spec locked in SPEC.md & TASKS.md -- run /architect to plan Phase 1.`
+   - `SPEC.md`: Overview, Core Flows, Data/Architecture Boundaries, Explicit Non-Goals, Verification Standard.
+   - `TASKS.md`: Phased vertical-slice checklist (each slice sized for 1 stateless Builder run).
+4. Stop with 1 line: `Spec locked in SPEC.md & TASKS.md -- run /architect plan <slice>.`

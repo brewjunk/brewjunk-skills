@@ -1,29 +1,34 @@
 <#
 .SYNOPSIS
-  Installs brewjunk-skills into ~/.gemini/skills, initializes ~/.gemini/MY_STYLE.md,
-  and configures ~/.gitignore_global for .agent/.
+  Installs brewjunk-skills into ~/.gemini/skills, persistent agents into ~/.gemini/config/agents,
+  the live < ARCHITECT > / < BUILDER > statusline, ~/.gemini/MY_STYLE.md, and ~/.gitignore_global.
 #>
 param(
     [ValidateSet("Junction", "Copy")]
     [string]$Mode = "Junction",
-    [switch]$CleanLegacy
+    [switch]$CleanLegacy,
+    [switch]$SkipStatusLine
 )
 
 $ErrorActionPreference = "Stop"
-$repoRoot  = Split-Path -Parent $MyInvocation.MyCommand.Path
-$srcSkills = Join-Path $repoRoot "skills"
-$geminiDir = Join-Path $HOME ".gemini"
-$dstSkills = Join-Path $geminiDir "skills"
+$repoRoot    = Split-Path -Parent $MyInvocation.MyCommand.Path
+$srcSkills   = Join-Path $repoRoot "skills"
+$srcAgents   = Join-Path $repoRoot "agents"
+$srcCli      = Join-Path $repoRoot "cli"
+$geminiDir   = Join-Path $HOME ".gemini"
+$dstSkills   = Join-Path $geminiDir "skills"
+$dstAgents   = Join-Path $geminiDir "config\agents"
+$agyCliDir   = Join-Path $geminiDir "antigravity-cli"
 
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  >> BREWJUNK SKILLS  |  Windows Installer ($Mode)" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
-New-Item -ItemType Directory -Force -Path $dstSkills | Out-Null
+New-Item -ItemType Directory -Force -Path $dstSkills, $dstAgents, $agyCliDir | Out-Null
 
-# 1. Optional cleanup of replaced third-party/legacy skills
+# 1. Optional cleanup of replaced legacy/third-party skills
 $legacy = @("clear-head-onward", "code-review", "diagnosing-bugs", "handle-git", "handoff", "implement")
-$foundLegacy = $legacy | Where-Object { Test-Path (Join-Path $dstSkills $_) }
+$foundLegacy = $legacy | Where-Object { Test-Path -LiteralPath (Join-Path $dstSkills $_) }
 if ($foundLegacy) {
     if ($CleanLegacy) {
         foreach ($name in $foundLegacy) {
@@ -36,29 +41,68 @@ if ($foundLegacy) {
     }
 }
 
-# Remove stray third-party README.md inside ~/.gemini/skills if present
 $strayReadme = Join-Path $dstSkills "README.md"
 if ($CleanLegacy -and (Test-Path -LiteralPath $strayReadme)) {
     Remove-Item -LiteralPath $strayReadme -Force
     Write-Host "  [-] Removed stray skills\README.md" -ForegroundColor Yellow
 }
 
-# 2. Install each BrewJunk skill (Directory Junction needs no Admin on Windows)
+# 2. Install all 11 skills
 $skillFolders = Get-ChildItem -LiteralPath $srcSkills -Directory | Sort-Object Name
 foreach ($folder in $skillFolders) {
     $target = Join-Path $dstSkills $folder.Name
-    if (Test-Path -LiteralPath $target) {
-        Remove-Item -LiteralPath $target -Recurse -Force
-    }
+    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
     if ($Mode -eq "Junction") {
         New-Item -ItemType Junction -Path $target -Target $folder.FullName | Out-Null
     } else {
         Copy-Item -LiteralPath $folder.FullName -Destination $target -Recurse -Force
     }
-    Write-Host "  [+] Installed /$($folder.Name)" -ForegroundColor Green
+    Write-Host "  [+] Installed skill /$($folder.Name)" -ForegroundColor Green
 }
 
-# 3. Install MY_STYLE.md at ~/.gemini/MY_STYLE.md (migrate from skills\ if needed)
+# 3. Install persistent architect & builder custom agents
+$agentFolders = Get-ChildItem -LiteralPath $srcAgents -Directory | Sort-Object Name
+foreach ($folder in $agentFolders) {
+    $target = Join-Path $dstAgents $folder.Name
+    if (Test-Path -LiteralPath $target) { Remove-Item -LiteralPath $target -Recurse -Force }
+    if ($Mode -eq "Junction") {
+        New-Item -ItemType Junction -Path $target -Target $folder.FullName | Out-Null
+    } else {
+        Copy-Item -LiteralPath $folder.FullName -Destination $target -Recurse -Force
+    }
+    Write-Host "  [+] Installed agent $($folder.Name)" -ForegroundColor Green
+}
+
+# 4. Install statusline.ps1 & safely merge into ~/.gemini/antigravity-cli/settings.json
+if (-not $SkipStatusLine) {
+    $statusDst = Join-Path $agyCliDir "statusline.ps1"
+    Copy-Item -LiteralPath (Join-Path $srcCli "statusline.ps1") -Destination $statusDst -Force
+    Write-Host "  [+] Installed $statusDst" -ForegroundColor Green
+
+    $settingsPath = Join-Path $agyCliDir "settings.json"
+    $settingsObj = @{}
+    if (Test-Path -LiteralPath $settingsPath) {
+        Copy-Item -LiteralPath $settingsPath -Destination "$settingsPath.bak" -Force
+        $rawJson = [System.IO.File]::ReadAllText($settingsPath)
+        if ($rawJson.Trim()) {
+            $parsed = $rawJson | ConvertFrom-Json
+            foreach ($prop in $parsed.PSObject.Properties) {
+                $settingsObj[$prop.Name] = $prop.Value
+            }
+        }
+    }
+    $settingsObj["statusLine"] = [ordered]@{
+        type               = "command"
+        command            = "powershell -NoProfile -ExecutionPolicy Bypass -File ~/.gemini/antigravity-cli/statusline.ps1"
+        enabled            = $true
+        stack_with_default = $true
+    }
+    $utf8NoBom = New-Object System.Text.UTF8Encoding $false
+    [System.IO.File]::WriteAllText($settingsPath, ($settingsObj | ConvertTo-Json -Depth 10), $utf8NoBom)
+    Write-Host "  [+] Configured statusLine in $settingsPath (backup: settings.json.bak)" -ForegroundColor Green
+}
+
+# 5. Install MY_STYLE.md at ~/.gemini/MY_STYLE.md (migrate from skills\ if needed)
 $styleDst = Join-Path $geminiDir "MY_STYLE.md"
 $oldStyle = Join-Path $dstSkills "MY_STYLE.md"
 if (-not (Test-Path -LiteralPath $styleDst)) {
@@ -67,13 +111,13 @@ if (-not (Test-Path -LiteralPath $styleDst)) {
         Write-Host "  [+] Migrated MY_STYLE.md -> $styleDst" -ForegroundColor Green
     } else {
         Copy-Item -LiteralPath (Join-Path $repoRoot "MY_STYLE.example.md") -Destination $styleDst
-        Write-Host "  [+] Created $styleDst (customize to your taste)" -ForegroundColor Green
+        Write-Host "  [+] Created $styleDst" -ForegroundColor Green
     }
 } else {
     Write-Host "  [=] Preserved existing $styleDst" -ForegroundColor Gray
 }
 
-# 4. Ensure ~/.gitignore_global ignores .agent/
+# 6. Ensure ~/.gitignore_global ignores .agent/
 $globalIgnore = Join-Path $HOME ".gitignore_global"
 if (-not (Test-Path -LiteralPath $globalIgnore)) {
     @("# Global BrewJunk agent scratch folder", ".agent/") | Set-Content -Path $globalIgnore -Encoding ascii
@@ -89,4 +133,5 @@ if (-not $currentExcludes) {
     Write-Host "  [+] Configured git core.excludesfile -> $globalIgnore" -ForegroundColor Green
 }
 
-Write-Host "`nDone! $($skillFolders.Count) skills ready in Gemini CLI." -ForegroundColor Cyan
+Write-Host "`nDone! $($skillFolders.Count) skills + $($agentFolders.Count) agents ready." -ForegroundColor Cyan
+Write-Host "Optional: add '. `"$repoRoot\cli\profile-helpers.ps1`"' to `$PROFILE for agy-arch & agy-build." -ForegroundColor Gray

@@ -1,0 +1,2246 @@
+<!DOCTYPE html>
+<html lang="en" data-theme="light">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>BREWJUNK SKILLS — Dual-CLI Engineering System</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet" />
+  <style>
+    /* =========================================================================
+       DESIGN TOKENS — CLASSIC ACADEMIC BROADSHEET (LIGHT & DARK)
+       Strict 0px corners, 1px hairline rules, zero gradients, zero drop shadows.
+       ========================================================================= */
+    :root {
+      --paper: #FFFFFF;
+      --paper-alt: #FAFAFA;
+      --ink: #111111;
+      --ink-muted: #555555;
+      --rule: #111111;
+      --rule-muted: #D8D8D8;
+      --inv-bg: #111111;
+      --inv-ink: #FFFFFF;
+      --font-serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
+      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+    }
+
+    html[data-theme="dark"] {
+      --paper: #111111;
+      --paper-alt: #181818;
+      --ink: #EFECE6;
+      --ink-muted: #9E9A90;
+      --rule: #EFECE6;
+      --rule-muted: #333333;
+      --inv-bg: #EFECE6;
+      --inv-ink: #111111;
+    }
+
+    *, *::before, *::after {
+      box-sizing: border-box;
+      border-radius: 0 !important;
+    }
+
+    html {
+      scroll-behavior: smooth;
+      background-color: var(--paper);
+      color: var(--ink);
+    }
+
+    body {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-size: 18px;
+      line-height: 1.55;
+      background-color: var(--paper);
+      color: var(--ink);
+      -webkit-font-smoothing: antialiased;
+      transition: background-color 0.15s ease, color 0.15s ease;
+    }
+
+    a {
+      color: inherit;
+      text-decoration: none;
+    }
+
+    button {
+      font-family: inherit;
+      color: inherit;
+      background: transparent;
+      border: none;
+      cursor: pointer;
+      padding: 0;
+    }
+
+    .mono {
+      font-family: var(--font-mono);
+    }
+
+    .italic {
+      font-style: italic;
+    }
+
+    .muted {
+      color: var(--ink-muted);
+    }
+
+    .page-wrap {
+      max-width: 1120px;
+      margin: 0 auto;
+      padding: 20px 24px 80px;
+    }
+
+    /* =========================================================================
+       MASTHEAD & DOUBLE HAIRLINE RULE
+       ========================================================================= */
+    .double-rule-top {
+      border-top: 2px solid var(--rule);
+      padding-top: 2px;
+      border-bottom: 1px solid var(--rule);
+      height: 5px;
+      margin-bottom: 12px;
+    }
+
+    .utility-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding-bottom: 12px;
+      border-bottom: 1px solid var(--rule-muted);
+    }
+
+    .utility-date {
+      font-family: var(--font-mono);
+      color: var(--ink-muted);
+      font-size: 11px;
+    }
+
+    .utility-right {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 18px;
+    }
+
+    .utility-links {
+      display: flex;
+      align-items: center;
+      gap: 14px;
+    }
+
+    .utility-links a {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      padding-bottom: 1px;
+      border-bottom: 1px solid transparent;
+    }
+
+    .utility-links a:hover {
+      border-bottom-color: var(--ink);
+    }
+
+    .utility-sep {
+      color: var(--rule-muted);
+    }
+
+    /* Segmented DARK | LIGHT toggle */
+    .theme-toggle {
+      display: inline-flex;
+      border: 1px solid var(--rule);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+    }
+
+    .theme-toggle button {
+      padding: 4px 9px;
+      text-transform: uppercase;
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .theme-toggle button + button {
+      border-left: 1px solid var(--rule);
+    }
+
+    .theme-toggle button.active {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    /* Wide Serif Title */
+    .masthead-title {
+      text-align: center;
+      padding: 26px 8px 22px;
+    }
+
+    .masthead-title h1 {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: clamp(24px, 4.2vw, 42px);
+      letter-spacing: 0.35em;
+      text-transform: uppercase;
+      line-height: 1.2;
+      padding-left: 0.35em; /* optical centering for letter-spacing */
+    }
+
+    /* Rule-bounded Stage Nav Bar */
+    .stage-nav-bar {
+      border-top: 1px solid var(--rule);
+      border-bottom: 1px solid var(--rule);
+      padding: 10px 0;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .stage-nav-spacer {
+      width: 118px;
+      display: none;
+    }
+
+    @media (min-width: 900px) {
+      .stage-nav-spacer { display: block; }
+    }
+
+    .stage-nav-links {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 18px 26px;
+      margin: 0 auto;
+    }
+
+    .stage-nav-links a {
+      font-size: 12px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      font-family: var(--font-mono);
+      padding-bottom: 2px;
+      border-bottom: 1px solid transparent;
+    }
+
+    .stage-nav-links a:hover {
+      border-bottom-color: var(--ink);
+    }
+
+    .stage-nav-links .num {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 14px;
+      color: var(--ink-muted);
+      margin-right: 4px;
+      letter-spacing: 0;
+    }
+
+    .search-trigger {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      border: 1px solid var(--rule);
+      padding: 5px 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      background: var(--paper);
+    }
+
+    .search-trigger:hover {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .search-trigger:hover .keycap {
+      border-color: var(--inv-ink);
+    }
+
+    .keycap {
+      display: inline-block;
+      border: 1px solid var(--rule-muted);
+      padding: 0 5px;
+      font-size: 10px;
+      line-height: 1.5;
+    }
+
+    /* =========================================================================
+       HERO MANIFESTO
+       ========================================================================= */
+    .hero {
+      text-align: center;
+      max-width: 720px;
+      margin: 44px auto 46px;
+      padding: 0 12px;
+    }
+
+    .hero-lead {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: clamp(20px, 2.4vw, 24px);
+      line-height: 1.5;
+      margin: 0 0 28px;
+      color: var(--ink);
+    }
+
+    .hero-actions {
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 14px;
+    }
+
+    .btn-solid, .btn-outline {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      padding: 11px 22px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      border: 1px solid var(--rule);
+    }
+
+    .btn-solid {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .btn-solid:hover {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .btn-outline {
+      background: var(--paper);
+      color: var(--ink);
+    }
+
+    .btn-outline:hover {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .rule-full {
+      border: none;
+      border-top: 1px solid var(--rule);
+      margin: 0;
+    }
+
+    .rule-muted {
+      border: none;
+      border-top: 1px solid var(--rule-muted);
+      margin: 0;
+    }
+
+    /* =========================================================================
+       SECTION 1: "YOUR PATH" INTERACTIVE NODE TRACK
+       ========================================================================= */
+    .path-section {
+      padding: 36px 0 38px;
+    }
+
+    .path-label {
+      text-align: center;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.2em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 0 0 26px;
+    }
+
+    .path-scroll {
+      overflow-x: auto;
+      padding-bottom: 10px;
+    }
+
+    .path-track-wrap {
+      min-width: 920px;
+      position: relative;
+    }
+
+    .path-groups-row {
+      display: grid;
+      grid-template-columns: 2fr 2fr 3fr 4fr;
+      gap: 16px;
+      margin-bottom: 18px;
+    }
+
+    .path-group-header {
+      text-align: center;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 12px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .path-nodes-row {
+      position: relative;
+      display: grid;
+      grid-template-columns: repeat(11, 1fr);
+      gap: 6px;
+      padding-top: 4px;
+    }
+
+    /* Continuous thin horizontal line behind the 11 circular nodes */
+    .path-line {
+      position: absolute;
+      top: 13px;
+      left: 4.5%;
+      right: 4.5%;
+      height: 1px;
+      background: var(--rule-muted);
+      z-index: 0;
+    }
+
+    .path-node {
+      position: relative;
+      z-index: 1;
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      text-align: center;
+      padding: 0 2px;
+    }
+
+    .path-node:hover .node-title {
+      text-decoration: underline;
+    }
+
+    .node-circle {
+      width: 18px;
+      height: 18px;
+      border-radius: 50% !important;
+      border: 1.5px solid var(--rule);
+      background: var(--paper);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 10px;
+      position: relative;
+      overflow: hidden;
+    }
+
+    /* Half-filled = inspected */
+    .node-circle.inspected::before {
+      content: '';
+      position: absolute;
+      left: 0;
+      top: 0;
+      width: 50%;
+      height: 100%;
+      background: var(--ink);
+    }
+
+    /* Solid filled = done */
+    .node-circle.done {
+      background: var(--ink);
+    }
+
+    .node-title {
+      font-family: var(--font-serif);
+      font-size: 14px;
+      font-weight: 500;
+      line-height: 1.2;
+      margin-bottom: 3px;
+      color: var(--ink);
+    }
+
+    .node-meta {
+      font-family: var(--font-mono);
+      font-size: 9px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+    }
+
+    .path-legend {
+      margin-top: 26px;
+      text-align: center;
+      font-size: 13px;
+      color: var(--ink-muted);
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: center;
+      gap: 10px 16px;
+    }
+
+    .legend-item {
+      display: inline-flex;
+      align-items: center;
+      gap: 6px;
+    }
+
+    .legend-dot {
+      display: inline-block;
+      width: 10px;
+      height: 10px;
+      border-radius: 50% !important;
+      border: 1.2px solid var(--rule);
+      position: relative;
+      overflow: hidden;
+      vertical-align: middle;
+    }
+
+    .legend-dot.half::before {
+      content: '';
+      position: absolute;
+      left: 0; top: 0; width: 50%; height: 100%;
+      background: var(--ink);
+    }
+
+    .legend-dot.full {
+      background: var(--ink);
+    }
+
+    .reset-link {
+      text-decoration: underline;
+      color: var(--ink);
+      font-size: 13px;
+    }
+
+    /* =========================================================================
+       EDITORIAL SECTION HEADERS
+       ========================================================================= */
+    .section-block {
+      padding: 40px 0 46px;
+    }
+
+    .section-head {
+      margin-bottom: 28px;
+    }
+
+    .section-head-top {
+      display: flex;
+      flex-wrap: baseline;
+      align-items: baseline;
+      gap: 14px;
+      margin-bottom: 4px;
+    }
+
+    .stage-kicker {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 16px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .section-title {
+      margin: 0;
+      font-family: var(--font-serif);
+      font-weight: 500;
+      font-size: clamp(24px, 3vw, 32px);
+      line-height: 1.2;
+    }
+
+    .section-sub {
+      margin: 4px 0 0;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 17px;
+      color: var(--ink-muted);
+    }
+
+    /* =========================================================================
+       SECTION 2: TWO-TAB ARCHITECTURE & LIVE CLI SANDBOX
+       ========================================================================= */
+    .monograph-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    @media (min-width: 900px) {
+      .monograph-grid {
+        grid-template-columns: 1.15fr 0.85fr;
+        gap: 0;
+      }
+      .monograph-left {
+        padding-right: 28px;
+        border-right: 1px solid var(--rule-muted);
+      }
+      .monograph-right {
+        padding-left: 28px;
+      }
+    }
+
+    .sub-heading {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      margin: 0 0 12px;
+      padding-bottom: 6px;
+      border-bottom: 1px solid var(--rule);
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+    }
+
+    /* Role Toggle Tabs */
+    .role-switch {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      border: 1px solid var(--rule);
+      margin-bottom: 14px;
+    }
+
+    .role-btn {
+      padding: 10px 12px;
+      text-align: left;
+      background: var(--paper);
+      color: var(--ink);
+      border: none;
+    }
+
+    .role-btn + .role-btn {
+      border-left: 1px solid var(--rule);
+    }
+
+    .role-btn.active {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .role-btn .role-badge {
+      display: block;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+    }
+
+    .role-btn .role-desc {
+      display: block;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 13px;
+      opacity: 0.8;
+      margin-top: 2px;
+    }
+
+    /* Quick-test command chips (sharp rectangular editorial tags) */
+    .chip-row {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 12px;
+    }
+
+    .cmd-chip {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 3px 8px;
+      border: 1px solid var(--rule-muted);
+      color: var(--ink);
+      background: var(--paper);
+    }
+
+    .cmd-chip:hover {
+      border-color: var(--rule);
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    /* Terminal Box */
+    .cli-box {
+      border: 1px solid var(--rule);
+      background: var(--paper-alt);
+    }
+
+    .cli-output {
+      padding: 14px;
+      min-height: 190px;
+      max-height: 290px;
+      overflow-y: auto;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      line-height: 1.5;
+      white-space: pre-wrap;
+      word-break: break-word;
+      border-bottom: 1px solid var(--rule-muted);
+    }
+
+    .cli-input-row {
+      display: flex;
+      align-items: center;
+      padding: 8px 12px;
+      gap: 8px;
+      background: var(--paper);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .cli-prompt-char {
+      font-family: var(--font-mono);
+      font-weight: 500;
+      font-size: 14px;
+    }
+
+    .cli-input {
+      flex: 1;
+      border: none;
+      outline: none;
+      background: transparent;
+      color: var(--ink);
+      font-family: var(--font-mono);
+      font-size: 13px;
+    }
+
+    .cli-run-btn {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.12em;
+      text-transform: uppercase;
+      border: 1px solid var(--rule);
+      padding: 4px 10px;
+    }
+
+    .cli-run-btn:hover {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    /* Authentic Antigravity /statusline Bar */
+    .statusline-bar {
+      padding: 7px 12px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      background: var(--paper-alt);
+      color: var(--ink-muted);
+    }
+
+    .statusline-badge {
+      font-weight: 500;
+      color: var(--ink);
+    }
+
+    /* Right Column: Relay & Persistent Agents Ledger */
+    .ledger-list {
+      border-top: 1px solid var(--rule-muted);
+      margin-bottom: 16px;
+    }
+
+    .ledger-item {
+      width: 100%;
+      text-align: left;
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--rule-muted);
+      display: flex;
+      align-items: baseline;
+      justify-content: space-between;
+      gap: 10px;
+    }
+
+    .ledger-item:hover, .ledger-item.active {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .ledger-item.active .ledger-meta,
+    .ledger-item:hover .ledger-meta {
+      color: var(--inv-ink);
+      opacity: 0.85;
+    }
+
+    .ledger-name {
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .ledger-meta {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+      white-space: nowrap;
+    }
+
+    .spec-box {
+      border: 1px solid var(--rule);
+      padding: 14px;
+      background: var(--paper-alt);
+    }
+
+    .spec-box-title {
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 500;
+      margin-bottom: 6px;
+    }
+
+    .spec-box-desc {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--ink-muted);
+      margin: 0 0 10px;
+    }
+
+    .spec-box pre {
+      margin: 0;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      line-height: 1.48;
+      white-space: pre-wrap;
+      border-top: 1px solid var(--rule-muted);
+      padding-top: 10px;
+    }
+
+    /* =========================================================================
+       SECTION 3: FOUR EDITORIAL STAGE GRIDS (NEWSPAPER COLUMNS)
+       ========================================================================= */
+    .stage-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 28px;
+    }
+
+    @media (min-width: 720px) {
+      .stage-grid.cols-2 { grid-template-columns: repeat(2, 1fr); gap: 0; }
+      .stage-grid.cols-3 { grid-template-columns: repeat(3, 1fr); gap: 0; }
+      .stage-grid.cols-4 { grid-template-columns: repeat(4, 1fr); gap: 0; }
+
+      .stage-grid > .skill-col {
+        padding: 0 22px;
+        border-right: 1px solid var(--rule-muted);
+      }
+      .stage-grid > .skill-col:first-child {
+        padding-left: 0;
+      }
+      .stage-grid > .skill-col:last-child {
+        padding-right: 0;
+        border-right: none;
+      }
+    }
+
+    .skill-col {
+      display: flex;
+      flex-direction: column;
+      justify-content: space-between;
+    }
+
+    .skill-glyph {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 15px;
+      color: var(--ink-muted);
+      margin-bottom: 4px;
+    }
+
+    .skill-col-title {
+      font-family: var(--font-mono);
+      font-size: 13px;
+      font-weight: 500;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      padding-bottom: 8px;
+      margin: 0 0 12px;
+      border-bottom: 1px solid var(--rule);
+    }
+
+    .skill-col-desc {
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 16px;
+      line-height: 1.48;
+      margin: 0 0 14px;
+      color: var(--ink);
+    }
+
+    .skill-col-syntax {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      padding: 6px 8px;
+      border: 1px solid var(--rule-muted);
+      background: var(--paper-alt);
+      margin-bottom: 12px;
+      word-break: break-word;
+    }
+
+    .skill-col-footer {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding-top: 10px;
+      border-top: 1px solid var(--rule-muted);
+      font-family: var(--font-mono);
+      font-size: 10px;
+      color: var(--ink-muted);
+    }
+
+    .inspect-link {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink);
+      text-decoration: underline;
+    }
+
+    /* =========================================================================
+       APPENDIX: DAILY LOOP & ESCAPE HATCHES LEDGER
+       ========================================================================= */
+    .appendix-grid {
+      display: grid;
+      grid-template-columns: 1fr;
+      gap: 32px;
+    }
+
+    @media (min-width: 840px) {
+      .appendix-grid {
+        grid-template-columns: 1fr 1fr;
+        gap: 0;
+      }
+      .appendix-left {
+        padding-right: 28px;
+        border-right: 1px solid var(--rule-muted);
+      }
+      .appendix-right {
+        padding-left: 28px;
+      }
+    }
+
+    .ledger-table {
+      width: 100%;
+      border-collapse: collapse;
+      font-size: 15px;
+    }
+
+    .ledger-table th, .ledger-table td {
+      text-align: left;
+      padding: 9px 6px;
+      border-bottom: 1px solid var(--rule-muted);
+      vertical-align: top;
+    }
+
+    .ledger-table th {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      border-bottom: 1px solid var(--rule);
+    }
+
+    /* =========================================================================
+       MODALS (EDITORIAL INSPECTION & SEARCH)
+       ========================================================================= */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(17, 17, 17, 0.65);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      z-index: 100;
+    }
+
+    .modal-backdrop.open {
+      display: flex;
+    }
+
+    .modal-sheet {
+      width: 100%;
+      max-width: 720px;
+      max-height: 88vh;
+      overflow-y: auto;
+      background: var(--paper);
+      color: var(--ink);
+      border: 1px solid var(--rule);
+      padding: 28px 30px;
+    }
+
+    .modal-top {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 16px;
+      padding-bottom: 14px;
+      border-bottom: 1px solid var(--rule);
+      margin-bottom: 18px;
+    }
+
+    .modal-close {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      letter-spacing: 0.12em;
+      border: 1px solid var(--rule);
+      padding: 4px 10px;
+      text-transform: uppercase;
+    }
+
+    .modal-close:hover {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .banner-pre {
+      font-family: var(--font-mono);
+      font-size: 11.5px;
+      line-height: 1.4;
+      background: var(--paper-alt);
+      border: 1px solid var(--rule-muted);
+      padding: 12px 14px;
+      overflow-x: auto;
+      margin: 0 0 18px;
+    }
+
+    .modal-section-label {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--ink-muted);
+      margin: 18px 0 6px;
+    }
+
+    .modal-list {
+      margin: 0;
+      padding-left: 20px;
+      font-size: 16px;
+    }
+
+    .modal-list li {
+      margin-bottom: 4px;
+    }
+
+    /* Quick Check Box */
+    .quiz-box {
+      margin-top: 22px;
+      border: 1px solid var(--rule);
+      padding: 16px;
+      background: var(--paper-alt);
+    }
+
+    .quiz-q {
+      font-family: var(--font-serif);
+      font-size: 17px;
+      font-weight: 500;
+      margin: 0 0 12px;
+    }
+
+    .quiz-options {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .quiz-opt {
+      text-align: left;
+      border: 1px solid var(--rule-muted);
+      background: var(--paper);
+      padding: 8px 12px;
+      font-family: var(--font-mono);
+      font-size: 12px;
+    }
+
+    .quiz-opt:hover {
+      border-color: var(--rule);
+    }
+
+    .quiz-opt.correct {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+      border-color: var(--rule);
+    }
+
+    .quiz-opt.wrong {
+      text-decoration: line-through;
+      opacity: 0.65;
+    }
+
+    .quiz-feedback {
+      margin-top: 10px;
+      font-family: var(--font-serif);
+      font-style: italic;
+      font-size: 15px;
+    }
+
+    .modal-actions {
+      margin-top: 22px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule-muted);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+    }
+
+    /* Search Modal */
+    .search-input {
+      width: 100%;
+      border: 1px solid var(--rule);
+      background: var(--paper-alt);
+      color: var(--ink);
+      padding: 10px 12px;
+      font-family: var(--font-mono);
+      font-size: 13px;
+      outline: none;
+      margin-bottom: 14px;
+    }
+
+    .search-result {
+      width: 100%;
+      text-align: left;
+      padding: 10px 8px;
+      border-bottom: 1px solid var(--rule-muted);
+      display: flex;
+      justify-content: space-between;
+      align-items: baseline;
+      gap: 12px;
+    }
+
+    .search-result:hover {
+      background: var(--inv-bg);
+      color: var(--inv-ink);
+    }
+
+    .search-result:hover .muted {
+      color: var(--inv-ink);
+      opacity: 0.8;
+    }
+
+    footer {
+      margin-top: 56px;
+      padding-top: 16px;
+      border-top: 1px solid var(--rule);
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      gap: 10px;
+      font-family: var(--font-mono);
+      font-size: 11px;
+      color: var(--ink-muted);
+    }
+  </style>
+</head>
+<body>
+  <div class="page-wrap">
+
+    <!-- =====================================================================
+         TOP MASTHEAD
+         ===================================================================== -->
+    <header>
+      <div class="double-rule-top" aria-hidden="true"></div>
+
+      <div class="utility-bar">
+        <div class="utility-date">FRIDAY, 1 JANUARY 2027</div>
+        <div class="utility-right">
+          <nav class="utility-links" aria-label="Utility navigation">
+            <a href="#appendix">TWO-TAB LOOP</a>
+            <span class="utility-sep">|</span>
+            <a href="#sandbox">SANDBOX</a>
+            <span class="utility-sep">|</span>
+            <a href="#relay-ledger">AGENTS &amp; BADGE</a>
+          </nav>
+          <div class="theme-toggle" role="group" aria-label="Color theme">
+            <button id="btn-dark" type="button" onclick="setTheme('dark')">DARK</button>
+            <button id="btn-light" type="button" onclick="setTheme('light')">LIGHT</button>
+          </div>
+        </div>
+      </div>
+
+      <div class="masthead-title">
+        <h1>BREWJUNK SKILLS</h1>
+      </div>
+
+      <nav class="stage-nav-bar" aria-label="Workflow stages">
+        <div class="stage-nav-spacer" aria-hidden="true"></div>
+        <div class="stage-nav-links">
+          <a href="#stage-1"><span class="num">1</span>BOOTSTRAP</a>
+          <a href="#stage-2"><span class="num">2</span>PLAN &amp; STATE</a>
+          <a href="#stage-3"><span class="num">3</span>BUILD &amp; DEBUG</a>
+          <a href="#stage-4"><span class="num">4</span>QUALITY &amp; SHIP</a>
+        </div>
+        <button type="button" class="search-trigger" onclick="openSearchModal()" aria-label="Search skills and files">
+          <svg width="12" height="12" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+            <circle cx="11" cy="11" r="7"></circle>
+            <line x1="20" y1="20" x2="16.65" y2="16.65"></line>
+          </svg>
+          <span>SEARCH</span>
+          <span class="keycap">/</span>
+        </button>
+      </nav>
+    </header>
+
+    <!-- =====================================================================
+         HERO MANIFESTO
+         ===================================================================== -->
+    <section class="hero">
+      <p class="hero-lead">
+        A lean, token-disciplined dual-CLI engineering system for Gemini &amp; Antigravity CLI — strict syntax gates, zero-token pre-scans, and persistent Architect &amp; Builder modes.
+      </p>
+      <div class="hero-actions">
+        <button type="button" class="btn-solid" onclick="openSkillModal('init-project')">START: /INIT-PROJECT &rarr;</button>
+        <button type="button" class="btn-outline" onclick="scrollToSandbox()">OPEN CLI SANDBOX [/]</button>
+      </div>
+    </section>
+
+    <hr class="rule-full" />
+
+    <!-- =====================================================================
+         SECTION 1: YOUR PATH INTERACTIVE NODE TRACK
+         ===================================================================== -->
+    <section class="path-section" aria-label="Skill mastery path">
+      <h2 class="path-label">YOUR PATH</h2>
+      <div class="path-scroll">
+        <div class="path-track-wrap">
+          <div class="path-groups-row">
+            <div class="path-group-header">1 BOOTSTRAP</div>
+            <div class="path-group-header">2 PLAN &amp; STATE</div>
+            <div class="path-group-header">3 BUILD &amp; DEBUG</div>
+            <div class="path-group-header">4 QUALITY &amp; SHIP</div>
+          </div>
+          <div class="path-nodes-row" id="path-nodes">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+      </div>
+
+      <div class="path-legend">
+        <span class="legend-item"><span class="legend-dot"></span> not started</span>
+        <span class="legend-item"><span class="legend-dot half"></span> inspected</span>
+        <span class="legend-item"><span class="legend-dot full"></span> done</span>
+        <span>&middot; a skill is done when you inspect it and pass its 1-question syntax check. Progress stays in this browser.</span>
+        <button type="button" class="reset-link" onclick="resetProgress()">Reset progress</button>
+      </div>
+    </section>
+
+    <hr class="rule-full" />
+
+    <!-- =====================================================================
+         SECTION 2: TWO-TAB ARCHITECTURE, .AGENT/ RELAY & LIVE CLI SANDBOX
+         ===================================================================== -->
+    <section id="sandbox" class="section-block">
+      <div class="section-head">
+        <div class="section-head-top">
+          <span class="stage-kicker">System</span>
+          <h2 class="section-title">Two-Tab Architecture &amp; Live CLI Sandbox</h2>
+        </div>
+        <p class="section-sub">
+          Test strict syntax gates, toggle persistent &lt; ARCHITECT &gt; / &lt; BUILDER &gt; modes (Shift+Tab), and inspect the .agent/ relay.
+        </p>
+      </div>
+
+      <div class="monograph-grid">
+        <!-- Left Column: Live CLI Sandbox -->
+        <div class="monograph-left">
+          <div class="sub-heading">
+            <span>ANTIGRAVITY CLI SIMULATOR</span>
+            <span class="muted">PRESS SHIFT+TAB TO FLIP ROLE</span>
+          </div>
+
+          <div class="role-switch" role="tablist" aria-label="CLI Terminal Role">
+            <button type="button" id="role-arch" class="role-btn active" onclick="setSandboxRole('ARCHITECT')">
+              <span class="role-badge">&lt; ARCHITECT &gt; [plan]</span>
+              <span class="role-desc">Tab 1 · High Model · Read-Only</span>
+            </button>
+            <button type="button" id="role-build" class="role-btn" onclick="setSandboxRole('BUILDER')">
+              <span class="role-badge">&lt; BUILDER &gt; [accept-edits]</span>
+              <span class="role-desc">Tab 2 · Med/Low · Stateless</span>
+            </button>
+          </div>
+
+          <div class="chip-row" aria-label="Quick test commands">
+            <button type="button" class="cmd-chip" onclick="runQuickCmd('/state')">/state</button>
+            <button type="button" class="cmd-chip" onclick="runQuickCmd('/state save')">/state save</button>
+            <button type="button" class="cmd-chip" onclick="runQuickCmd('/build go')">/build go</button>
+            <button type="button" class="cmd-chip" onclick="runQuickCmd('/build add login')">/build add login</button>
+            <button type="button" class="cmd-chip" onclick="runQuickCmd('/review HEAD~1')">/review HEAD~1</button>
+            <button type="button" class="cmd-chip" onclick="runQuickCmd('/ship check')">/ship check</button>
+            <button type="button" class="cmd-chip" onclick="runQuickCmd('/debug last')">/debug last</button>
+          </div>
+
+          <div class="cli-box">
+            <div id="cli-output" class="cli-output" aria-live="polite"></div>
+            <form class="cli-input-row" onsubmit="handleCliSubmit(event)">
+              <span class="cli-prompt-char">&gt;</span>
+              <input id="cli-input" class="cli-input" type="text" placeholder="Type a BrewJunk command (e.g. /state save or /build go)..." autocomplete="off" spellcheck="false" />
+              <button type="submit" class="cli-run-btn">RUN</button>
+            </form>
+            <div id="statusline-bar" class="statusline-bar"></div>
+          </div>
+        </div>
+
+        <!-- Right Column: .agent/ Relay & Persistent Agents Ledger -->
+        <div id="relay-ledger" class="monograph-right">
+          <div class="sub-heading">
+            <span>.AGENT/ RELAY &amp; PERSISTENT AGENTS</span>
+            <span class="muted">CLICK TO INSPECT</span>
+          </div>
+          <div id="ledger-list" class="ledger-list"></div>
+          <div id="spec-box" class="spec-box"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- =====================================================================
+         SECTION 3: FOUR EDITORIAL STAGE SECTIONS
+         ===================================================================== -->
+    <div id="stages-container"></div>
+
+    <!-- =====================================================================
+         APPENDIX: DAILY LOOP & ESCAPE HATCHES LEDGER
+         ===================================================================== -->
+    <hr class="rule-full" />
+    <section id="appendix" class="section-block">
+      <div class="section-head">
+        <div class="section-head-top">
+          <span class="stage-kicker">Appendix</span>
+          <h2 class="section-title">Daily Loop, Escape Hatches &amp; Installation</h2>
+        </div>
+        <p class="section-sub">
+          Zero copy-pasting between terminals. Every task stays in the 20k–45k token sweet spot.
+        </p>
+      </div>
+
+      <div class="appendix-grid">
+        <div class="appendix-left">
+          <div class="sub-heading"><span>THE 7-STEP DAILY LOOP</span></div>
+          <table class="ledger-table">
+            <thead>
+              <tr>
+                <th style="width: 34px;">#</th>
+                <th style="width: 110px;">TAB</th>
+                <th>ACTION</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono muted">1</td><td class="mono">Tab 1</td><td>New repo once: <span class="mono">/init-project</span> (and <span class="mono">/spec new &lt;topic&gt;</span> if greenfield).</td></tr>
+              <tr><td class="mono muted">2</td><td class="mono">Tab 1</td><td>Plan &amp; agree TDD seams: <span class="mono">/architect plan &lt;topic&gt;</span> &rarr; <span class="mono">/architect pack</span>.</td></tr>
+              <tr><td class="mono muted">3</td><td class="mono">Tab 2</td><td>Execute allowlist: <span class="mono">/build</span> (or <span class="mono">/build go</span>) &rarr; writes <span class="mono">.agent/LAST_RESULT.md</span>.</td></tr>
+              <tr><td class="mono muted">4</td><td class="mono">Tab 2</td><td>Test on device/browser &rarr; <span class="mono">/ship</span> &rarr; <span class="mono">/clear</span> Builder immediately.</td></tr>
+              <tr><td class="mono muted">5</td><td class="mono">Tab 1</td><td>Next slice: <span class="mono">/architect review</span> to inspect receipt &amp; <span class="mono">git diff HEAD~1</span>.</td></tr>
+              <tr><td class="mono muted">6</td><td class="mono">Tab 1</td><td>Around ~140k tokens: <span class="mono">/state save</span> &rarr; <span class="mono">/clear</span> &rarr; <span class="mono">/state resume</span>.</td></tr>
+              <tr><td class="mono muted">7</td><td class="mono">Tab 1</td><td>Milestone gates (fresh <span class="mono">/clear</span>): <span class="mono">/review &lt;ref&gt;</span>, <span class="mono">/audit</span>, <span class="mono">/security</span>.</td></tr>
+            </tbody>
+          </table>
+        </div>
+
+        <div class="appendix-right">
+          <div class="sub-heading"><span>ESCAPE HATCHES</span></div>
+          <table class="ledger-table" style="margin-bottom: 24px;">
+            <thead>
+              <tr>
+                <th style="width: 140px;">CONDITION</th>
+                <th>PROTOCOL</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr><td class="mono">2-Strike Wall</td><td>Builder writes <span class="mono">BLOCKED</span> &amp; stops. <span class="mono">/clear</span> Builder &rarr; fresh High tab <span class="mono">/debug last</span>.</td></tr>
+              <tr><td class="mono">~140k Architect</td><td>Run <span class="mono">/state save</span> &rarr; <span class="mono">/clear</span> &rarr; <span class="mono">/state resume</span>. Zero Git side-effects.</td></tr>
+              <tr><td class="mono">Builder Pause</td><td>Type <span class="mono">pause</span>. Writes <span class="mono">PAUSED</span> + remaining steps &rarr; <span class="mono">/clear</span> &rarr; Architect repacks.</td></tr>
+            </tbody>
+          </table>
+
+          <div class="sub-heading"><span>1-COMMAND INSTALL &amp; LAUNCHERS</span></div>
+          <div class="spec-box">
+            <pre>git clone https://github.com/&lt;user&gt;/brewjunk-skills.git
+cd brewjunk-skills
+.\install.ps1 -CleanLegacy
+
+# PowerShell $PROFILE launchers:
+agy-arch   # Sets &lt; ARCHITECT &gt; badge + --mode=plan
+agy-build  # Sets &lt; BUILDER &gt; badge + --mode=accept-edits</pre>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <footer>
+      <span>BREWJUNK SKILLS v1.0 &mdash; MIT LICENSE</span>
+      <span>GEMINI &amp; ANTIGRAVITY CLI NATIVE &middot; ZERO DEPENDENCIES</span>
+    </footer>
+  </div>
+
+  <!-- =======================================================================
+       EDITORIAL SKILL INSPECTION MODAL
+       ======================================================================= -->
+  <div id="skill-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" onclick="if(event.target===this) closeModals()">
+    <div class="modal-sheet" id="skill-modal-body"></div>
+  </div>
+
+  <!-- =======================================================================
+       EDITORIAL SEARCH MODAL (TRIGGERED BY '/')
+       ======================================================================= -->
+  <div id="search-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Search BrewJunk Skills" onclick="if(event.target===this) closeModals()">
+    <div class="modal-sheet">
+      <div class="modal-top">
+        <div>
+          <div class="mono muted" style="font-size:10px; letter-spacing:0.14em; text-transform:uppercase;">INDEX SEARCH</div>
+          <h3 style="margin:2px 0 0; font-weight:500; font-size:24px;">Skills, Strict Flags &amp; .agent/ Relay</h3>
+        </div>
+        <button type="button" class="modal-close" onclick="closeModals()">ESC</button>
+      </div>
+      <input id="search-input" class="search-input" type="text" placeholder="Filter by skill, flag (--inline, go, save, last), agent, or .agent/ file..." oninput="renderSearchResults()" />
+      <div id="search-results"></div>
+    </div>
+  </div>
+
+  <script>
+    /* =========================================================================
+       DATA MODEL: ALL 11 STRICT-SYNTAX SKILLS
+       ========================================================================= */
+    const SKILLS = [
+      {
+        id: 'init-project',
+        stage: 1,
+        name: '/init-project',
+        shortName: '/init-project',
+        pathMeta: '2 MODES',
+        glyph: 'init()',
+        tab: 'Tab 1',
+        tabRole: 'ARCHITECT',
+        model: 'High',
+        invoke: 'Explicit',
+        roleLabel: 'Architect // Bootstrap',
+        syntax: '/init-project [refresh]',
+        defaultCmd: '/init-project',
+        desc: '4-question stack bootstrapper that detects your language, installs zero-token local analyzers (jscpd + native linters), and writes lean AGENTS.md, GEMINI.md, CODEBASE_MAP.md, TASKS.md, and .jscpd.json.',
+        failExample: '[ERROR] Invalid argument.\nUsage: /init-project [refresh]\n  (empty) -- full 4-question bootstrap & analyzer install\n  refresh -- re-detect tools & update AGENTS.md / CODEBASE_MAP.md only',
+        scope: [
+          'Inspects ONLY repo root manifests, top-level folders, and git config — never bulk-reads source code.',
+          'Always confirms before installing global or project-local analyzers (jscpd, ruff, biome, knip, detekt, clippy).',
+          'Writes 1-line GEMINI.md pointer, AGENTS.md (<55L), CODEBASE_MAP.md (<120L), .jscpd.json, and ensures ~/.gitignore_global ignores .agent/.'
+        ],
+        quiz: {
+          q: 'Which command updates AGENTS.md and CODEBASE_MAP.md without re-running the full tool installation wizard?',
+          options: ['/init-project refresh', '/init-project --force', '/init-project update'],
+          correct: 0
+        }
+      },
+      {
+        id: 'spec',
+        stage: 1,
+        name: '/spec',
+        shortName: '/spec',
+        pathMeta: '2 VERBS',
+        glyph: 'spec()',
+        tab: 'Tab 1',
+        tabRole: 'ARCHITECT',
+        model: 'High',
+        invoke: 'Explicit',
+        roleLabel: 'Architect // Read-Only',
+        syntax: '/spec <new | update> <topic>',
+        defaultCmd: '/spec update Garden Zones v1.2',
+        desc: 'Read-only 5-question scoping interview for greenfield apps or new milestones, producing a lean SPEC.md and phased vertical-slice TASKS.md ready for /architect.',
+        failExample: '[ERROR] Missing required verb and topic.\nUsage: /spec <new | update> <topic>\n  new <topic>    -- greenfield SPEC.md + TASKS.md\n  update <topic> -- append a new milestone slice',
+        scope: [
+          'Never edits source code or runs build/test commands.',
+          'Asks max 5 sharp questions (Goal, Flows/Data, Constraints, Explicit Non-Goals, Verification Standard).',
+          'Sizes every TASKS.md slice for a single stateless Builder run.'
+        ],
+        quiz: {
+          q: 'What is the valid syntax to scope a new v1.2 milestone in an existing repo?',
+          options: ['/spec Garden Zones v1.2', '/spec update Garden Zones v1.2', '/spec --milestone Garden Zones'],
+          correct: 1
+        }
+      },
+      {
+        id: 'architect',
+        stage: 2,
+        name: '/architect',
+        shortName: '/architect',
+        pathMeta: '3 VERBS',
+        glyph: 'plan()',
+        tab: 'Tab 1',
+        tabRole: 'ARCHITECT',
+        model: 'High',
+        invoke: 'Explicit',
+        roleLabel: 'Architect // Read-Only',
+        syntax: '/architect <plan | review | pack> [context]',
+        defaultCmd: '/architect pack',
+        desc: 'Read-only orchestrator. Reads AGENTS.md, CODEBASE_MAP.md, and LAST_RESULT.md; agrees TDD seams; and packs a <45-line .agent/NEXT_TASK.md with a strict Read ONLY allowlist.',
+        failExample: '[ERROR] Missing subcommand.\nUsage: /architect <plan | review | pack> [context]\n  plan [topic] -- discuss scope, edge cases & TDD seams\n  review       -- inspect .agent/LAST_RESULT.md + git diff --stat\n  pack         -- write <45-line .agent/NEXT_TASK.md',
+        scope: [
+          'NEVER edits source code, build configs, or runs build/test commands.',
+          'Reads .agent/LAST_RESULT.md and git diff --stat before inspecting targeted hunks.',
+          'Exclusive owner of /state save and /state resume resets.'
+        ],
+        quiz: {
+          q: 'Which file is /architect allowed to write when you lock in a task for Builder?',
+          options: ['Any source file in src/', '.agent/NEXT_TASK.md (<45 lines)', '.agent/LAST_RESULT.md (<=12 lines)'],
+          correct: 1
+        }
+      },
+      {
+        id: 'state',
+        stage: 2,
+        name: '/state',
+        shortName: '/state',
+        pathMeta: '2 MODES',
+        glyph: 'S(t)',
+        tab: 'Tab 1 ONLY',
+        tabRole: 'ARCHITECT',
+        model: 'High',
+        invoke: 'Explicit',
+        roleLabel: 'Architect // Read-Only',
+        syntax: '/state <save | resume>',
+        defaultCmd: '/state save',
+        desc: 'Architect-only session checkpoint before and after /clear. Zero Git writes. Saves <40-line .agent/STATE.md; resume performs a git drift check and prints the Blueprint header.',
+        failExample: '[ERROR] Invalid or missing argument.\nUsage: /state <save | resume>\n  save   -- snapshot context to .agent/STATE.md before /clear\n  resume -- reload .agent/STATE.md after /clear with drift check',
+        scope: [
+          'Architect-only — Builder never runs /state.',
+          'Strictly read-only on Git: never commits, pushes, or closes issues.',
+          'Auto-deletes .agent/STATE.md only once resumed work begins.'
+        ],
+        quiz: {
+          q: 'What happens if you type bare /state with no argument?',
+          options: ['It overwrites .agent/STATE.md automatically', 'It halts immediately with [ERROR] and prints Usage: /state <save | resume>', 'It commits and pushes your branch'],
+          correct: 1
+        }
+      },
+      {
+        id: 'build',
+        stage: 3,
+        name: '/build',
+        shortName: '/build',
+        pathMeta: '2 MODES',
+        glyph: 'exec()',
+        tab: 'Tab 2',
+        tabRole: 'BUILDER',
+        model: 'Med / Low',
+        invoke: 'Explicit',
+        roleLabel: 'Builder // Scoped Exec',
+        syntax: '/build [go]',
+        defaultCmd: '/build go',
+        desc: 'Stateless allowlist executor. Reads ONLY AGENTS.md, .agent/NEXT_TASK.md, and Read ONLY files. Invokes /tdd if ## TDD Seams exists, runs ## Verify, and writes <=12-line .agent/LAST_RESULT.md.',
+        failExample: '[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/architect).\nUsage: /build [go]\n  (empty) -- print 3-bullet plan and wait for ok\n  go      -- execute .agent/NEXT_TASK.md immediately',
+        scope: [
+          'Circuit breaker: stops after 2 failed attempts on the same error, or immediately on "pause".',
+          'Updates CODEBASE_MAP.md only when files or public signatures change.',
+          'Always followed by manual test -> /ship -> /clear Builder.'
+        ],
+        quiz: {
+          q: 'Why does /build reject free-text like "/build add login"?',
+          options: ['To prevent bypassing Architect\'s Read ONLY allowlist in .agent/NEXT_TASK.md', 'Because Builder cannot edit files', 'Because login requires /security first'],
+          correct: 0
+        }
+      },
+      {
+        id: 'tdd',
+        stage: 3,
+        name: '/tdd',
+        shortName: '/tdd',
+        pathMeta: 'AUTO-INVOKE',
+        glyph: 'red→green',
+        tab: 'Tab 2',
+        tabRole: 'BUILDER',
+        model: 'Med / Low',
+        invoke: 'Auto',
+        roleLabel: 'Builder // Red-Green',
+        syntax: '/tdd [target]',
+        defaultCmd: '/tdd TaskScheduleCalculator',
+        desc: 'Vertical-slice red -> green TDD at locked public seams (consumes ## TDD Seams directly without re-asking). Boundary fakes only, independent literals, refactoring deferred to /review.',
+        failExample: '[ERROR] No ## TDD Seams found in .agent/NEXT_TASK.md and no target provided.\nUsage: /tdd <target>\n  (auto) -- invoked by /build when ## TDD Seams is present',
+        scope: [
+          'One failing test -> smallest green implementation -> repeat (no horizontal bulk tests).',
+          'Mock system boundaries only (network, clock, RNG, filesystem); never mock internal collaborators.',
+          'Expected values must be independent known-good literals (no tautological assertions).'
+        ],
+        quiz: {
+          q: 'Where does structural refactoring happen in the BrewJunk TDD workflow?',
+          options: ['Inside every red -> green cycle', 'Deferred to /review under the green test net', 'Never'],
+          correct: 1
+        }
+      },
+      {
+        id: 'debug',
+        stage: 3,
+        name: '/debug',
+        shortName: '/debug',
+        pathMeta: '2 MODES',
+        glyph: 'repro()',
+        tab: 'Fresh Tab',
+        tabRole: 'ARCHITECT',
+        model: 'High',
+        invoke: 'Explicit',
+        roleLabel: 'Debugger // Repro First',
+        syntax: '/debug <last | <symptom>>',
+        defaultCmd: '/debug last',
+        desc: 'Repro-first root-cause diagnosis. "last" pulls the exact blocker from .agent/LAST_RESULT.md. Enforces a fast red repro command before any theory, then minimizes and tests ranked hypotheses.',
+        failExample: '[ERROR] Missing debug target.\nUsage: /debug <last | <symptom>>\n  last      -- diagnose the BLOCKED error in .agent/LAST_RESULT.md\n  <symptom> -- describe the failing behavior or error',
+        scope: [
+          'No theorizing before a fast, deterministic red repro command exists.',
+          'Shows 3–5 ranked falsifiable hypotheses to the user before probing.',
+          'Tags every temporary log [DEBUG-xxxx] and greps to zero during teardown.'
+        ],
+        quiz: {
+          q: 'After Builder hits its 2-strike wall, what is the fastest way to hand the exact failure to a fresh High tab?',
+          options: ['/debug last', '/build go', '/state resume'],
+          correct: 0
+        }
+      },
+      {
+        id: 'review',
+        stage: 4,
+        name: '/review',
+        shortName: '/review',
+        pathMeta: '2 AXES',
+        glyph: 'A ⊥ B',
+        tab: 'Tab 1 (Fresh)',
+        tabRole: 'ARCHITECT',
+        model: 'High',
+        invoke: 'Explicit',
+        roleLabel: 'Reviewer // Blind 2-Axis',
+        syntax: '/review <git-ref> [--inline]',
+        defaultCmd: '/review HEAD~1',
+        desc: 'Blind 2-axis diff review with a fresh-context gate. Prints Pass 1 (Standards: AGENTS.md + MY_STYLE.md + Fowler smells) completely BEFORE reading Pass 2 (Spec).',
+        failExample: '[ERROR] Missing required <git-ref>.\nUsage: /review <git-ref> [--inline]\n  <git-ref> -- commit SHA, tag, main, or HEAD~N\n  --inline  -- bypass the fresh-context gate',
+        scope: [
+          'Pauses to warn about author bias if the current thread edited code (unless --inline is passed).',
+          'Never merges or cross-ranks Standards and Spec findings.',
+          'Checks #issue, .agent/NEXT_TASK.md, and SPEC.md in Pass 2 only.'
+        ],
+        quiz: {
+          q: 'Why does /review print ## Standards completely before reading the Spec?',
+          options: ['To save tokens', 'To prevent spec confirmation bias during the Standards pass', 'Because git diff hides specs'],
+          correct: 1
+        }
+      },
+      {
+        id: 'audit',
+        stage: 4,
+        name: '/audit',
+        shortName: '/audit',
+        pathMeta: '4 SCOPES',
+        glyph: 'scan()',
+        tab: 'Tab 1',
+        tabRole: 'ARCHITECT',
+        model: 'High',
+        invoke: 'Explicit',
+        roleLabel: 'Architect // Zero-Token',
+        syntax: '/audit [dupes | lint | style]',
+        defaultCmd: '/audit dupes',
+        desc: 'Zero-token codebase hygiene audit. Runs jscpd (honoring .jscpd.json), largest-file scan, native dead-code linters, and bloat grep first, then writes tiered .agent/AUDIT_REPORT.md.',
+        failExample: '[ERROR] Invalid scope.\nUsage: /audit [dupes | lint | style]\n  (empty) -- full zero-token hygiene sweep\n  dupes | lint | style -- focused single scanner pass',
+        scope: [
+          'Never edits source files directly or bulk-reads the codebase.',
+          'Opens ONLY flagged file:line hunks to filter framework false positives.',
+          'Groups max 15 findings into Tiers 1–3 + Skip List for user selection.'
+        ],
+        quiz: {
+          q: 'Which static scanner does /audit run first for cross-language duplicate detection?',
+          options: ['jscpd (honoring .jscpd.json)', 'git bisect', 'grep -r TODO'],
+          correct: 0
+        }
+      },
+      {
+        id: 'security',
+        stage: 4,
+        name: '/security',
+        shortName: '/security',
+        pathMeta: '3 SCOPES',
+        glyph: 'sec()',
+        tab: 'Tab 1',
+        tabRole: 'ARCHITECT',
+        model: 'High',
+        invoke: 'Explicit',
+        roleLabel: 'Architect // Security',
+        syntax: '/security [secrets | deps]',
+        defaultCmd: '/security secrets',
+        desc: 'Zero-token secret/config/dependency triage + selective boundary inspection (storage, network, AI prompts, release build) writing severity-ranked .agent/SECURITY_AUDIT.md.',
+        failExample: '[ERROR] Invalid scope.\nUsage: /security [secrets | deps]\n  (empty) -- full attack-surface audit\n  secrets -- fast leak, .gitignore & config sweep\n  deps    -- dependency & permission check',
+        scope: [
+          'Always redacts discovered keys or tokens as <REDACTED>.',
+          'Inspects only security-relevant boundary files.',
+          'Groups findings into Pass 1 (Critical/High) and Pass 2 (Medium/Low).'
+        ],
+        quiz: {
+          q: 'How must /security display any discovered API key or credential in .agent/SECURITY_AUDIT.md?',
+          options: ['Print the full key for verification', 'Show file:line + <REDACTED>', 'Delete the file automatically'],
+          correct: 1
+        }
+      },
+      {
+        id: 'ship',
+        stage: 4,
+        name: '/ship',
+        shortName: '/ship',
+        pathMeta: '3 MODES',
+        glyph: 'git↗',
+        tab: 'Tab 2',
+        tabRole: 'BUILDER',
+        model: 'Med / Low',
+        invoke: 'Explicit',
+        roleLabel: 'Builder // Git Ship',
+        syntax: '/ship [check | release]',
+        defaultCmd: '/ship check',
+        desc: 'Diff & secret guard (explicit staging, never blind git add -A), smart verify (reuses fresh PASS in LAST_RESULT.md if tree unchanged), Conventional Commit, push, and optional release check.',
+        failExample: '[ERROR] Invalid mode.\nUsage: /ship [check | release]\n  (empty) -- verify, commit & push\n  check   -- read-only dry-run (status, diff, secret scan)\n  release -- commit, push & guided tag/release flow',
+        scope: [
+          'Never force-pushes, never commits secrets, never tags without confirmation.',
+          'Skips redundant build runs when .agent/LAST_RESULT.md shows PASS on the exact tree.',
+          'Ends with reminder: Run /clear in Builder.'
+        ],
+        quiz: {
+          q: 'Which /ship mode runs a read-only dry-run (status, diff, secret scan) without committing?',
+          options: ['/ship --dry-run', '/ship check', '/ship verify'],
+          correct: 1
+        }
+      }
+    ];
+
+    const STAGES = [
+      { num: 1, id: 'stage-1', title: 'Bootstrap & Scoping', sub: 'Detect stack, install zero-token local analyzers, and lock in lean project contracts.', cols: 'cols-2' },
+      { num: 2, id: 'stage-2', title: 'Planning & Session State', sub: 'Read-only architectural planning, TDD seam agreement, and drift-checked /clear resets.', cols: 'cols-2' },
+      { num: 3, id: 'stage-3', title: 'Scoped Execution & Root-Cause Debugging', sub: 'Stateless allowlist building, vertical-slice TDD, and repro-first bug diagnosis.', cols: 'cols-3' },
+      { num: 4, id: 'stage-4', title: 'Quality Gates & Shipping', sub: 'Unbiased blind reviews, zero-token hygiene and security sweeps, and safe Git shipping.', cols: 'cols-4' }
+    ];
+
+    const RELAY_LEDGER = [
+      {
+        id: 'next-task',
+        name: '.agent/NEXT_TASK.md',
+        meta: 'Arch → Build · <45L',
+        desc: 'The strict execution brief written by Architect and consumed by Builder.',
+        snippet: `## Goal\n## Suggested Model (Low | Medium | High)\n## Read ONLY\n- exact/file/paths/only.kt\n## Steps\n## Guardrails\n## Verify\n## TDD Seams (optional -> Invoke /tdd)`
+      },
+      {
+        id: 'last-result',
+        name: '.agent/LAST_RESULT.md',
+        meta: 'Build → Arch · <=12L',
+        desc: 'Compact receipt written by Builder so Architect never ingests raw build logs.',
+        snippet: `Status: PASS | BLOCKED | PAUSED\nBase Commit: f6ebdaf\nFiles Changed: SplashTiming.kt, SplashScreen.kt\nVerify Command & Result: gradlew testDebugUnitTest -q (EXIT 0)\nNotes / Next: Ready for on-device rotation test.`
+      },
+      {
+        id: 'state-md',
+        name: '.agent/STATE.md',
+        meta: 'Arch Only · <40L',
+        desc: 'Read-only session checkpoint across /clear. Auto-deleted once resumed work starts.',
+        snippet: `## Repo Snapshot (branch, HEAD sha, dirty count)\n## Goal\n## Locked Decisions & Dead Ends\n## Key Files (max 5)\n## Next Step\n## Constraints`
+      },
+      {
+        id: 'audit-report',
+        name: '.agent/AUDIT_REPORT.md',
+        meta: '/audit · Max 15',
+        desc: 'Prioritized output from zero-token jscpd + native linter pre-scans.',
+        snippet: `Tier 1 — Safe Deletions (dead code, unused helpers)\nTier 2 — High-Value Deduplication (shared helpers)\nTier 3 — Style & Readability (MY_STYLE.md drift)\nSkip List — Churn not worth taking right now`
+      },
+      {
+        id: 'security-audit',
+        name: '.agent/SECURITY_AUDIT.md',
+        meta: '/security · C/H/M/L',
+        desc: 'Redacted attack-surface findings grouped into Pass 1 (C/H) and Pass 2 (M/L).',
+        snippet: `C-1 / H-1 / M-1 / L-1\n- Exact file:line (secrets shown as <REDACTED>)\n- Concrete exploit / impact\n- Minimal, actionable fix`
+      },
+      {
+        id: 'agent-arch',
+        name: '~/.gemini/config/agents/architect/agent.md',
+        meta: 'Persistent Agent',
+        desc: 'Keeps Tab 1 permanently locked in read-only Architect mode via /agents.',
+        snippet: `---\nname: architect\ndescription: Read-only project architect.\n---\nNEVER edit source code or run build/git-write commands.\nWrite ONLY to .agent/*, SPEC.md, and TASKS.md.`
+      },
+      {
+        id: 'agent-build',
+        name: '~/.gemini/config/agents/builder/agent.md',
+        meta: 'Persistent Agent',
+        desc: 'Keeps Tab 2 locked to allowlist execution, 2-strike stop, and /ship.',
+        snippet: `---\nname: builder\ndescription: Stateless scoped executor.\n---\nRead ONLY AGENTS.md, .agent/NEXT_TASK.md & ## Read ONLY.\nStop after 2 failed attempts or "pause". Never run /state.`
+      },
+      {
+        id: 'statusline',
+        name: 'statusline.ps1 + agy-arch / agy-build',
+        meta: 'Live CLI Badge',
+        desc: 'Renders < ARCHITECT > or < BUILDER > directly beneath the > prompt box and syncs on Shift+Tab.',
+        snippet: `# settings.json -> statusLine.stack_with_default = true\nfunction agy-arch  { $env:BREWJUNK_ROLE="ARCHITECT"; agy --mode=plan @args }\nfunction agy-build { $env:BREWJUNK_ROLE="BUILDER";   agy --mode=accept-edits @args }`
+      }
+    ];
+
+    /* =========================================================================
+       STATE & PERSISTENCE (THEME + PROGRESS)
+       ========================================================================= */
+    const STORAGE_KEY_PROGRESS = 'brewjunk_skills_progress_v1';
+    const STORAGE_KEY_THEME = 'brewjunk_skills_theme_v1';
+
+    let progress = {}; // { [skillId]: 'inspected' | 'done' }
+    let sandboxRole = 'ARCHITECT';
+    let activeLedgerId = 'next-task';
+
+    function loadState() {
+      try {
+        const saved = localStorage.getItem(STORAGE_KEY_PROGRESS);
+        if (saved) progress = JSON.parse(saved);
+      } catch (e) { progress = {}; }
+
+      const savedTheme = localStorage.getItem(STORAGE_KEY_THEME) || 'light';
+      setTheme(savedTheme, false);
+    }
+
+    function saveProgress() {
+      try {
+        localStorage.setItem(STORAGE_KEY_PROGRESS, JSON.stringify(progress));
+      } catch (e) {}
+    }
+
+    function markSkill(id, status) {
+      if (status === 'inspected' && progress[id] === 'done') return;
+      progress[id] = status;
+      saveProgress();
+      renderPathTrack();
+      renderStages();
+    }
+
+    function resetProgress() {
+      progress = {};
+      saveProgress();
+      renderPathTrack();
+      renderStages();
+    }
+
+    function setTheme(theme, persist = true) {
+      document.documentElement.setAttribute('data-theme', theme);
+      document.getElementById('btn-dark').classList.toggle('active', theme === 'dark');
+      document.getElementById('btn-light').classList.toggle('active', theme === 'light');
+      if (persist) {
+        try { localStorage.setItem(STORAGE_KEY_THEME, theme); } catch (e) {}
+      }
+    }
+
+    /* =========================================================================
+       RENDER: YOUR PATH NODE TRACK
+       ========================================================================= */
+    function renderPathTrack() {
+      const wrap = document.getElementById('path-nodes');
+      wrap.innerHTML = `<div class="path-line" aria-hidden="true"></div>` + SKILLS.map(s => {
+        const st = progress[s.id] || '';
+        return `
+          <button type="button" class="path-node" onclick="openSkillModal('${s.id}')" title="Inspect ${s.name}">
+            <span class="node-circle ${st}" aria-label="${st || 'not started'}"></span>
+            <span class="node-title">${s.shortName}</span>
+            <span class="node-meta">${s.pathMeta}</span>
+          </button>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       RENDER: FOUR EDITORIAL STAGES
+       ========================================================================= */
+    function getStatusGlyph(id) {
+      const st = progress[id];
+      if (st === 'done') return '● done';
+      if (st === 'inspected') return '◐ inspected';
+      return '○ not started';
+    }
+
+    function renderStages() {
+      const container = document.getElementById('stages-container');
+      container.innerHTML = STAGES.map(stage => {
+        const items = SKILLS.filter(s => s.stage === stage.num);
+        return `
+          <hr class="rule-full" />
+          <section id="${stage.id}" class="section-block">
+            <div class="section-head">
+              <div class="section-head-top">
+                <span class="stage-kicker">Stage ${stage.num}</span>
+                <h2 class="section-title">${stage.title}</h2>
+              </div>
+              <p class="section-sub">${stage.sub}</p>
+            </div>
+            <div class="stage-grid ${stage.cols}">
+              ${items.map(s => `
+                <article class="skill-col">
+                  <div>
+                    <div class="skill-glyph">${s.glyph}</div>
+                    <h3 class="skill-col-title">${s.name}</h3>
+                    <p class="skill-col-desc">${s.desc}</p>
+                    <div class="skill-col-syntax">${escapeHtml(s.syntax)}</div>
+                  </div>
+                  <div class="skill-col-footer">
+                    <span>${s.tab} &middot; ${s.model} &middot; ${s.invoke}</span>
+                    <span>${getStatusGlyph(s.id)} &middot; <button type="button" class="inspect-link" onclick="openSkillModal('${s.id}')">Inspect &rarr;</button></span>
+                  </div>
+                </article>
+              `).join('')}
+            </div>
+          </section>
+        `;
+      }).join('');
+    }
+
+    /* =========================================================================
+       RENDER: .AGENT/ RELAY & PERSISTENT AGENTS LEDGER
+       ========================================================================= */
+    function renderLedger() {
+      const list = document.getElementById('ledger-list');
+      list.innerHTML = RELAY_LEDGER.map(item => `
+        <button type="button" class="ledger-item ${item.id === activeLedgerId ? 'active' : ''}" onclick="selectLedger('${item.id}')">
+          <span class="ledger-name">${escapeHtml(item.name)}</span>
+          <span class="ledger-meta">${escapeHtml(item.meta)}</span>
+        </button>
+      `).join('');
+
+      const active = RELAY_LEDGER.find(x => x.id === activeLedgerId);
+      document.getElementById('spec-box').innerHTML = `
+        <div class="spec-box-title">${escapeHtml(active.name)}</div>
+        <p class="spec-box-desc">${escapeHtml(active.desc)}</p>
+        <pre>${escapeHtml(active.snippet)}</pre>
+      `;
+    }
+
+    function selectLedger(id) {
+      activeLedgerId = id;
+      renderLedger();
+    }
+
+    /* =========================================================================
+       LIVE CLI SYNTAX SANDBOX (STRICT ARGUMENT GATES)
+       ========================================================================= */
+    function makeBanner(cmdLabel, roleLabel) {
+      const line2 = `  >> BREWJUNK SKILLS  |  ${cmdLabel}`;
+      const line3 = `  -- [${roleLabel}] `.padEnd(50, '-');
+      return [
+        '==================================================',
+        line2,
+        line3,
+        '=================================================='
+      ].join('\n');
+    }
+
+    function setSandboxRole(role) {
+      sandboxRole = role;
+      document.getElementById('role-arch').classList.toggle('active', role === 'ARCHITECT');
+      document.getElementById('role-build').classList.toggle('active', role === 'BUILDER');
+      renderStatusline();
+    }
+
+    function renderStatusline() {
+      const bar = document.getElementById('statusline-bar');
+      if (sandboxRole === 'ARCHITECT') {
+        bar.innerHTML = `<span><span class="statusline-badge">&lt; ARCHITECT &gt;</span>  [plan]  GardenControl</span><span>ctx 24%</span>`;
+      } else {
+        bar.innerHTML = `<span><span class="statusline-badge">&lt; BUILDER &gt;</span>  [accept-edits]  GardenControl</span><span>ctx 11%</span>`;
+      }
+    }
+
+    function evaluateCliCommand(raw) {
+      const trimmed = raw.trim();
+      if (!trimmed) return;
+      const parts = trimmed.split(/\s+/);
+      const cmd = parts[0].toLowerCase();
+      const args = parts.slice(1);
+      const skill = SKILLS.find(s => s.name === cmd);
+
+      if (!skill) {
+        return `Unknown command: ${trimmed}\nTry one of: /init-project, /spec, /architect, /state, /build, /tdd, /debug, /review, /audit, /security, /ship`;
+      }
+
+      // Mark inspected when tested
+      markSkill(skill.id, 'inspected');
+
+      // Validate strict syntax gates per skill
+      if (cmd === '/state') {
+        if (args.length !== 1 || !['save', 'resume'].includes(args[0])) {
+          return `${makeBanner('/state', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        const receipt = args[0] === 'save'
+          ? `Saved .agent/STATE.md (main @ f6ebdaf, clean).\nRun /clear, then /state resume.`
+          : `Loaded .agent/STATE.md — Git drift: None.\nGoal: Polish GardenControl & ship brewjunk-skills.\nReady to proceed with Next Step, or pick another item?`;
+        return `${makeBanner(`/state ${args[0]}`, skill.roleLabel)}\n${receipt}`;
+      }
+
+      if (cmd === '/build') {
+        if (args.length > 1 || (args.length === 1 && args[0] !== 'go')) {
+          return `${makeBanner('/build', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        const receipt = args[0] === 'go'
+          ? `Reading ONLY AGENTS.md, .agent/NEXT_TASK.md, and 2 allowlisted files...\nVerify: .\\gradlew.bat testDebugUnitTest -q -> PASS (EXIT 0)\nWrote .agent/LAST_RESULT.md (9 lines). Next: Test -> /ship -> /clear.`
+          : `3-Bullet Plan (from .agent/NEXT_TASK.md):\n1. Update SplashTiming.kt with 8s fallback.\n2. Run pure-JVM unit tests.\n3. Write .agent/LAST_RESULT.md.\nReply "ok" to proceed (or use /build go).`;
+        return `${makeBanner(trimmed, skill.roleLabel)}\n${receipt}`;
+      }
+
+      if (cmd === '/ship') {
+        if (args.length > 1 || (args.length === 1 && !['check', 'release'].includes(args[0]))) {
+          return `${makeBanner('/ship', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        const mode = args[0] || 'default';
+        const receipt = mode === 'check'
+          ? `[DRY-RUN] Branch: main (up to date) | Modified: 2 files | Secrets scan: 0 hits.\nSmart Verify: .agent/LAST_RESULT.md PASS matches HEAD.`
+          : mode === 'release'
+          ? `Verified, committed, pushed. Latest tag: v1.0-mvp.\nSuggested next tag: v1.1.0 — Confirm before creating tag? [y/N]`
+          : `Smart Verify: Reused fresh PASS in .agent/LAST_RESULT.md.\nShipped: a91c302 feat: polish splash timing & dark fade\nNext: Run /clear in Builder.`;
+        return `${makeBanner(trimmed, skill.roleLabel)}\n${receipt}`;
+      }
+
+      if (cmd === '/review') {
+        const inline = args.includes('--inline');
+        const refs = args.filter(a => a !== '--inline');
+        if (refs.length !== 1) {
+          return `${makeBanner('/review', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        return `${makeBanner(trimmed, skill.roleLabel)}\nPinned merge-base: ${refs[0]} (${inline ? 'inline bypass' : 'fresh session OK'})\n## Standards (Blind Pass 1): 0 hard violations, 1 possible Duplicated Code.\n## Spec (Pass 2): 0 missing, 0 scope creep, 0 wrong behavior.`;
+      }
+
+      if (cmd === '/init-project') {
+        if (args.length > 1 || (args.length === 1 && args[0] !== 'refresh')) {
+          return `${makeBanner('/init-project', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        return `${makeBanner(trimmed, skill.roleLabel)}\nDetected: Kotlin/Android (Gradle) | Tools: jscpd v5, lintDebug.\nPresenting 4-question check-in with pre-filled defaults... Reply "ok" to write AGENTS.md, GEMINI.md, CODEBASE_MAP.md & .jscpd.json.`;
+      }
+
+      if (cmd === '/audit') {
+        if (args.length > 1 || (args.length === 1 && !['dupes', 'lint', 'style'].includes(args[0]))) {
+          return `${makeBanner('/audit', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        return `${makeBanner(trimmed, skill.roleLabel)}\nZero-token pre-scan complete (${args[0] || 'full'}): jscpd -> 2 clones, lintDebug -> 1 unused helper.\nWrote .agent/AUDIT_REPORT.md (Tier 1: 1, Tier 2: 2, Tier 3: 1). Pick a tier to pack.`;
+      }
+
+      if (cmd === '/security') {
+        if (args.length > 1 || (args.length === 1 && !['secrets', 'deps'].includes(args[0]))) {
+          return `${makeBanner('/security', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        return `${makeBanner(trimmed, skill.roleLabel)}\nZero-token surface triage (${args[0] || 'full'}): 0 leaked keys, 0 cleartext URLs.\nWrote .agent/SECURITY_AUDIT.md (Critical: 0, High: 0, Medium: 1, Low: 2).`;
+      }
+
+      if (cmd === '/architect') {
+        if (args.length === 0 || !['plan', 'review', 'pack'].includes(args[0])) {
+          return `${makeBanner('/architect', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        const verb = args[0];
+        const receipt = verb === 'pack'
+          ? `Packed .agent/NEXT_TASK.md (38 lines, strict Read ONLY allowlist) -- run /build in Builder.`
+          : verb === 'review'
+          ? `Read .agent/LAST_RESULT.md (PASS) & git diff --stat (2 files, +44/-12). Ready for next slice.`
+          : `Planning "${args.slice(1).join(' ') || 'next milestone'}" — read AGENTS.md & CODEBASE_MAP.md. Let's confirm TDD seams.`;
+        return `${makeBanner(`/architect ${verb}`, skill.roleLabel)}\n${receipt}`;
+      }
+
+      if (cmd === '/spec') {
+        if (args.length < 2 || !['new', 'update'].includes(args[0])) {
+          return `${makeBanner('/spec', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        return `${makeBanner(`/spec ${args[0]}`, skill.roleLabel)}\nScoping "${args.slice(1).join(' ')}" — 5 quick questions (Goal, Flows, Constraints, Non-Goals, Verification) before writing SPEC.md & TASKS.md.`;
+      }
+
+      if (cmd === '/debug') {
+        if (args.length === 0) {
+          return `${makeBanner('/debug', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        const target = args[0] === 'last' ? 'BLOCKED error from .agent/LAST_RESULT.md' : `"${args.join(' ')}"`;
+        return `${makeBanner(trimmed, skill.roleLabel)}\nPhase 1 (Red Repro First) for ${target}.\nConstructing fast deterministic failing command before generating 3–5 ranked hypotheses...`;
+      }
+
+      if (cmd === '/tdd') {
+        if (args.length === 0) {
+          return `${makeBanner('/tdd', skill.roleLabel)}\n${skill.failExample}`;
+        }
+        return `${makeBanner(trimmed, skill.roleLabel)}\nProposing public seam for ${args.join(' ')} (catches/misses) before starting Red -> Green vertical slice #1.`;
+      }
+    }
+
+    function handleCliSubmit(e) {
+      e.preventDefault();
+      const input = document.getElementById('cli-input');
+      const val = input.value.trim();
+      if (!val) return;
+      const out = document.getElementById('cli-output');
+      out.textContent = evaluateCliCommand(val);
+      out.scrollTop = 0;
+    }
+
+    function runQuickCmd(cmd) {
+      const input = document.getElementById('cli-input');
+      input.value = cmd;
+      const out = document.getElementById('cli-output');
+      out.textContent = evaluateCliCommand(cmd);
+      out.scrollTop = 0;
+    }
+
+    function scrollToSandbox() {
+      document.getElementById('sandbox').scrollIntoView({ behavior: 'smooth' });
+      setTimeout(() => document.getElementById('cli-input').focus(), 350);
+    }
+
+    /* =========================================================================
+       EDITORIAL SKILL INSPECTION MODAL & 1-QUESTION QUICK CHECK
+       ========================================================================= */
+    function openSkillModal(id) {
+      const s = SKILLS.find(x => x.id === id);
+      if (!s) return;
+      markSkill(s.id, 'inspected');
+
+      const body = document.getElementById('skill-modal-body');
+      body.innerHTML = `
+        <div class="modal-top">
+          <div>
+            <div class="mono muted" style="font-size:10px; letter-spacing:0.14em; text-transform:uppercase;">
+              STAGE ${s.stage} &middot; ${s.tab} &middot; ${s.model} &middot; ${s.invoke}
+            </div>
+            <h3 id="modal-title" style="margin:2px 0 0; font-weight:500; font-size:28px;">${s.name}</h3>
+          </div>
+          <button type="button" class="modal-close" onclick="closeModals()">ESC</button>
+        </div>
+
+        <pre class="banner-pre">${escapeHtml(makeBanner(s.name, s.roleLabel))}</pre>
+
+        <p style="margin:0 0 14px; font-style:italic; font-size:18px;">${escapeHtml(s.desc)}</p>
+
+        <div class="modal-section-label">STRICT SYNTAX GRAMMAR &amp; FAIL-FAST GATE</div>
+        <div class="skill-col-syntax" style="margin-bottom:8px;">${escapeHtml(s.syntax)}</div>
+        <pre class="banner-pre" style="margin-bottom:14px;">${escapeHtml(s.failExample)}</pre>
+
+        <div class="modal-section-label">STRICT SCOPE &amp; WORKFLOW</div>
+        <ul class="modal-list">
+          ${s.scope.map(line => `<li>${escapeHtml(line)}</li>`).join('')}
+        </ul>
+
+        <div class="quiz-box">
+          <div class="mono muted" style="font-size:10px; letter-spacing:0.14em; text-transform:uppercase; margin-bottom:6px;">
+            1-QUESTION SYNTAX CHECK (${progress[s.id] === 'done' ? '● DONE' : 'PASS TO MARK ● DONE'})
+          </div>
+          <p class="quiz-q">${escapeHtml(s.quiz.q)}</p>
+          <div class="quiz-options" id="quiz-options">
+            ${s.quiz.options.map((opt, idx) => `
+              <button type="button" class="quiz-opt" onclick="answerQuiz('${s.id}', ${idx}, this)">${escapeHtml(opt)}</button>
+            `).join('')}
+          </div>
+          <div id="quiz-feedback" class="quiz-feedback"></div>
+        </div>
+
+        <div class="modal-actions">
+          <span class="mono muted" style="font-size:11px;">Status: ${getStatusGlyph(s.id)}</span>
+          <button type="button" class="btn-solid" onclick="testInSandbox('${s.id}')">TEST IN CLI SANDBOX &rarr;</button>
+        </div>
+      `;
+
+      document.getElementById('skill-modal').classList.add('open');
+    }
+
+    function answerQuiz(skillId, idx, btnEl) {
+      const s = SKILLS.find(x => x.id === skillId);
+      const fb = document.getElementById('quiz-feedback');
+      const allBtns = document.querySelectorAll('#quiz-options .quiz-opt');
+      allBtns.forEach(b => b.classList.remove('correct', 'wrong'));
+
+      if (idx === s.quiz.correct) {
+        btnEl.classList.add('correct');
+        markSkill(skillId, 'done');
+        fb.textContent = 'Correct — marked ● done on YOUR PATH.';
+      } else {
+        btnEl.classList.add('wrong');
+        fb.textContent = 'Not quite — review the strict syntax gate above and try again.';
+      }
+    }
+
+    function testInSandbox(skillId) {
+      const s = SKILLS.find(x => x.id === skillId);
+      closeModals();
+      setSandboxRole(s.tabRole);
+      runQuickCmd(s.defaultCmd);
+      scrollToSandbox();
+    }
+
+    /* =========================================================================
+       EDITORIAL SEARCH MODAL ('/')
+       ========================================================================= */
+    function openSearchModal() {
+      document.getElementById('search-modal').classList.add('open');
+      const input = document.getElementById('search-input');
+      input.value = '';
+      renderSearchResults();
+      setTimeout(() => input.focus(), 30);
+    }
+
+    function renderSearchResults() {
+      const q = document.getElementById('search-input').value.trim().toLowerCase();
+      const wrap = document.getElementById('search-results');
+
+      const skillHits = SKILLS.filter(s =>
+        !q ||
+        s.name.toLowerCase().includes(q) ||
+        s.syntax.toLowerCase().includes(q) ||
+        s.desc.toLowerCase().includes(q) ||
+        s.tab.toLowerCase().includes(q)
+      ).map(s => `
+        <button type="button" class="search-result" onclick="closeModals(); openSkillModal('${s.id}')">
+          <span><strong class="mono">${escapeHtml(s.name)}</strong> <span class="mono muted" style="font-size:11px;">${escapeHtml(s.syntax)}</span></span>
+          <span class="mono muted" style="font-size:10px;">${s.tab}</span>
+        </button>
+      `);
+
+      const ledgerHits = RELAY_LEDGER.filter(l =>
+        !q ||
+        l.name.toLowerCase().includes(q) ||
+        l.desc.toLowerCase().includes(q) ||
+        l.snippet.toLowerCase().includes(q)
+      ).map(l => `
+        <button type="button" class="search-result" onclick="closeModals(); selectLedger('${l.id}'); document.getElementById('relay-ledger').scrollIntoView({behavior:'smooth'});">
+          <span><strong class="mono">${escapeHtml(l.name)}</strong> <span class="italic muted" style="font-size:14px;">— ${escapeHtml(l.desc)}</span></span>
+          <span class="mono muted" style="font-size:10px;">${escapeHtml(l.meta)}</span>
+        </button>
+      `);
+
+      const all = [...skillHits, ...ledgerHits];
+      wrap.innerHTML = all.length ? all.join('') : `<p class="italic muted" style="padding:12px 0;">No matching skills, flags, or relay files.</p>`;
+    }
+
+    function closeModals() {
+      document.getElementById('skill-modal').classList.remove('open');
+      document.getElementById('search-modal').classList.remove('open');
+    }
+
+    function escapeHtml(str) {
+      return String(str)
+        .replace(/&/g, '&amp;')
+        .replace(/</g, '&lt;')
+        .replace(/>/g, '&gt;')
+        .replace(/"/g, '&quot;');
+    }
+
+    /* =========================================================================
+       KEYBOARD SHORTCUTS ('/', 'Esc', 'Shift+Tab')
+       ========================================================================= */
+    document.addEventListener('keydown', (e) => {
+      const tag = (document.activeElement && document.activeElement.tagName) || '';
+      const isTyping = tag === 'INPUT' || tag === 'TEXTAREA';
+
+      if (e.key === 'Escape') {
+        closeModals();
+        return;
+      }
+
+      if (e.key === '/' && !isTyping) {
+        e.preventDefault();
+        openSearchModal();
+        return;
+      }
+
+      if (e.key === 'Tab' && e.shiftKey) {
+        e.preventDefault();
+        setSandboxRole(sandboxRole === 'ARCHITECT' ? 'BUILDER' : 'ARCHITECT');
+      }
+    });
+
+    /* =========================================================================
+       INIT
+       ========================================================================= */
+    loadState();
+    renderPathTrack();
+    renderStages();
+    renderLedger();
+    renderStatusline();
+    runQuickCmd('/state');
+  </script>
+</body>
+</html>

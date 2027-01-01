@@ -1,13 +1,9 @@
 # brewjunk-skills
 
-A lean, token-disciplined **Dual-CLI Software Engineering Workflow** for **Gemini CLI**.
+A lean, token-disciplined **Dual-CLI Software Engineering System** for **Gemini & Antigravity CLI** — featuring strict command syntax gates, persistent `architect` / `builder` custom agents, a live `< ARCHITECT >` / `< BUILDER >` status line badge, and zero-token static pre-scans.
 
-Most AI coding setups dump huge prompt libraries into context and let one overloaded agent wander across 30 files. `brewjunk-skills` splits the job into two focused terminals connected by tiny scratch files inside a globally ignored `.agent/` folder:
-
-- **Tab 1 — Architect (`High` model, Read-Only):** Plans architecture, scopes specs, reviews diffs, runs zero-token audits, owns session resets, and writes tight `< 45`-line execution briefs to `.agent/NEXT_TASK.md`.
-- **Tab 2 — Builder (`Medium`/`Low` model, Stateless):** Reads **only** the allowlisted files in `.agent/NEXT_TASK.md`, implements (using vertical-slice TDD when requested), verifies, writes a `<= 12`-line receipt to `.agent/LAST_RESULT.md`, ships via Git, and `/clear`s every task.
-
-Built and battle-tested shipping real software — cutting typical multi-file task context from 80k+ tokens down to ~25k–45k tokens with zero copy-pasting between tabs.
+- **Tab 1 — `< ARCHITECT >` (`High` model, Read-Only):** Plans architecture, scopes specs, reviews diffs, runs zero-token audits, owns `/state` resets, and writes tight `< 45`-line execution briefs to `.agent/NEXT_TASK.md`.
+- **Tab 2 — `< BUILDER >` (`Medium`/`Low` model, Stateless):** Reads **only** the allowlisted files in `.agent/NEXT_TASK.md`, implements (using vertical-slice TDD when requested), verifies, writes a `<= 12`-line receipt to `.agent/LAST_RESULT.md`, ships via `/ship`, and `/clear`s every task.
 
 ---
 
@@ -17,8 +13,7 @@ Built and battle-tested shipping real software — cutting typical multi-file ta
 ```powershell
 git clone https://github.com/<your-username>/brewjunk-skills.git
 cd brewjunk-skills
-.\install.ps1            # Links skills via zero-admin Junctions + sets MY_STYLE.md & global gitignore
-# Optional: .\install.ps1 -CleanLegacy
+.\install.ps1 -CleanLegacy
 ```
 
 **macOS / Linux:**
@@ -28,39 +23,35 @@ cd brewjunk-skills
 chmod +x install.sh && ./install.sh
 ```
 
-Then edit `~/.gemini/MY_STYLE.md` to lock in your personal coding taste across every repo.
+What the installer sets up:
+1. Links all **11 strict-syntax skills** into `~/.gemini/skills/` (zero-admin Junctions on Windows, symlinks on macOS/Linux).
+2. Links the **2 persistent custom agents** (`architect`, `builder`) into `~/.gemini/config/agents/`.
+3. Installs the live `< ARCHITECT >` / `< BUILDER >` **status line** script and safely merges `statusLine` into `~/.gemini/antigravity-cli/settings.json` (with `.bak` backup).
+4. Creates `~/.gemini/MY_STYLE.md` (preserving any existing file) and ensures `~/.gitignore_global` ignores `.agent/`.
+
+Optional: dot-source `cli/profile-helpers.ps1` in your PowerShell `$PROFILE` to unlock `agy-arch` and `agy-build` one-command tab launchers.
 
 ---
 
-## The 11 Skills
+## The 11 Strict-Syntax Skills
 
-| Skill | Tab | Model Tier | Purpose |
+Every skill validates its arguments before reading files or running shell commands. Invalid or missing arguments fail fast with `[ERROR]` and `Usage:`.
+
+| Skill | Strict Syntax | Tab & Tier | Purpose |
 | :--- | :--- | :--- | :--- |
-| `/init-project` | Tab 1 | High | 4-question bootstrapper: detects stack, installs zero-token scanners (`jscpd` + native linters), writes `AGENTS.md`, `GEMINI.md`, `CODEBASE_MAP.md`, `.jscpd.json`. |
-| `/spec` | Tab 1 | High | 5-question interview for a new app or big milestone -> lean `SPEC.md` + phased `TASKS.md`. |
-| `/architect` | Tab 1 | High | Read-only planner & reviewer. Agrees TDD seams and packs `.agent/NEXT_TASK.md` (`< 45` lines). |
-| `/state` | Tab 1 *(only)* | High | `/state save` writes `.agent/STATE.md` before `/clear`; `/state resume` reloads with a git drift check. |
-| `/build` | Tab 2 | Med / Low | Stateless allowlist executor (`/build go` skips confirmation). Stops on 2 strikes or `pause`. |
-| `tdd` *(auto)* | Tab 2 | Med / Low | Vertical-slice red -> green TDD at locked public seams with boundary fakes only. |
-| `/debug` | Fresh Tab | High | Repro-first root-cause loop: fast red command -> minimize -> ranked falsifiable hypotheses -> cleanup. |
-| `/review` | Tab 1 *(fresh)* | High | Blind 2-axis diff review: Standards (`AGENTS.md` + `MY_STYLE.md`) before reading the Spec. |
-| `/audit` | Tab 1 | High | Zero-token pre-scan (`jscpd` + native linters) -> tiered `.agent/AUDIT_REPORT.md` (dead code, dupes, bloat). |
-| `/security` | Tab 1 | High | Zero-token secret/config triage + boundary inspection -> `.agent/SECURITY_AUDIT.md` (Critical–Low). |
-| `/ship` | Tab 2 | Med / Low | Secret guard, smart verify (reuses fresh `PASS` receipt), Conventional Commit, push, optional release check. |
+| `/init-project` | `/init-project [refresh]` | Tab 1 (High) | 4-question stack bootstrapper + zero-token analyzer installer (`AGENTS.md`, `GEMINI.md`, `CODEBASE_MAP.md`, `.jscpd.json`). |
+| `/spec` | `/spec <new \| update> <topic>` | Tab 1 (High) | 5-question scoping interview -> lean `SPEC.md` + phased `TASKS.md`. |
+| `/architect` | `/architect <plan \| review \| pack> [context]` | Tab 1 (High) | Read-only orchestrator. Reviews receipts/diffs, agrees TDD seams, packs `.agent/NEXT_TASK.md`. |
+| `/state` | `/state <save \| resume>` | Tab 1 *(only)* | Architect-only session checkpoint (`.agent/STATE.md`) with git drift check. Zero Git writes. |
+| `/build` | `/build [go]` | Tab 2 (Med/Low) | Stateless allowlist executor. Stops on 2 strikes or `pause`. Writes `.agent/LAST_RESULT.md`. |
+| `/tdd` | `/tdd [target]` *(auto)* | Tab 2 (Med/Low) | Vertical-slice red -> green TDD at locked public seams with boundary fakes only. |
+| `/debug` | `/debug <last \| <symptom>>` | Fresh Tab (High) | Repro-first root-cause loop (`last` pulls Builder's `BLOCKED` error from `LAST_RESULT.md`). |
+| `/review` | `/review <git-ref> [--inline]` | Tab 1 *(fresh)* | Blind 2-axis diff review: Standards (`AGENTS.md` + `MY_STYLE.md`) before reading Spec. |
+| `/audit` | `/audit [dupes \| lint \| style]` | Tab 1 (High) | Zero-token pre-scan (`jscpd` + native linters) -> tiered `.agent/AUDIT_REPORT.md`. |
+| `/security` | `/security [secrets \| deps]` | Tab 1 (High) | Zero-token secret/config triage + boundary inspection -> `.agent/SECURITY_AUDIT.md`. |
+| `/ship` | `/ship [check \| release]` | Tab 2 (Med/Low) | Secret guard, smart verify (reuses fresh `PASS` receipt), Conventional Commit, push, release check. |
 
----
-
-## Daily Loop
-
-1. **New repo once (Tab 1):** `/init-project` (then `/spec` if greenfield).
-2. **Plan (Tab 1 — High):** `/architect` -> discuss -> `"lock it in"` -> writes `.agent/NEXT_TASK.md`.
-3. **Execute (Tab 2 — Med/Low):** `/build` (or `/build go`) -> writes `.agent/LAST_RESULT.md`.
-4. **Verify & Ship (Tab 2):** Test manually -> `/ship` -> `/clear`.
-5. **Next slice (Tab 1):** `"Check LAST_RESULT and git diff HEAD~1 — what's next?"`
-6. **Reset Tab 1 (~140k tokens):** `/state save` -> `/clear` -> `/state resume`.
-7. **Milestone gates (Tab 1, fresh `/clear`):** `/review <tag-or-sha>`, `/audit`, and `/security`.
-
-See `docs/WORKFLOW.md` for the full cheat sheet and escape hatches.
+See `docs/WORKFLOW.md` for the daily 7-step loop and escape hatches.
 
 ---
 
