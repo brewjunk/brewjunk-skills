@@ -27,9 +27,22 @@ echo "=================================================="
 echo "  >> BREWJUNK SKILLS  |  Installer ($MODE)"
 echo "=================================================="
 
+install_dir_set() {
+  local src_dir="$1"
+  local dst_dir="$2"
+  local label="$3"
+  local dir name target
+  for dir in "$src_dir"/*/; do
+    name="$(basename "$dir")"
+    target="$dst_dir/$name"
+    if [[ -L "$target" ]]; then rm -f "$target"; else rm -rf "$target"; fi
+    if [[ "$MODE" == "copy" ]]; then cp -R "$dir" "$target"; else ln -s "$dir" "$target"; fi
+    echo "  [+] Installed ${label}${name}"
+  done
+}
+
 mkdir -p "$DST_SKILLS" "$DST_AGENTS" "$AGY_CLI_DIR"
 
-# 1. Optional cleanup of replaced/retired legacy skills
 LEGACY_SKILLS=("architect" "clear-head-onward" "code-review" "create-job" "diagnosing-bugs" "handle-git" "handoff" "implement" "review" "ship")
 FOUND_LEGACY=()
 for name in "${LEGACY_SKILLS[@]}"; do
@@ -56,25 +69,9 @@ if (( CLEAN_LEGACY == 1 )) && [[ -e "$DST_SKILLS/README.md" || -L "$DST_SKILLS/R
   echo "  [-] Removed stray skills/README.md"
 fi
 
-# 2. Install all 13 skills
-for dir in "$REPO_ROOT"/skills/*/; do
-  name="$(basename "$dir")"
-  target="$DST_SKILLS/$name"
-  if [[ -L "$target" ]]; then rm -f "$target"; else rm -rf "$target"; fi
-  if [[ "$MODE" == "copy" ]]; then cp -R "$dir" "$target"; else ln -s "$dir" "$target"; fi
-  echo "  [+] Installed skill /$name"
-done
+install_dir_set "$REPO_ROOT/skills" "$DST_SKILLS" "skill /"
+install_dir_set "$REPO_ROOT/agents" "$DST_AGENTS" "agent "
 
-# 3. Install persistent architect & builder custom agents
-for dir in "$REPO_ROOT"/agents/*/; do
-  name="$(basename "$dir")"
-  target="$DST_AGENTS/$name"
-  if [[ -L "$target" ]]; then rm -f "$target"; else rm -rf "$target"; fi
-  if [[ "$MODE" == "copy" ]]; then cp -R "$dir" "$target"; else ln -s "$dir" "$target"; fi
-  echo "  [+] Installed agent $name"
-done
-
-# 4. Install statusline.js, mode-gate.js & statusline.sh, merge settings.json and hooks.json
 if (( SKIP_STATUS_LINE == 0 )); then
   STATUS_JS_DST="$AGY_CLI_DIR/statusline.js"
   MODE_GATE_DST="$AGY_CLI_DIR/mode-gate.js"
@@ -152,7 +149,6 @@ saveJson(hooksPath, hooks);
   fi
 fi
 
-# 5. Install MY_STYLE.md at ~/.gemini/MY_STYLE.md (migrate from skills/ if needed)
 if [[ ! -f "$GEMINI_DIR/MY_STYLE.md" ]]; then
   if [[ -f "$DST_SKILLS/MY_STYLE.md" ]]; then
     mv "$DST_SKILLS/MY_STYLE.md" "$GEMINI_DIR/MY_STYLE.md"
@@ -165,7 +161,6 @@ else
   echo "  [=] Preserved existing $GEMINI_DIR/MY_STYLE.md"
 fi
 
-# 6. Ensure ~/.gitignore_global ignores .agent/
 GLOBAL_IGNORE="$HOME/.gitignore_global"
 touch "$GLOBAL_IGNORE"
 if ! grep -qx '\.agent/' "$GLOBAL_IGNORE"; then

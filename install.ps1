@@ -34,13 +34,33 @@ function Remove-TargetSafely {
     }
 }
 
+function Install-DirectorySet {
+    param(
+        [string]$SourceDir,
+        [string]$DestDir,
+        [string]$Label,
+        [string]$InstallMode
+    )
+    $folders = @(Get-ChildItem -LiteralPath $SourceDir -Directory | Sort-Object Name)
+    foreach ($folder in $folders) {
+        $target = Join-Path $DestDir $folder.Name
+        Remove-TargetSafely $target
+        if ($InstallMode -eq "Junction") {
+            New-Item -ItemType Junction -Path $target -Target $folder.FullName | Out-Null
+        } else {
+            Copy-Item -LiteralPath $folder.FullName -Destination $target -Recurse -Force
+        }
+        Write-Host "  [+] Installed $Label$($folder.Name)" -ForegroundColor Green
+    }
+    return $folders.Count
+}
+
 Write-Host "==================================================" -ForegroundColor Cyan
 Write-Host "  >> BREWJUNK SKILLS  |  Windows Installer ($Mode)" -ForegroundColor Cyan
 Write-Host "==================================================" -ForegroundColor Cyan
 
 New-Item -ItemType Directory -Force -Path $dstSkills, $dstAgents, $agyCliDir | Out-Null
 
-# 1. Optional cleanup of replaced legacy/third-party skills
 $legacy = @("architect", "clear-head-onward", "code-review", "create-job", "diagnosing-bugs", "handle-git", "handoff", "implement", "review", "ship")
 $foundLegacy = $legacy | Where-Object { Test-Path -LiteralPath (Join-Path $dstSkills $_) }
 if ($foundLegacy) {
@@ -61,33 +81,9 @@ if ($CleanLegacy -and (Test-Path -LiteralPath $strayReadme)) {
     Write-Host "  [-] Removed stray skills\README.md" -ForegroundColor Yellow
 }
 
-# 2. Install all 13 skills
-$skillFolders = Get-ChildItem -LiteralPath $srcSkills -Directory | Sort-Object Name
-foreach ($folder in $skillFolders) {
-    $target = Join-Path $dstSkills $folder.Name
-    Remove-TargetSafely $target
-    if ($Mode -eq "Junction") {
-        New-Item -ItemType Junction -Path $target -Target $folder.FullName | Out-Null
-    } else {
-        Copy-Item -LiteralPath $folder.FullName -Destination $target -Recurse -Force
-    }
-    Write-Host "  [+] Installed skill /$($folder.Name)" -ForegroundColor Green
-}
+$skillCount = Install-DirectorySet -SourceDir $srcSkills -DestDir $dstSkills -Label "skill /" -InstallMode $Mode
+$agentCount = Install-DirectorySet -SourceDir $srcAgents -DestDir $dstAgents -Label "agent " -InstallMode $Mode
 
-# 3. Install persistent architect & builder custom agents
-$agentFolders = Get-ChildItem -LiteralPath $srcAgents -Directory | Sort-Object Name
-foreach ($folder in $agentFolders) {
-    $target = Join-Path $dstAgents $folder.Name
-    Remove-TargetSafely $target
-    if ($Mode -eq "Junction") {
-        New-Item -ItemType Junction -Path $target -Target $folder.FullName | Out-Null
-    } else {
-        Copy-Item -LiteralPath $folder.FullName -Destination $target -Recurse -Force
-    }
-    Write-Host "  [+] Installed agent $($folder.Name)" -ForegroundColor Green
-}
-
-# 4. Install statusline.js, mode-gate.js & statusline.ps1, merge settings.json and hooks.json
 if (-not $SkipStatusLine) {
     $statusJsDst  = Join-Path $agyCliDir "statusline.js"
     $modeGateDst  = Join-Path $agyCliDir "mode-gate.js"
@@ -150,7 +146,6 @@ if (-not $SkipStatusLine) {
     Write-Host "  [+] Configured brewjunk-mode-gate PreInvocation hook in $hooksPath" -ForegroundColor Green
 }
 
-# 5. Install MY_STYLE.md at ~/.gemini/MY_STYLE.md (migrate from skills\ if needed)
 $styleDst = Join-Path $geminiDir "MY_STYLE.md"
 $oldStyle = Join-Path $dstSkills "MY_STYLE.md"
 if (-not (Test-Path -LiteralPath $styleDst)) {
@@ -165,7 +160,6 @@ if (-not (Test-Path -LiteralPath $styleDst)) {
     Write-Host "  [=] Preserved existing $styleDst" -ForegroundColor Gray
 }
 
-# 6. Ensure ~/.gitignore_global ignores .agent/
 $globalIgnore = Join-Path $HOME ".gitignore_global"
 if (-not (Test-Path -LiteralPath $globalIgnore)) {
     @("# Global BrewJunk agent scratch folder", ".agent/") | Set-Content -Path $globalIgnore -Encoding ascii
@@ -181,5 +175,5 @@ if (-not $currentExcludes) {
     Write-Host "  [+] Configured git core.excludesfile -> $globalIgnore" -ForegroundColor Green
 }
 
-Write-Host "`nDone! $($skillFolders.Count) skills + $($agentFolders.Count) agents ready." -ForegroundColor Cyan
+Write-Host "`nDone! $skillCount skills + $agentCount agents ready." -ForegroundColor Cyan
 Write-Host "Optional: add '. `"$repoRoot\cli\profile-helpers.ps1`"' to `$PROFILE for agy-arch & agy-build." -ForegroundColor Gray

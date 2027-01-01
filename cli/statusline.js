@@ -18,7 +18,7 @@ if (upperRole !== 'ARCHITECT' && upperRole !== 'BUILDER') {
 }
 
 let state = null;
-if (raw && raw.trim()) {
+if (raw?.trim()) {
   try {
     state = JSON.parse(raw);
   } catch (_) {

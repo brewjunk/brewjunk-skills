@@ -1,12 +1,7 @@
 # Source this file from ~/.bashrc or ~/.zshrc:
 #   source "<path-to-brewjunk-skills>/cli/profile-helpers.sh"
 
-_brewjunk_launch_tab() {
-  local role="$1"
-  local init_mode="$2"
-  local default_model="$3"
-  shift 3
-
+_brewjunk_tab_id() {
   local tab_id
   if [ -r /proc/sys/kernel/random/uuid ]; then
     tab_id="$(cat /proc/sys/kernel/random/uuid)"
@@ -17,27 +12,23 @@ _brewjunk_launch_tab() {
   else
     tab_id="$$-$(date +%s)"
   fi
+  printf '%s' "$tab_id"
+}
 
-  local tmp_dir="${TMPDIR:-/tmp}"
-  tmp_dir="${tmp_dir%/}"
-  local mode_file="${tmp_dir}/brewjunk-mode-${tab_id}.txt"
-
-  local has_model=0
-  local effective_model="$default_model"
+_brewjunk_parse_model() {
   local expect_model_val=0
-  local arg
+  local arg val
   for arg in "$@"; do
     if [ "$expect_model_val" -eq 1 ]; then
       if [ -n "$arg" ]; then
         effective_model="$arg"
       fi
-      expect_model_val=0
       break
     fi
     case "$arg" in
       --model=*|-m=*)
         has_model=1
-        local val="${arg#*=}"
+        val="${arg#*=}"
         if [ -n "$val" ]; then
           effective_model="$val"
         fi
@@ -49,6 +40,24 @@ _brewjunk_launch_tab() {
         ;;
     esac
   done
+}
+
+_brewjunk_launch_tab() {
+  local role="$1"
+  local init_mode="$2"
+  local default_model="$3"
+  shift 3
+
+  local tab_id
+  tab_id="$(_brewjunk_tab_id)"
+
+  local tmp_dir="${TMPDIR:-/tmp}"
+  tmp_dir="${tmp_dir%/}"
+  local mode_file="${tmp_dir}/brewjunk-mode-${tab_id}.txt"
+
+  local has_model=0
+  local effective_model="$default_model"
+  _brewjunk_parse_model "$@"
 
   (
     trap 'rm -f "$mode_file"' EXIT INT TERM
