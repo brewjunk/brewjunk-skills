@@ -27,14 +27,41 @@ $utf8NoBom   = New-Object System.Text.UTF8Encoding $false
 # without ever recursing into a junction's target folder.
 function Remove-TargetSafely {
     param([string]$Path)
-    if (-not (Test-Path -LiteralPath $Path)) { return }
-    $item = Get-Item -LiteralPath $Path -Force
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $item) { return }
     if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) {
         if ($item.PSIsContainer) { [IO.Directory]::Delete($Path) }
         else { [IO.File]::Delete($Path) }
     } else {
         Remove-Item -LiteralPath $Path -Recurse -Force
     }
+}
+
+function Backup-UnmanagedDir {
+    param(
+        [string]$Path,
+        [string]$Label
+    )
+    $item = Get-Item -LiteralPath $Path -Force -ErrorAction SilentlyContinue
+    if (-not $item) { return $false }
+    if ($item.Attributes -band [IO.FileAttributes]::ReparsePoint) { return $false }
+    if (-not $item.PSIsContainer) { return $false }
+    $marker = Join-Path $Path ".brewjunk-managed"
+    if (Test-Path -LiteralPath $marker) { return $false }
+    $stamp = Get-Date -Format "yyyyMMdd-HHmmss"
+    $parent = Split-Path -Parent $Path
+    $leaf = Split-Path -Leaf $Path
+    $bakName = "$leaf.bak-$stamp"
+    $bakPath = Join-Path $parent $bakName
+    $suffix = 2
+    while (Get-Item -LiteralPath $bakPath -Force -ErrorAction SilentlyContinue) {
+        $bakName = "$leaf.bak-$stamp-$suffix"
+        $bakPath = Join-Path $parent $bakName
+        $suffix++
+    }
+    Rename-Item -LiteralPath $Path -NewName $bakName
+    Write-Host "  [!] Existing unmanaged $Label$leaf backed up -> $bakName" -ForegroundColor Yellow
+    return $true
 }
 
 function Install-DirectorySet {
@@ -47,11 +74,14 @@ function Install-DirectorySet {
     $folders = @(Get-ChildItem -LiteralPath $SourceDir -Directory | Sort-Object Name)
     foreach ($folder in $folders) {
         $target = Join-Path $DestDir $folder.Name
-        Remove-TargetSafely $target
+        if (-not (Backup-UnmanagedDir -Path $target -Label $Label)) {
+            Remove-TargetSafely $target
+        }
         if ($InstallMode -eq "Junction") {
             New-Item -ItemType Junction -Path $target -Target $folder.FullName | Out-Null
         } else {
             Copy-Item -LiteralPath $folder.FullName -Destination $target -Recurse -Force
+            [System.IO.File]::WriteAllText((Join-Path $target ".brewjunk-managed"), "managed by brewjunk-skills`r`n", $utf8NoBom)
         }
         Write-Host "  [+] Installed $Label$($folder.Name)" -ForegroundColor Green
     }
@@ -65,7 +95,7 @@ Write-Host "==================================================" -ForegroundColor
 New-Item -ItemType Directory -Force -Path $dstSkills, $dstAgents, $agyCliDir | Out-Null
 
 $legacy = @("architect", "clear-head-onward", "code-review", "create-job", "diagnosing-bugs", "handle-git", "handoff", "implement", "review", "security", "ship", "tdd")
-$foundLegacy = $legacy | Where-Object { Test-Path -LiteralPath (Join-Path $dstSkills $_) }
+$foundLegacy = $legacy | Where-Object { $null -ne (Get-Item -LiteralPath (Join-Path $dstSkills $_) -Force -ErrorAction SilentlyContinue) }
 if ($foundLegacy) {
     if ($CleanLegacy) {
         foreach ($name in $foundLegacy) {
@@ -116,7 +146,9 @@ if (-not $SkipStatusLine) {
     $settingsPath = Join-Path $agyCliDir "settings.json"
     $settingsObj = [ordered]@{}
     if (Test-Path -LiteralPath $settingsPath) {
-        Copy-Item -LiteralPath $settingsPath -Destination "$settingsPath.bak" -Force
+        if (-not (Test-Path -LiteralPath "$settingsPath.bak")) {
+            Copy-Item -LiteralPath $settingsPath -Destination "$settingsPath.bak" -Force
+        }
         $rawJson = [System.IO.File]::ReadAllText($settingsPath)
         if ($rawJson.Trim()) {
             $parsed = $rawJson | ConvertFrom-Json
@@ -125,12 +157,32 @@ if (-not $SkipStatusLine) {
             }
         }
     }
-    $settingsObj["statusLine"] = [ordered]@{
+    $prevStatusLine = $null
+    if ($settingsObj.Contains("statusLine") -and $null -ne $settingsObj["statusLine"]) {
+        $existingSL = $settingsObj["statusLine"]
+        $isObj = ($existingSL -is [PSCustomObject]) -or ($existingSL -is [System.Collections.IDictionary])
+        if ($isObj) {
+            $existingCmd = if ($existingSL -is [System.Collections.IDictionary]) { [string]$existingSL["command"] } else { [string]$existingSL.command }
+            if ($existingCmd -notmatch 'brewjunk|statusline\.(js|ps1|sh)') {
+                $prevStatusLine = $existingSL
+                Write-Host "  [!] Existing custom statusLine saved to statusLine.previous" -ForegroundColor Yellow
+            } elseif ($existingSL -is [System.Collections.IDictionary] -and $existingSL.Contains("previous") -and $null -ne $existingSL["previous"]) {
+                $prevStatusLine = $existingSL["previous"]
+            } elseif ($existingSL.PSObject -and $existingSL.PSObject.Properties["previous"] -and $null -ne $existingSL.previous) {
+                $prevStatusLine = $existingSL.previous
+            }
+        }
+    }
+    $newStatusLine = [ordered]@{
         type               = "command"
         command            = "node `"$statusJsDst`""
         enabled            = $true
         stack_with_default = $true
     }
+    if ($null -ne $prevStatusLine) {
+        $newStatusLine["previous"] = $prevStatusLine
+    }
+    $settingsObj["statusLine"] = $newStatusLine
     [System.IO.File]::WriteAllText($settingsPath, ($settingsObj | ConvertTo-Json -Depth 10), $utf8NoBom)
     Write-Host "  [+] Configured Node statusLine in $settingsPath (backup: settings.json.bak)" -ForegroundColor Green
 
@@ -139,7 +191,9 @@ if (-not $SkipStatusLine) {
     $hooksPath = Join-Path $configDir "hooks.json"
     $hooksObj = [ordered]@{}
     if (Test-Path -LiteralPath $hooksPath) {
-        Copy-Item -LiteralPath $hooksPath -Destination "$hooksPath.bak" -Force
+        if (-not (Test-Path -LiteralPath "$hooksPath.bak")) {
+            Copy-Item -LiteralPath $hooksPath -Destination "$hooksPath.bak" -Force
+        }
         $rawHooks = [System.IO.File]::ReadAllText($hooksPath)
         if ($rawHooks.Trim()) {
             $parsedHooks = $rawHooks | ConvertFrom-Json
@@ -195,6 +249,8 @@ $currentExcludes = ""
 if ($hasGit) {
     $currentExcludes = (git config --global core.excludesfile 2>$null | Out-String).Trim()
 }
+$xdgGitIgnore = Join-Path $HOME ".config\git\ignore"
+$usingXdgIgnore = $false
 if ($currentExcludes) {
     if ($currentExcludes -match '^~[/\\](.*)$') {
         $globalIgnore = Join-Path $HOME $Matches[1]
@@ -203,6 +259,9 @@ if ($currentExcludes) {
     } else {
         $globalIgnore = $currentExcludes
     }
+} elseif (Test-Path -LiteralPath $xdgGitIgnore) {
+    $globalIgnore = $xdgGitIgnore
+    $usingXdgIgnore = $true
 } else {
     $globalIgnore = Join-Path $HOME ".gitignore_global"
 }
@@ -228,9 +287,30 @@ if (-not (Test-Path -LiteralPath $globalIgnore)) {
     }
 }
 
-if (-not $currentExcludes -and $hasGit) {
+if (-not $currentExcludes -and -not $usingXdgIgnore -and $hasGit) {
     git config --global core.excludesfile $globalIgnore
     Write-Host "  [+] Configured git core.excludesfile -> $globalIgnore" -ForegroundColor Green
+}
+
+function Get-FileEncodingByBom {
+    param([string]$Path)
+    $fs = [System.IO.File]::OpenRead($Path)
+    try {
+        $buf = New-Object byte[] 3
+        $read = $fs.Read($buf, 0, 3)
+    } finally {
+        $fs.Dispose()
+    }
+    if ($read -ge 3 -and $buf[0] -eq 0xEF -and $buf[1] -eq 0xBB -and $buf[2] -eq 0xBF) {
+        return New-Object System.Text.UTF8Encoding $true
+    }
+    if ($read -ge 2 -and $buf[0] -eq 0xFE -and $buf[1] -eq 0xFF) {
+        return New-Object System.Text.UnicodeEncoding $true, $true
+    }
+    if ($read -ge 2 -and $buf[0] -eq 0xFF -and $buf[1] -eq 0xFE) {
+        return New-Object System.Text.UnicodeEncoding $false, $true
+    }
+    return $utf8NoBom
 }
 
 if (-not $SkipProfile) {
@@ -245,13 +325,27 @@ if (-not $SkipProfile) {
         [System.IO.File]::WriteAllText($targetProfile, "# BrewJunk Skills (agy-arch / agy-build)`r`n$dotSourceLine`r`n", $utf8NoBom)
         Write-Host "  [+] Created $targetProfile with BrewJunk helpers" -ForegroundColor Green
     } else {
-        $profileContent = [System.IO.File]::ReadAllText($targetProfile)
+        $profileEncoding = Get-FileEncodingByBom -Path $targetProfile
+        $profileContent = [System.IO.File]::ReadAllText($targetProfile, $profileEncoding)
         if ($profileContent -notmatch 'profile-helpers\.ps1') {
             $prefix = if ($profileContent.Length -gt 0 -and -not $profileContent.EndsWith("`n")) { "`r`n" } else { "" }
-            [System.IO.File]::AppendAllText($targetProfile, "$prefix`r`n# BrewJunk Skills (agy-arch / agy-build)`r`n$dotSourceLine`r`n", $utf8NoBom)
+            [System.IO.File]::WriteAllText($targetProfile, "$profileContent$prefix`r`n# BrewJunk Skills (agy-arch / agy-build)`r`n$dotSourceLine`r`n", $profileEncoding)
             Write-Host "  [+] Wired BrewJunk helpers into $targetProfile" -ForegroundColor Green
         } else {
-            Write-Host "  [=] BrewJunk helpers already wired in $targetProfile" -ForegroundColor Gray
+            $parts = [regex]::Split($profileContent, '(\r?\n)')
+            $updated = $false
+            for ($i = 0; $i -lt $parts.Length; $i += 2) {
+                if ($parts[$i] -match 'profile-helpers\.ps1' -and $parts[$i].Trim() -ne $dotSourceLine) {
+                    $parts[$i] = $dotSourceLine
+                    $updated = $true
+                }
+            }
+            if ($updated) {
+                [System.IO.File]::WriteAllText($targetProfile, ($parts -join ''), $profileEncoding)
+                Write-Host "  [+] Updated BrewJunk helpers path in $targetProfile" -ForegroundColor Green
+            } else {
+                Write-Host "  [=] BrewJunk helpers already wired in $targetProfile" -ForegroundColor Gray
+            }
         }
     }
 }

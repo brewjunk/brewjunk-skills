@@ -33,13 +33,34 @@ install_dir_set() {
   local src_dir="$1"
   local dst_dir="$2"
   local label="$3"
-  local dir name target
+  local dir name target stamp bak_name bak_path suffix
   for dir in "$src_dir"/*/; do
     dir="${dir%/}"
     name="$(basename "$dir")"
     target="$dst_dir/$name"
-    if [[ -L "$target" ]]; then rm -f "$target"; else rm -rf "$target"; fi
-    if [[ "$MODE" == "copy" ]]; then cp -R "$dir" "$target"; else ln -s "$dir" "$target"; fi
+    if [[ -d "$target" && ! -L "$target" && ! -e "$target/.brewjunk-managed" ]]; then
+      stamp="$(date +%Y%m%d-%H%M%S)"
+      bak_name="${name}.bak-${stamp}"
+      bak_path="${dst_dir}/${bak_name}"
+      suffix=2
+      while [[ -e "$bak_path" || -L "$bak_path" ]]; do
+        bak_name="${name}.bak-${stamp}-${suffix}"
+        bak_path="${dst_dir}/${bak_name}"
+        suffix=$((suffix + 1))
+      done
+      mv "$target" "$bak_path"
+      echo "  [!] Existing unmanaged ${label}${name} backed up -> ${bak_name}"
+    elif [[ -L "$target" ]]; then
+      rm -f "$target"
+    else
+      rm -rf "$target"
+    fi
+    if [[ "$MODE" == "copy" ]]; then
+      cp -R "$dir" "$target"
+      printf 'managed by brewjunk-skills\n' > "$target/.brewjunk-managed"
+    else
+      ln -s "$dir" "$target"
+    fi
     echo "  [+] Installed ${label}${name}"
   done
 }
@@ -126,7 +147,7 @@ function loadJson(filePath) {
 }
 
 function saveJson(filePath, data) {
-  if (fs.existsSync(filePath)) {
+  if (fs.existsSync(filePath) && !fs.existsSync(`${filePath}.bak`)) {
     fs.copyFileSync(filePath, `${filePath}.bak`);
   }
   fs.writeFileSync(filePath, JSON.stringify(data, null, 2) + "\n", "utf8");
@@ -135,12 +156,26 @@ function saveJson(filePath, data) {
 const settings = loadJson(settingsPath);
 const hooks = loadJson(hooksPath);
 
+let previousStatusLine = null;
+if (settings.statusLine && typeof settings.statusLine === "object" && !Array.isArray(settings.statusLine)) {
+  const existingCmd = typeof settings.statusLine.command === "string" ? settings.statusLine.command : "";
+  if (!/brewjunk|statusline\.(js|ps1|sh)/i.test(existingCmd)) {
+    previousStatusLine = settings.statusLine;
+    console.log("  [!] Existing custom statusLine saved to statusLine.previous");
+  } else if (settings.statusLine.previous !== undefined && settings.statusLine.previous !== null) {
+    previousStatusLine = settings.statusLine.previous;
+  }
+}
+
 settings.statusLine = {
   type: "command",
   command: `node "${statusJsDst}"`,
   enabled: true,
   stack_with_default: true,
 };
+if (previousStatusLine !== null) {
+  settings.statusLine.previous = previousStatusLine;
+}
 hooks["brewjunk-mode-gate"] = {
   PreInvocation: [
     {
@@ -192,12 +227,17 @@ CURRENT_EXCLUDES=""
 if command -v git >/dev/null 2>&1; then
   CURRENT_EXCLUDES="$(git config --global core.excludesfile 2>/dev/null || true)"
 fi
+XDG_GIT_IGNORE="$HOME/.config/git/ignore"
+USING_XDG_IGNORE=0
 if [[ -n "$CURRENT_EXCLUDES" ]]; then
   case "$CURRENT_EXCLUDES" in
     '~/'*|'~\'*) GLOBAL_IGNORE="$HOME/${CURRENT_EXCLUDES:2}" ;;
     '~') GLOBAL_IGNORE="$HOME" ;;
     *) GLOBAL_IGNORE="$CURRENT_EXCLUDES" ;;
   esac
+elif [[ -f "$XDG_GIT_IGNORE" ]]; then
+  GLOBAL_IGNORE="$XDG_GIT_IGNORE"
+  USING_XDG_IGNORE=1
 else
   GLOBAL_IGNORE="$HOME/.gitignore_global"
 fi
@@ -214,7 +254,7 @@ else
   echo "  [=] .agent/ already ignored in $GLOBAL_IGNORE"
 fi
 
-if [[ -z "$CURRENT_EXCLUDES" ]] && command -v git >/dev/null 2>&1; then
+if [[ -z "$CURRENT_EXCLUDES" ]] && (( USING_XDG_IGNORE == 0 )) && command -v git >/dev/null 2>&1; then
   git config --global core.excludesfile "$GLOBAL_IGNORE"
   echo "  [+] Configured git core.excludesfile -> $GLOBAL_IGNORE"
 fi
@@ -249,7 +289,23 @@ if (( SKIP_PROFILE == 0 )); then
       fi
       echo "  [+] Wired BrewJunk helpers into $rc_file"
     else
-      echo "  [=] BrewJunk helpers already wired in $rc_file"
+      tmp_rc="$(mktemp)"
+      updated=0
+      while IFS= read -r line || [[ -n "$line" ]]; do
+        if [[ "$line" == *"profile-helpers.sh"* && "$line" != "$SOURCE_LINE" ]]; then
+          printf '%s\n' "$SOURCE_LINE" >> "$tmp_rc"
+          updated=1
+        else
+          printf '%s\n' "$line" >> "$tmp_rc"
+        fi
+      done < "$rc_file"
+      if (( updated == 1 )); then
+        cat "$tmp_rc" > "$rc_file"
+        echo "  [+] Updated BrewJunk helpers path in $rc_file"
+      else
+        echo "  [=] BrewJunk helpers already wired in $rc_file"
+      fi
+      rm -f "$tmp_rc"
     fi
   done
 fi

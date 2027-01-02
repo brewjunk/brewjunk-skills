@@ -1855,6 +1855,377 @@ function checkInstallers() {
   );
 
   runCheck(
+    'install.ps1 -Mode Junction -CleanLegacy (dangling junctions, source intact)',
+    () => {
+      if (!psExe) return 'SKIP';
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-ps-junc-'));
+      try {
+        const repoCopy = path.join(tmp, 'repo');
+        fs.mkdirSync(repoCopy, { recursive: true });
+        for (const item of [
+          'install.ps1',
+          'MY_STYLE.example.md',
+          'skills',
+          'agents',
+          'cli',
+        ]) {
+          fs.cpSync(path.join(ROOT, item), path.join(repoCopy, item), {
+            recursive: true,
+          });
+        }
+        const sourceSkillCount = fs
+          .readdirSync(path.join(repoCopy, 'skills'), { withFileTypes: true })
+          .filter((d) => d.isDirectory()).length;
+        const fakeHome = path.join(tmp, 'home');
+        const dstSkills = path.join(fakeHome, '.gemini', 'skills');
+        fs.mkdirSync(dstSkills, { recursive: true });
+        const env = cleanChildEnv({
+          HOME: fakeHome,
+          USERPROFILE: fakeHome,
+          GIT_CONFIG_GLOBAL: path.join(fakeHome, '.gitconfig'),
+        });
+        const script = path.join(repoCopy, 'install.ps1');
+
+        // Create dangling junctions for a legacy skill and an active skill
+        const goneLegacy = path.join(tmp, 'gone-legacy');
+        const goneBuild = path.join(tmp, 'gone-build');
+        fs.mkdirSync(goneLegacy);
+        fs.mkdirSync(goneBuild);
+        const mkJunc = cp.spawnSync(
+          psExe,
+          [
+            '-NoProfile',
+            '-Command',
+            `New-Item -ItemType Junction -Path '${path.join(dstSkills, 'architect')}' -Target '${goneLegacy}' | Out-Null; New-Item -ItemType Junction -Path '${path.join(dstSkills, 'build')}' -Target '${goneBuild}' | Out-Null`,
+          ],
+          { encoding: 'utf8' },
+        );
+        assert.strictEqual(mkJunc.status, 0, mkJunc.stderr || mkJunc.stdout);
+        fs.rmSync(goneLegacy, { recursive: true, force: true });
+        fs.rmSync(goneBuild, { recursive: true, force: true });
+        fs.writeFileSync(path.join(dstSkills, 'README.md'), 'stray\n', 'utf8');
+
+        const r = cp.spawnSync(
+          psExe,
+          [
+            '-NoProfile',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            script,
+            '-Mode',
+            'Junction',
+            '-CleanLegacy',
+            '-SkipStatusLine',
+            '-SkipProfile',
+          ],
+          { env, encoding: 'utf8' },
+        );
+        assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+        assert.ok(
+          !fs.existsSync(path.join(dstSkills, 'architect')),
+          'Expected dangling legacy junction removed',
+        );
+        assert.ok(
+          !fs.existsSync(path.join(dstSkills, 'README.md')),
+          'Expected stray skills/README.md removed',
+        );
+        const legacyProbe = cp.spawnSync(
+          psExe,
+          [
+            '-NoProfile',
+            '-Command',
+            `if (Get-Item -LiteralPath '${path.join(dstSkills, 'architect')}' -Force -ErrorAction SilentlyContinue) { exit 1 }`,
+          ],
+          { encoding: 'utf8' },
+        );
+        assert.strictEqual(
+          legacyProbe.status,
+          0,
+          'Expected dangling legacy junction reparse point deleted',
+        );
+        assert.ok(
+          fs.existsSync(path.join(dstSkills, 'build', 'SKILL.md')),
+          'Expected build skill reinstalled after dangling junction',
+        );
+        const afterSourceCount = fs
+          .readdirSync(path.join(repoCopy, 'skills'), { withFileTypes: true })
+          .filter((d) => d.isDirectory()).length;
+        assert.strictEqual(
+          afterSourceCount,
+          sourceSkillCount,
+          'Expected source skills intact',
+        );
+        assert.ok(
+          fs.existsSync(path.join(repoCopy, 'skills', 'build', 'SKILL.md')),
+          'Expected source build/SKILL.md intact',
+        );
+        // Remove junction links safely before rmSync
+        cp.spawnSync(
+          psExe,
+          [
+            '-NoProfile',
+            '-Command',
+            `Get-ChildItem -LiteralPath '${path.join(fakeHome, '.gemini')}' -Recurse -Force -ErrorAction SilentlyContinue | Where-Object { $_.Attributes -band [IO.FileAttributes]::ReparsePoint } | ForEach-Object { [IO.Directory]::Delete($_.FullName) }`,
+          ],
+          { encoding: 'utf8' },
+        );
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+  );
+
+  runCheck(
+    'install.ps1 H6 (custom real skill dir backed up, .brewjunk-managed written)',
+    () => {
+      if (!psExe) return 'SKIP';
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-ps-h6-'));
+      try {
+        const dstSkills = path.join(tmp, '.gemini', 'skills');
+        const customDir = path.join(dstSkills, 'build');
+        fs.mkdirSync(customDir, { recursive: true });
+        fs.writeFileSync(
+          path.join(customDir, 'custom.txt'),
+          'user-owned\n',
+          'utf8',
+        );
+        const env = cleanChildEnv({
+          HOME: tmp,
+          USERPROFILE: tmp,
+          GIT_CONFIG_GLOBAL: path.join(tmp, '.gitconfig'),
+        });
+        const script = path.join(ROOT, 'install.ps1');
+        let r = cp.spawnSync(
+          psExe,
+          [
+            '-NoProfile',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            script,
+            '-Mode',
+            'Copy',
+            '-SkipStatusLine',
+            '-SkipProfile',
+          ],
+          { env, encoding: 'utf8' },
+        );
+        assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+        const baks = fs
+          .readdirSync(dstSkills)
+          .filter((n) => /^build\.bak-\d{8}-\d{6}(-\d+)?$/.test(n));
+        assert.strictEqual(
+          baks.length,
+          1,
+          `Expected 1 backup dir for unmanaged build/, got: ${baks.join(', ')}`,
+        );
+        assert.strictEqual(
+          fs.readFileSync(path.join(dstSkills, baks[0], 'custom.txt'), 'utf8'),
+          'user-owned\n',
+        );
+        assert.ok(
+          fs.existsSync(path.join(dstSkills, 'build', '.brewjunk-managed')),
+          'Expected .brewjunk-managed marker in copied skill dir',
+        );
+        // Reinstall over managed copy dir must not create a second backup
+        r = cp.spawnSync(
+          psExe,
+          [
+            '-NoProfile',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            script,
+            '-Mode',
+            'Copy',
+            '-SkipStatusLine',
+            '-SkipProfile',
+          ],
+          { env, encoding: 'utf8' },
+        );
+        assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+        const baks2 = fs
+          .readdirSync(dstSkills)
+          .filter((n) => /^build\.bak-\d{8}-\d{6}(-\d+)?$/.test(n));
+        assert.strictEqual(
+          baks2.length,
+          1,
+          `Expected no extra backup on managed reinstall, got: ${baks2.join(', ')}`,
+        );
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+  );
+
+  runCheck(
+    'install.ps1 M8 (immutable .bak, statusLine.previous, ~/.config/git/ignore, UTF-16 $PROFILE, moved repo)',
+    () => {
+      if (!psExe) return 'SKIP';
+      const tmp = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-ps-m8-'));
+      try {
+        const gem = path.join(tmp, '.gemini');
+        const agyCli = path.join(gem, 'antigravity-cli');
+        const cfgDir = path.join(gem, 'config');
+        const xdgIgnoreDir = path.join(tmp, '.config', 'git');
+        const xdgIgnore = path.join(xdgIgnoreDir, 'ignore');
+        const gitConfig = path.join(tmp, '.gitconfig');
+        const profilePath = path.join(
+          tmp,
+          'ps-profile',
+          'Microsoft.PowerShell_profile.ps1',
+        );
+        fs.mkdirSync(agyCli, { recursive: true });
+        fs.mkdirSync(cfgDir, { recursive: true });
+        fs.mkdirSync(xdgIgnoreDir, { recursive: true });
+        fs.mkdirSync(path.dirname(profilePath), { recursive: true });
+
+        const settingsPath = path.join(agyCli, 'settings.json');
+        const hooksPath = path.join(cfgDir, 'hooks.json');
+        fs.writeFileSync(
+          settingsPath,
+          JSON.stringify({
+            orig: 1,
+            statusLine: { type: 'command', command: 'my-custom-bar' },
+          }),
+          'utf8',
+        );
+        fs.writeFileSync(hooksPath, JSON.stringify({ origHook: 1 }), 'utf8');
+        fs.writeFileSync(xdgIgnore, '*.log\n', 'utf8');
+        const utf16Bom = Buffer.from([0xff, 0xfe]);
+        const utf16Body = Buffer.from(
+          '# USER UTF16 LINE\r\n. "C:\\old-location\\cli\\profile-helpers.ps1"\r\n',
+          'utf16le',
+        );
+        fs.writeFileSync(profilePath, Buffer.concat([utf16Bom, utf16Body]));
+
+        const env = cleanChildEnv({
+          HOME: tmp,
+          USERPROFILE: tmp,
+          GIT_CONFIG_GLOBAL: gitConfig,
+        });
+        const script = path.join(ROOT, 'install.ps1');
+        let r = cp.spawnSync(
+          psExe,
+          [
+            '-NoProfile',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            script,
+            '-Mode',
+            'Copy',
+            '-ProfilePath',
+            profilePath,
+          ],
+          { env, encoding: 'utf8' },
+        );
+        assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+
+        const settings1 = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+        assert.strictEqual(
+          settings1.statusLine.previous?.command,
+          'my-custom-bar',
+          'Expected custom statusLine saved to statusLine.previous',
+        );
+        assert.strictEqual(
+          JSON.parse(fs.readFileSync(`${settingsPath}.bak`, 'utf8')).orig,
+          1,
+        );
+        assert.strictEqual(
+          JSON.parse(fs.readFileSync(`${hooksPath}.bak`, 'utf8')).origHook,
+          1,
+        );
+
+        const xdgText = fs.readFileSync(xdgIgnore, 'utf8');
+        assert.ok(xdgText.includes('*.log'), 'Expected existing ignore kept');
+        assert.ok(
+          xdgText.includes('.agent/'),
+          'Expected .agent/ appended to ~/.config/git/ignore',
+        );
+        assert.ok(
+          !fs.existsSync(path.join(tmp, '.gitignore_global')),
+          'Expected ~/.gitignore_global not created when ~/.config/git/ignore exists',
+        );
+        const excl = cp.spawnSync(
+          'git',
+          ['config', '--global', 'core.excludesfile'],
+          { env, encoding: 'utf8' },
+        );
+        assert.strictEqual(
+          (excl.stdout || '').trim(),
+          '',
+          'Expected core.excludesfile left unset when ~/.config/git/ignore exists',
+        );
+
+        const profBuf = fs.readFileSync(profilePath);
+        assert.ok(
+          profBuf[0] === 0xff && profBuf[1] === 0xfe,
+          'Expected UTF-16 LE BOM preserved in $PROFILE',
+        );
+        const profText = profBuf.subarray(2).toString('utf16le');
+        assert.ok(
+          profText.includes('# USER UTF16 LINE'),
+          'Expected UTF-16 user line preserved intact',
+        );
+        assert.ok(
+          !profText.includes('old-location'),
+          'Expected stale moved-repo path replaced in $PROFILE',
+        );
+        assert.ok(
+          profText.includes(path.join(ROOT, 'cli', 'profile-helpers.ps1')),
+          'Expected current repo profile-helpers.ps1 path in $PROFILE',
+        );
+
+        // Second run: mutate settings/hooks, verify .bak stays original & previous preserved
+        settings1.second = 2;
+        fs.writeFileSync(settingsPath, JSON.stringify(settings1), 'utf8');
+        fs.writeFileSync(hooksPath, JSON.stringify({ origHook: 2 }), 'utf8');
+        r = cp.spawnSync(
+          psExe,
+          [
+            '-NoProfile',
+            '-ExecutionPolicy',
+            'Bypass',
+            '-File',
+            script,
+            '-Mode',
+            'Copy',
+            '-ProfilePath',
+            profilePath,
+          ],
+          { env, encoding: 'utf8' },
+        );
+        assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+        assert.strictEqual(
+          JSON.parse(fs.readFileSync(`${settingsPath}.bak`, 'utf8')).orig,
+          1,
+          'Expected settings.json.bak to remain immutable',
+        );
+        assert.strictEqual(
+          JSON.parse(fs.readFileSync(`${settingsPath}.bak`, 'utf8')).second,
+          undefined,
+          'Expected settings.json.bak not overwritten by 2nd run',
+        );
+        assert.strictEqual(
+          JSON.parse(fs.readFileSync(`${hooksPath}.bak`, 'utf8')).origHook,
+          1,
+          'Expected hooks.json.bak to remain immutable',
+        );
+        const settings2 = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+        assert.strictEqual(
+          settings2.statusLine.previous?.command,
+          'my-custom-bar',
+          'Expected statusLine.previous preserved across reinstall',
+        );
+      } finally {
+        fs.rmSync(tmp, { recursive: true, force: true });
+      }
+    },
+  );
+
+  runCheck(
     'install.sh copy (fresh, merge+.bak, idempotent rc, ~/ excludesfile, --skip-status-line)',
     () => {
       if (!hasCommand('bash')) return 'SKIP';
@@ -1910,6 +2281,91 @@ function checkInstallers() {
         env: cleanChildEnv(),
       });
       assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+    },
+  );
+
+  runCheck(
+    'install.sh H6+M8 (backup unmanaged dir, .brewjunk-managed, immutable .bak, statusLine.previous, ~/.config/git/ignore, moved repo)',
+    () => {
+      if (!hasCommand('bash')) return 'SKIP';
+      const bashScript = [
+        'set -euo pipefail',
+        'REPO="$(pwd)"',
+        'TMP="$(mktemp -d /tmp/bj-sh-hm-XXXXXX)"',
+        'trap "rm -rf \\"$TMP\\"" EXIT',
+        'mkdir -p "$TMP/.gemini/skills/build" "$TMP/.gemini/antigravity-cli" "$TMP/.gemini/config" "$TMP/.config/git"',
+        'printf "user-owned\\n" > "$TMP/.gemini/skills/build/custom.txt"',
+        'printf \'{"orig":1,"statusLine":{"type":"command","command":"my-custom-bar"}}\\n\' > "$TMP/.gemini/antigravity-cli/settings.json"',
+        'printf \'{"origHook":1}\\n\' > "$TMP/.gemini/config/hooks.json"',
+        'printf "*.log\\n" > "$TMP/.config/git/ignore"',
+        'printf "# USER RC LINE\\nsource \\"/old-location/cli/profile-helpers.sh\\"\\n" > "$TMP/.bashrc"',
+        'HOME="$TMP" SHELL="/bin/bash" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
+        'BAK_COUNT="$(find "$TMP/.gemini/skills" -maxdepth 1 -type d -name "build.bak-*" | wc -l | tr -d " ")"',
+        'test "$BAK_COUNT" -eq 1',
+        'BAK_DIR="$(find "$TMP/.gemini/skills" -maxdepth 1 -type d -name "build.bak-*" | head -n 1)"',
+        'grep -q "user-owned" "$BAK_DIR/custom.txt"',
+        'test -f "$TMP/.gemini/skills/build/.brewjunk-managed"',
+        'grep -q "^\\.agent/$" "$TMP/.config/git/ignore"',
+        'grep -q "^\\*\\.log$" "$TMP/.config/git/ignore"',
+        'test ! -e "$TMP/.gitignore_global"',
+        'test -z "$(GIT_CONFIG_GLOBAL="$TMP/.gitconfig" git config --global core.excludesfile 2>/dev/null || true)"',
+        'grep -q "# USER RC LINE" "$TMP/.bashrc"',
+        '! grep -q "old-location" "$TMP/.bashrc"',
+        'grep -q "cli/profile-helpers.sh" "$TMP/.bashrc"',
+        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const t=process.env.HOME;const s=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),"utf8"));const sb=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json.bak"),"utf8"));const hb=JSON.parse(fs.readFileSync(p.join(t,".gemini/config/hooks.json.bak"),"utf8"));if(s.statusLine?.previous?.command!=="my-custom-bar")throw new Error("Missing statusLine.previous");if(sb.orig!==1)throw new Error("Bad settings.json.bak");if(hb.origHook!==1)throw new Error("Bad hooks.json.bak");s.second=2;fs.writeFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),JSON.stringify(s),"utf8");fs.writeFileSync(p.join(t,".gemini/config/hooks.json"),JSON.stringify({origHook:2}),"utf8");\'',
+        'HOME="$TMP" SHELL="/bin/bash" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
+        'BAK_COUNT2="$(find "$TMP/.gemini/skills" -maxdepth 1 -type d -name "build.bak-*" | wc -l | tr -d " ")"',
+        'test "$BAK_COUNT2" -eq 1',
+        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const t=process.env.HOME;const s=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),"utf8"));const sb=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json.bak"),"utf8"));const hb=JSON.parse(fs.readFileSync(p.join(t,".gemini/config/hooks.json.bak"),"utf8"));if(s.statusLine?.previous?.command!=="my-custom-bar")throw new Error("Lost statusLine.previous");if(sb.orig!==1||sb.second!==undefined)throw new Error("settings.json.bak overwritten");if(hb.origHook!==1)throw new Error("hooks.json.bak overwritten");\'',
+      ].join('\n');
+      const r = cp.spawnSync('bash', ['-s'], {
+        cwd: ROOT,
+        input: bashScript,
+        encoding: 'utf8',
+        env: cleanChildEnv(),
+      });
+      assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+    },
+  );
+
+  runCheck(
+    'install.sh symlink --clean-legacy (probe ln -s, dangling symlinks, source intact)',
+    () => {
+      if (!hasCommand('bash')) return 'SKIP';
+      const bashScript = [
+        'set -euo pipefail',
+        'REPO="$(pwd)"',
+        'TMP="$(mktemp -d /tmp/bj-sh-sym-XXXXXX)"',
+        'trap "rm -rf \\"$TMP\\"" EXIT',
+        'mkdir -p "$TMP/probe-target"',
+        'if ! ln -s "$TMP/probe-target" "$TMP/probe-link" 2>/dev/null || [[ ! -L "$TMP/probe-link" ]]; then',
+        '  echo "BJ_SKIP_SYMLINK"',
+        '  exit 0',
+        'fi',
+        'mkdir -p "$TMP/repo" "$TMP/home/.gemini/skills"',
+        'cp -R "$REPO/install.sh" "$REPO/MY_STYLE.example.md" "$REPO/skills" "$REPO/agents" "$REPO/cli" "$TMP/repo/"',
+        'SRC_COUNT="$(find "$TMP/repo/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d " ")"',
+        'ln -s "$TMP/gone-legacy" "$TMP/home/.gemini/skills/architect"',
+        'ln -s "$TMP/gone-build" "$TMP/home/.gemini/skills/build"',
+        'printf "stray\\n" > "$TMP/home/.gemini/skills/README.md"',
+        'HOME="$TMP/home" GIT_CONFIG_GLOBAL="$TMP/home/.gitconfig" bash "$TMP/repo/install.sh" symlink --clean-legacy --skip-status-line --skip-profile >/dev/null',
+        'test ! -L "$TMP/home/.gemini/skills/architect"',
+        'test ! -e "$TMP/home/.gemini/skills/architect"',
+        'test ! -e "$TMP/home/.gemini/skills/README.md"',
+        'test -L "$TMP/home/.gemini/skills/build"',
+        'test -f "$TMP/home/.gemini/skills/build/SKILL.md"',
+        'AFTER_COUNT="$(find "$TMP/repo/skills" -mindepth 1 -maxdepth 1 -type d | wc -l | tr -d " ")"',
+        'test "$AFTER_COUNT" -eq "$SRC_COUNT"',
+        'test -f "$TMP/repo/skills/build/SKILL.md"',
+      ].join('\n');
+      const r = cp.spawnSync('bash', ['-s'], {
+        cwd: ROOT,
+        input: bashScript,
+        encoding: 'utf8',
+        env: cleanChildEnv(),
+      });
+      assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+      if ((r.stdout || '').includes('BJ_SKIP_SYMLINK')) return 'SKIP';
     },
   );
 }
