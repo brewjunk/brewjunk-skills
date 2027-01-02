@@ -4,9 +4,6 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>BREWJUNK SKILLS · Field Guide</title>
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=EB+Garamond:ital,wght@0,400;0,500;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
   <style>
     /* =========================================================================
        MONOCHROME BROADSHEET TOKENS
@@ -21,8 +18,8 @@
       --rule-muted: #CFC6B4;
       --inv-bg: #141311;
       --inv-ink: #F7F3EA;
-      --font-serif: 'EB Garamond', Georgia, 'Times New Roman', serif;
-      --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      --font-serif: Georgia, 'Times New Roman', serif;
+      --font-mono: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
     }
 
     *, *::before, *::after {
@@ -637,7 +634,7 @@
     }
 
     /* =========================================================================
-       4. THE 13 COMMANDS: GENEROUS EDITORIAL GRID
+       4. THE 11 COMMANDS: GENEROUS EDITORIAL GRID
        ========================================================================= */
     .filter-bar {
       display: inline-flex;
@@ -1180,15 +1177,16 @@
     <hr class="rule-full" />
 
     <!-- =====================================================================
-         4. THE 13 COMMANDS: IN PLAIN ENGLISH
+         4. THE 11 COMMANDS: IN PLAIN ENGLISH
          ===================================================================== -->
     <section id="commands" class="section-block">
       <div class="section-head-row">
-        <h2 class="section-title">THE 13 COMMANDS</h2>
+        <h2 class="section-title">THE 11 COMMANDS</h2>
         <div class="filter-bar" role="group" aria-label="Filter commands by role">
-          <button type="button" id="filter-all" class="filter-btn active" onclick="setRoleFilter('ALL')">ALL (13)</button>
-          <button type="button" id="filter-arch" class="filter-btn" onclick="setRoleFilter('ARCHITECT')">ARCHITECT (10)</button>
-          <button type="button" id="filter-build" class="filter-btn" onclick="setRoleFilter('BUILDER')">BUILDER (3)</button>
+          <button type="button" id="filter-all" class="filter-btn active" onclick="setRoleFilter('ALL')">ALL (11)</button>
+          <button type="button" id="filter-arch" class="filter-btn" onclick="setRoleFilter('ARCHITECT')">ARCHITECT (8)</button>
+          <button type="button" id="filter-build" class="filter-btn" onclick="setRoleFilter('BUILDER')">BUILDER (2)</button>
+          <button type="button" id="filter-rescue" class="filter-btn" onclick="setRoleFilter('RESCUE')">RESCUE (1)</button>
         </div>
       </div>
 
@@ -1216,15 +1214,15 @@
               </tr>
               <tr>
                 <td>[write]</td>
-                <td>Architect&rsquo;s doc &amp; relay write mode (maps <span class="mono">default</span>, <span class="mono">accept-edits</span>, or <span class="mono">auto</span> &mdash; no wrong-mode warnings). Tap <span class="mono">Shift+Tab</span> here for <span class="mono">/spike</span>, <span class="mono">/spec write</span>, <span class="mono">/create-jobs</span>, <span class="mono">/send-job</span>, <span class="mono">/state save</span>, <span class="mono">/init-project</span>, <span class="mono">/audit</span>, or <span class="mono">/security</span>.</td>
+                <td>Architect&rsquo;s doc &amp; relay write mode (maps <span class="mono">default</span>, <span class="mono">accept-edits</span>, or <span class="mono">auto</span> &mdash; no wrong-mode warnings). Tap <span class="mono">Shift+Tab</span> here for <span class="mono">/spike</span>, <span class="mono">/spec write</span>, <span class="mono">/create-jobs</span>, <span class="mono">/send-job</span>, <span class="mono">/inspect</span>, <span class="mono">/state save</span>, <span class="mono">/init-project</span>, or <span class="mono">/audit</span>.</td>
               </tr>
               <tr>
                 <td>[working]</td>
-                <td>Builder&rsquo;s single everyday mode (maps <span class="mono">accept-edits</span> or <span class="mono">auto</span>) for <span class="mono">/build</span>, <span class="mono">/tdd</span>, and <span class="mono">/finish-job</span>. If you press <span class="mono">Shift+Tab</span> by mistake, the status line nudges <span class="mono">[! switch to working]</span>.</td>
+                <td>Builder&rsquo;s single everyday mode (maps <span class="mono">accept-edits</span> or <span class="mono">auto</span>) for <span class="mono">/build</span> (auto-reads <span class="mono">cli/refs/tdd.md</span> when <span class="mono">## TDD Seams</span> exists) and <span class="mono">/finish-job</span>. If you press <span class="mono">Shift+Tab</span> by mistake, the status line nudges <span class="mono">[! switch to working]</span>.</td>
               </tr>
               <tr>
-                <td>Mode Gate</td>
-                <td>Commands run in the wrong tab or mode are blocked automatically with a switch prompt. <span class="mono">/debug</span> works in any tab or mode; plain <span class="mono">agy</span> stays vanilla with no BrewJunk badge or gate.</td>
+                <td>Mode &amp; Tool Gates</td>
+                <td>Wrong-tab/wrong-mode commands and unsafe tool writes are blocked automatically via <span class="mono">PreInvocation</span> and <span class="mono">PreToolUse</span> hooks. <span class="mono">/debug</span> works in any tab or mode; plain <span class="mono">agy</span> stays untouched (lightweight ~95 ms no-op hook check).</td>
               </tr>
             </tbody>
           </table>
@@ -1250,7 +1248,11 @@
               </tr>
               <tr>
                 <td>.agent/AUDIT_REPORT.md</td>
-                <td>Ranked local cleanup findings from <span class="mono">/audit</span> (plus <span class="mono">SECURITY_AUDIT.md</span> from <span class="mono">/security</span>).</td>
+                <td>Ranked local cleanup findings from <span class="mono">/audit</span> (plus <span class="mono">SECURITY_AUDIT.md</span> from <span class="mono">/audit security</span>).</td>
+              </tr>
+              <tr>
+                <td>JOB-SHEET.md &amp; COMPLETED-JOBS.md</td>
+                <td>Active checklist with <span class="mono">Next Job #:</span>. Completed jobs are archived to <span class="mono">COMPLETED-JOBS.md</span> (never auto-read unless requested).</td>
               </tr>
             </tbody>
           </table>
@@ -1455,6 +1457,16 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
           </svg>
         `;
       }
+      if (role === 'RESCUE') {
+        return `
+          <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true">
+            <circle cx="15.5" cy="15.5" r="9.5" fill="var(--paper)" stroke="currentColor" stroke-width="1.7"/>
+            <circle cx="15.5" cy="15.5" r="6.2" stroke="currentColor" stroke-width="1.2"/>
+            <path d="M15.5 13.4 V17.6 M13.4 15.5 H17.6" stroke="currentColor" stroke-width="1.4" stroke-linecap="round"/>
+            <path d="M22.4 22.4 L30 30" stroke="currentColor" stroke-width="2.6" stroke-linecap="round"/>
+          </svg>
+        `;
+      }
       return `
         <svg width="${size}" height="${size}" viewBox="0 0 36 36" fill="none" stroke="currentColor" aria-hidden="true">
           <path d="M9 16 L27 16 L27 21.5 C27 27 23 30.5 18 30.5 C13 30.5 9 27 9 21.5 Z" fill="var(--paper)" stroke="currentColor" stroke-width="1.5"/>
@@ -1469,7 +1481,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
     }
 
     /* =========================================================================
-       DATA: THE 13 COMMANDS (PLAIN HUMAN ENGLISH)
+       DATA: THE 11 COMMANDS (PLAIN HUMAN ENGLISH)
        ========================================================================= */
     const COMMANDS = [
       {
@@ -1551,9 +1563,9 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         example: '/create-jobs',
         flowScenario: 'normal',
         flowNode: 'create_jobs',
-        desc: 'Reads SPEC.md (and local guides if present) and writes JOB-SHEET.md — a clearly numbered checklist (1, 2, 3, …) of Builder-sized jobs ([ ] / [x]) needed to complete the spec.',
+        desc: 'Reads SPEC.md (and local guides if present) and writes JOB-SHEET.md — a clearly numbered checklist (1, 2, 3, …) of Builder-sized active jobs ([ ]) with a Next Job #: counter.',
         when: 'Run in agy-arch in [write] mode right after /spec write (staying in [write], or after /clear) to generate your numbered job sheet.',
-        touches: 'Writes ONLY JOB-SHEET.md. Reads SPEC.md, .agent/RESEARCH.md, AGENTS.md, and CODEBASE_MAP.md without bulk-reading source code.',
+        touches: 'Writes ONLY JOB-SHEET.md. Never auto-reads COMPLETED-JOBS.md unless requested.',
         usages: [
           { cmd: '/create-jobs', note: 'Break SPEC.md into a clearly numbered Builder-sized checklist in JOB-SHEET.md.' },
           { cmd: '/create-jobs <topic>', note: 'Generate or append numbered jobs for a specific milestone or section of SPEC.md.' }
@@ -1620,9 +1632,9 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         example: '/build go',
         flowScenario: 'normal',
         flowNode: 'build',
-        desc: 'Reads the work order, edits only the listed files, runs your tests, writes a short receipt, and suggests letting Architect inspect (/inspect) or running /finish-job to skip inspection.',
+        desc: 'Reads the work order, edits only the listed files, runs your tests, writes a short receipt with a worktree hash, and suggests letting Architect inspect (/inspect) or running /finish-job to skip inspection. Auto-reads cli/refs/tdd.md when ## TDD Seams exists.',
         when: 'Run in agy-build in [working] mode right after Architect sends .agent/NEXT_TASK.md (for a new job or a fix loop).',
-        touches: 'Edits only the files listed in NEXT_TASK.md and writes .agent/LAST_RESULT.md. Stops automatically on 2 failed tries or "pause".',
+        touches: 'Edits only the files listed in NEXT_TASK.md and writes .agent/LAST_RESULT.md (with Worktree Hash). Auto-reads ~/.gemini/antigravity-cli/brewjunk/refs/tdd.md for test-first seams. Stops automatically on 2 failed tries or "pause".',
         usages: [
           { cmd: '/build', note: 'Shows a 3-bullet plan and waits for your ok.' },
           { cmd: '/build go', note: 'Starts building right away without asking.' }
@@ -1634,33 +1646,10 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         }
       },
       {
-        id: 'tdd',
-        stage: 3,
-        name: '/tdd',
-        role: 'BUILDER',
-        model: 'Gemini-Helium (Medium default) · agy-build in [working] mode',
-        syntax: '/tdd [target]',
-        example: 'Runs automatically during /build',
-        flowScenario: 'normal',
-        flowNode: 'tdd',
-        desc: 'Builds tricky behavior one small failing test at a time so logic stays solid. Runs automatically whenever the work order asks for test-first steps.',
-        when: 'Usually automatic during /build, or call it directly on a specific feature or helper.',
-        touches: 'Writes focused tests at public entry points and minimal passing code one slice at a time.',
-        usages: [
-          { cmd: '/tdd', note: 'Triggered automatically by /build when tests are requested.' },
-          { cmd: '/tdd <target>', note: 'Run test-first directly on a specific piece of logic.' }
-        ],
-        quiz: {
-          q: 'When does /tdd usually run in the two-tab workflow?',
-          options: ['Automatically inside Builder when the work order includes test seams', 'Inside Architect before /send-job', 'Only after /finish-job'],
-          correct: 0
-        }
-      },
-      {
         id: 'debug',
         stage: 3,
         name: '/debug',
-        role: 'ARCHITECT',
+        role: 'RESCUE',
         rolePill: 'RESCUE · ANY TAB',
         model: 'Gemini-Neon (High) · Fresh Rescue Tab (any tab/mode)',
         syntax: '/debug <last | symptom>',
@@ -1685,20 +1674,20 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         stage: 4,
         name: '/inspect',
         role: 'ARCHITECT',
-        model: 'Gemini-Neon (High) · agy-arch in [think] mode',
+        model: 'Gemini-Neon (High) · agy-arch in [think] or [write] mode',
         syntax: '/inspect',
         example: '/inspect',
         flowScenario: 'fixloop',
         flowNode: 'inspect',
         desc: 'Zero-argument pre-commit inspection. Automatically reads Builder’s .agent/LAST_RESULT.md and uncommitted diff, checking Standards blind first and then checking against your Spec.',
-        when: 'Run bare /inspect in agy-arch in [think] mode right after Builder finishes a job (no commit hashes or flags needed).',
+        when: 'Run bare /inspect in agy-arch ([think] or [write] mode) right after Builder finishes a job (no commit hashes or flags needed).',
         touches: '100% read-only: inspects uncommitted changes, LAST_RESULT.md, NEXT_TASK.md, and SPEC.md. Never edits files.',
         usages: [
           { cmd: '/inspect', note: 'Inspect the uncommitted job Builder just finished (zero arguments).' }
         ],
         quiz: {
           q: 'What do you do in Architect if /inspect finds issues in Builder’s uncommitted work?',
-          options: ['Shift+Tab to [write] mode and run /send-job to send a fix to Builder', 'Edit the source code directly in Architect', 'Run /finish-job anyway'],
+          options: ['Ensure [write] mode and run /send-job to send a fix to Builder', 'Edit the source code directly in Architect', 'Run /finish-job anyway'],
           correct: 0
         }
       },
@@ -1708,42 +1697,20 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         name: '/audit',
         role: 'ARCHITECT',
         model: 'Gemini-Neon (High) · agy-arch in [write] mode',
-        syntax: '/audit [dupes | lint | style]',
-        example: '/audit',
+        syntax: '/audit [dupes | lint | style | security]',
+        example: '/audit security',
         flowScenario: 'fixloop',
         flowNode: 'inspect',
-        desc: 'Runs fast local scanners to spot unused code, duplicates, and oversized files without burning AI tokens reading every file.',
-        when: 'Run in agy-arch in [write] mode after a few jobs to keep the project lean and tidy.',
-        touches: 'Runs local tools and writes a ranked report to .agent/AUDIT_REPORT.md. Never edits source code.',
+        desc: 'Runs fast local scanners to spot unused code, duplicates, oversized files, leaked keys, weak settings, and risky boundaries without burning AI tokens reading every file.',
+        when: 'Run in agy-arch in [write] mode after a few jobs, before a release, or whenever you add new API keys, storage, or network code.',
+        touches: 'Writes .agent/AUDIT_REPORT.md and/or .agent/SECURITY_AUDIT.md (keys redacted as <REDACTED>). Never edits source code.',
         usages: [
           { cmd: '/audit', note: 'Run the full local cleanup scan.' },
-          { cmd: '/audit dupes', note: 'Scan only for duplicated blocks.' }
+          { cmd: '/audit dupes', note: 'Scan only for duplicated blocks.' },
+          { cmd: '/audit security', note: 'Sweep keys, configs, and risky boundaries (<REDACTED>).' }
         ],
         quiz: {
-          q: 'Does /audit edit your source files directly?',
-          options: ['No, it writes a ranked report so you pick items to send via /send-job', 'Yes, it deletes files automatically', 'Only in Builder tab'],
-          correct: 0
-        }
-      },
-      {
-        id: 'security',
-        stage: 4,
-        name: '/security',
-        role: 'ARCHITECT',
-        model: 'Gemini-Neon (High) · agy-arch in [write] mode',
-        syntax: '/security [secrets | deps]',
-        example: '/security secrets',
-        flowScenario: 'fixloop',
-        flowNode: 'inspect',
-        desc: 'Scans for leaked keys, weak settings, and risky boundaries, then hands you a severity-ranked list of what to tighten up.',
-        when: 'Run in agy-arch in [write] mode before a release or whenever you add new API keys, storage, or network code.',
-        touches: 'Writes .agent/SECURITY_AUDIT.md with any discovered keys hidden as <REDACTED>.',
-        usages: [
-          { cmd: '/security', note: 'Full security sweep across keys, network, and storage.' },
-          { cmd: '/security secrets', note: 'Quick check for leaked keys or config mistakes.' }
-        ],
-        quiz: {
-          q: 'How does /security display any key it finds in its report?',
+          q: 'How does /audit security display any key it finds in its report?',
           options: ['Hidden as <REDACTED> with file and line', 'Printed in plain text', 'Emailed to you'],
           correct: 0
         }
@@ -1758,9 +1725,9 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         example: '/finish-job',
         flowScenario: 'normal',
         flowNode: 'finish',
-        desc: 'Builder-owned Git finish on your cue. Checks for leaked secrets, reuses Builder’s fresh PASS receipt if nothing changed, marks the job done ([x]) on JOB-SHEET.md, commits cleanly, pushes, and reminds you to /clear Builder.',
+        desc: 'Builder-owned Git finish on your cue. Checks for leaked secrets, reuses Builder’s fresh PASS receipt if the worktree hash matches, archives the completed job from JOB-SHEET.md to COMPLETED-JOBS.md (keeping Next Job #: accurate), commits cleanly, deletes .agent/NEXT_TASK.md, pushes, and reminds you to /clear Builder.',
         when: 'Run in agy-build in [working] mode once /inspect is clean (or right after /build PASS if you want to skip inspection), then run /clear.',
-        touches: 'Marks the completed job [x] on JOB-SHEET.md, stages verified files + JOB-SHEET.md, commits with a clear message, and pushes to Git so progress stays in sync.',
+        touches: 'Removes the finished job from JOB-SHEET.md, appends it to COMPLETED-JOBS.md (archive-only, never auto-read unless requested), commits, deletes .agent/NEXT_TASK.md post-commit, and pushes.',
         usages: [
           { cmd: '/finish-job', note: 'Verify, commit, and push your finished job.' },
           { cmd: '/finish-job check', note: 'Read-only dry-run to preview diff and secret scan.' },
@@ -1828,7 +1795,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         title: 'CREATE JOBS', sub: '/create-jobs', mode: '[write] · agy-arch',
         roleTag: 'Architect · agy-arch in [write] mode',
         stepTitle: 'Generate clearly numbered JOB-SHEET.md',
-        stepBody: 'In agy-arch [write] mode, /create-jobs reads SPEC.md (plus .agent/RESEARCH.md, AGENTS.md, and CODEBASE_MAP.md if present) and writes a clearly numbered (1, 2, 3, …) [ ] / [x] checklist in JOB-SHEET.md.',
+        stepBody: 'In agy-arch [write] mode, /create-jobs reads SPEC.md (plus .agent/RESEARCH.md, AGENTS.md, and CODEBASE_MAP.md if present) and writes a clearly numbered (1, 2, 3, …) [ ] checklist with Next Job #: in JOB-SHEET.md.',
         typeText: '/create-jobs'
       },
 
@@ -1845,10 +1812,10 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       {
         id: 'inspect', type: 'rect', role: 'ARCHITECT', modeKind: 'think',
         x: 844, y: 232, w: 228, h: 96,
-        title: '3. INSPECT WORK', sub: '/inspect', mode: '[think] · agy-arch',
-        roleTag: 'Architect · agy-arch in [think] mode',
+        title: '3. INSPECT WORK', sub: '/inspect', mode: '[think] / [write] · agy-arch',
+        roleTag: 'Architect · agy-arch in [think] or [write] mode',
         stepTitle: 'Zero-argument pre-commit inspection',
-        stepBody: 'In agy-arch [think] mode, run bare /inspect to read Builder’s uncommitted diff and LAST_RESULT.md (Standards blind first, then Spec). If issues turn up, Shift+Tab to [write] mode and run /send-job to fix.',
+        stepBody: 'In agy-arch ([think] or [write] mode), run bare /inspect to read Builder’s uncommitted diff and LAST_RESULT.md (Standards blind first, then Spec). If issues turn up, ensure [write] mode and run /send-job to fix.',
         typeText: '/inspect'
       },
 
@@ -1863,7 +1830,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         typeText: '/state save → /clear → /state resume'
       },
       {
-        id: 'debug', type: 'rect', role: 'ARCHITECT', modeKind: 'rescue',
+        id: 'debug', type: 'rect', role: 'RESCUE', modeKind: 'rescue',
         x: 620, y: 398, w: 200, h: 92,
         title: 'RESCUE BUG', sub: '/debug last', mode: 'Fresh High tab',
         roleTag: 'Fresh High Tab · Rescue Only',
@@ -1879,7 +1846,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         title: '2. BUILD JOB', sub: '/build  or  /build go', mode: '[working] · agy-build',
         roleTag: 'Builder · agy-build in [working] mode',
         stepTitle: 'Build & verify the work order',
-        stepBody: 'Builder reads only the files listed in NEXT_TASK.md, builds the change, runs verification, writes LAST_RESULT.md, and nudges you: "I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job."',
+        stepBody: 'Builder reads only the files listed in NEXT_TASK.md (auto-reading cli/refs/tdd.md when ## TDD Seams exists), builds the change, runs verification, writes LAST_RESULT.md with a worktree hash, and nudges you: "I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job."',
         typeText: '/build go'
       },
       {
@@ -1896,8 +1863,8 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         x: 844, y: 656, w: 228, h: 96,
         title: '4. FINISH & CLEAR', sub: '/finish-job → /clear', mode: '[working] · agy-build',
         roleTag: 'Builder · agy-build in [working] mode',
-        stepTitle: 'Mark done on JOB-SHEET.md, commit & clear',
-        stepBody: 'Once /inspect looks clean (or right after /build PASS if you skip inspection), run /finish-job in Builder to guard secrets, mark the completed job [x] on JOB-SHEET.md, commit, and push, then run /clear in Builder. When ready for the next job, run /send-job in Tab 1.',
+        stepTitle: 'Archive to COMPLETED-JOBS.md, commit & clear',
+        stepBody: 'Once /inspect looks clean (or right after /build PASS if you skip inspection), run /finish-job in Builder to guard secrets, remove the finished job from JOB-SHEET.md, append it to COMPLETED-JOBS.md (archive-only, never auto-read unless requested), commit, delete .agent/NEXT_TASK.md post-commit, and push, then run /clear in Builder. When ready for the next job, run /send-job in Tab 1.',
         typeText: '/finish-job  →  /clear'
       },
 
@@ -1910,15 +1877,6 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         stepTitle: 'Stop cleanly halfway through',
         stepBody: 'Type "pause" anytime you need to stop early. Builder saves what is left into LAST_RESULT.md, you /clear Builder, and whenever you are ready you resume directly with /build (or /build go) in Builder.',
         typeText: 'pause'
-      },
-      {
-        id: 'tdd', type: 'rect', role: 'BUILDER', modeKind: 'working',
-        x: 412, y: 806, w: 220, h: 88,
-        title: 'RED → GREEN', sub: '/tdd (runs auto)', mode: '[working] · agy-build',
-        roleTag: 'Builder · agy-build in [working] mode',
-        stepTitle: 'One failing test at a time',
-        stepBody: 'When the work order includes test seams, Builder automatically runs /tdd to write one failing test, make it pass, and repeat until the job is green.',
-        typeText: '/tdd (runs automatically)'
       }
     ];
 
@@ -1929,8 +1887,6 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       { id: 'e_write_jobs', d: 'M 864 106 L 904 106', lx: null, ly: null, label: '' },
       { id: 'e_jobs_send', d: 'M 988 154 L 988 193 L 522 193 L 522 232', lx: 755, ly: 193, pw: 126, ph: 24, label: 'JOB-SHEET.md ↓' },
       { id: 'e_send_build', d: 'M 522 328 L 522 656', lx: 522, ly: 564, pw: 140, ph: 26, label: 'NEXT_TASK.md ↓' },
-      { id: 'e_build_tdd', d: 'M 494 752 L 494 806', lx: 522, ly: 779, pw: 86, ph: 24, label: 'auto /tdd' },
-      { id: 'e_tdd_build', d: 'M 550 806 L 550 752', lx: null, ly: null, label: '' },
       { id: 'e_build_verify', d: 'M 632 704 L 658 704', lx: null, ly: null, label: '' },
       { id: 'e_verify_debug', d: 'M 720 656 L 720 490', lx: 720, ly: 564, pw: 132, ph: 26, label: '↑ BLOCKED (2x)' },
       { id: 'e_debug_send', d: 'M 620 444 L 588 444 L 588 328', lx: 588, ly: 368, pw: 66, ph: 24, label: 'Repack' },
@@ -1954,7 +1910,6 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
           { node: 'create_jobs', edges: ['e_write_jobs'] },
           { node: 'send', edges: ['e_jobs_send'] },
           { node: 'build', edges: ['e_send_build'] },
-          { node: 'tdd', edges: ['e_build_tdd', 'e_tdd_build'] },
           { node: 'verify', edges: ['e_build_verify'] },
           { node: 'inspect', edges: ['e_verify_inspect'] },
           { node: 'finish', edges: ['e_inspect_finish'] }
@@ -2024,14 +1979,11 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         { label: '/inspect', id: 'inspect' },
         { label: '/state save|resume', id: 'state' },
         { label: '/init-project', id: 'init-project' },
-        { label: '/audit', id: 'audit' },
-        { label: '/security', id: 'security' },
-        { label: '/debug (fresh tab)', id: 'debug' }
+        { label: '/audit [security]', id: 'audit' }
       ];
 
       const buildChips = [
-        { label: '/build [go]', id: 'build' },
-        { label: '/tdd (automatic)', id: 'tdd' },
+        { label: '/build [go] (auto TDD ref)', id: 'build' },
         { label: '/finish-job', id: 'finish-job' },
         { label: '/clear (every job)', id: 'finish-job' }
       ];
@@ -2184,18 +2136,18 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
 
         <!-- LAYER 1: Zone Backgrounds & Dashed Dividers -->
         <rect x="12" y="12" width="1076" height="504" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
-        <text x="48" y="36" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">ARCHITECT  &middot;  TAB 1</text>
+        <text x="48" y="36" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">ARCHITECT  &middot;  TAB 1</text>
 
         <rect x="48" y="362" width="292" height="130" fill="var(--paper-alt)" stroke="var(--rule-muted)" stroke-width="1" stroke-dasharray="4 4" />
-        <text x="60" y="381" font-family="JetBrains Mono, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8" fill="var(--ink-muted)">ANYTIME IN ARCHITECT &middot; ~140k TOKENS</text>
+        <text x="60" y="381" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8" fill="var(--ink-muted)">ANYTIME IN ARCHITECT &middot; ~140k TOKENS</text>
 
         <rect x="12" y="530" width="1076" height="68" fill="var(--paper-alt)" stroke="none" />
         <line x1="12" y1="530" x2="1088" y2="530" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
         <line x1="12" y1="598" x2="1088" y2="598" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
-        <text x="48" y="569" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">HANDOFF  &middot;  .agent/</text>
+        <text x="48" y="569" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">HANDOFF  &middot;  .agent/</text>
 
         <rect x="12" y="612" width="1076" height="326" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
-        <text x="48" y="636" text-anchor="start" font-family="JetBrains Mono, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">BUILDER  &middot;  TAB 2</text>
+        <text x="48" y="636" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">BUILDER  &middot;  TAB 2</text>
 
         <!-- LAYER 2: Orthogonal Connector Paths -->
         ${edgesLayer}
@@ -2224,13 +2176,14 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
     }
 
     /* =========================================================================
-       RENDER: THE 13 COMMANDS (RESPONSIVE 2- OR 3-COLUMN EDITORIAL GRID)
+       RENDER: THE 11 COMMANDS (RESPONSIVE 2- OR 3-COLUMN EDITORIAL GRID)
        ========================================================================= */
     function setRoleFilter(role) {
       roleFilter = role;
       document.getElementById('filter-all').classList.toggle('active', role === 'ALL');
       document.getElementById('filter-arch').classList.toggle('active', role === 'ARCHITECT');
       document.getElementById('filter-build').classList.toggle('active', role === 'BUILDER');
+      document.getElementById('filter-rescue').classList.toggle('active', role === 'RESCUE');
       renderCommands();
     }
 
@@ -2366,10 +2319,11 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
 
     const EXTRA_SEARCH_ITEMS = [
       { title: '[think] mode', meta: 'MODE', desc: 'Architect’s read-only mode (maps plan) for /spec brainstorm, /spec update, /inspect, and /state resume.', target: '#cheatsheet' },
-      { title: '[write] mode', meta: 'MODE', desc: 'Architect’s doc/relay write mode (maps default, accept-edits, or auto) for /spike, /spec write, /create-jobs, /send-job, /state save, /init-project, /audit, and /security.', target: '#cheatsheet' },
-      { title: '[working] mode', meta: 'MODE', desc: 'Builder’s single mode (maps accept-edits or auto) for /build, /tdd, and /finish-job. Nudges [! switch to working] if switched away.', target: '#cheatsheet' },
-      { title: 'Mode Gate & plain agy', meta: 'GUARD', desc: 'Blocks wrong-tab/wrong-mode commands automatically; /debug works anywhere and plain agy stays untouched.', target: '#cheatsheet' },
-      { title: 'JOB-SHEET.md', meta: 'PLAN', desc: 'Clearly numbered Builder-sized job checklist (1, 2, 3, …) written by /create-jobs, read by /send-job, and checked off by /finish-job.', target: '#cheatsheet' },
+      { title: '[write] mode', meta: 'MODE', desc: 'Architect’s doc/relay write mode (maps default, accept-edits, or auto) for /spike, /spec write, /create-jobs, /send-job, /inspect, /state save, /init-project, and /audit.', target: '#cheatsheet' },
+      { title: '[working] mode', meta: 'MODE', desc: 'Builder’s single mode (maps accept-edits or auto) for /build (auto-reads cli/refs/tdd.md when ## TDD Seams exists) and /finish-job. Nudges [! switch to working] if switched away.', target: '#cheatsheet' },
+      { title: 'Mode & Tool Gates & plain agy', meta: 'GUARD', desc: 'Blocks wrong-tab/wrong-mode commands and unsafe writes automatically; /debug works anywhere and plain agy stays untouched (lightweight ~95 ms no-op hook).', target: '#cheatsheet' },
+      { title: 'JOB-SHEET.md', meta: 'PLAN', desc: 'Active numbered Builder-sized job checklist (1, 2, 3, …) with Next Job #: counter written by /create-jobs and read by /send-job.', target: '#cheatsheet' },
+      { title: 'COMPLETED-JOBS.md', meta: 'ARCHIVE', desc: 'Archived completed jobs appended by /finish-job. Never auto-read unless requested.', target: '#cheatsheet' },
       { title: '.agent/RESEARCH.md', meta: 'HANDOFF', desc: 'Compact (<60-line) pre-planning research brief written by /spike.', target: '#cheatsheet' },
       { title: '.agent/NEXT_TASK.md', meta: 'HANDOFF', desc: 'Short work order written by Architect (/send-job) for Builder.', target: '#cheatsheet' },
       { title: '.agent/LAST_RESULT.md', meta: 'HANDOFF', desc: 'Compact pass, blocked, or paused receipt from Builder.', target: '#cheatsheet' },

@@ -4,11 +4,13 @@
 
 | Role | Launcher & Mode | Model Tier | Commands Run Here | Reset Rule |
 | :--- | :--- | :--- | :--- | :--- |
-| **Tab 1 — Architect** | `agy-arch in [think] mode` *(read-only)*<br>`agy-arch in [write] mode` *(Shift+Tab to save)* | **High** (`gemini-4-neon-high`) | **In `[think]` mode:** `/spec brainstorm`, `/spec update`, `/inspect`, `/state resume`<br>**In `[write]` mode:** `/spike`, `/spec write`, `/create-jobs`, `/send-job`, `/state save`, `/state resume`, `/init-project`, `/audit`, `/security` | Anytime Architect approaches ~140k tokens (even mid-brainstorm), switch `agy-arch` to `[write]`, run `/state save` -> `/clear`, then `/state resume` in `[write]` or `[think]`. |
-| **Tab 2 — Builder** | `agy-build in [working] mode` | **Med / Low** (`gemini-helium-medium`) | `/build`, `/build go`, `/tdd` *(auto)*, `/finish-job` | **Always `/clear` after every job** (`PASS` -> `/inspect` or `/finish-job` -> `/clear`; `BLOCKED`/`PAUSED` -> `/clear`). |
+| **Tab 1 — Architect** | `agy-arch in [think] mode` *(read-only)*<br>`agy-arch in [write] mode` *(Shift+Tab to save)* | **High** (`gemini-4-neon-high`) | **In `[think]` mode:** `/spec brainstorm`, `/spec update`, `/inspect`, `/state resume`<br>**In `[write]` mode:** `/spike`, `/spec write`, `/create-jobs`, `/send-job`, `/inspect`, `/state save`, `/state resume`, `/init-project`, `/audit` | Anytime Architect approaches ~140k tokens (even mid-brainstorm), switch `agy-arch` to `[write]`, run `/state save` -> `/clear`, then `/state resume` in `[write]` or `[think]`. |
+| **Tab 2 — Builder** | `agy-build in [working] mode` | **Med / Low** (`gemini-helium-medium`) | `/build`, `/build go` *(auto-reads `cli/refs/tdd.md` when `## TDD Seams` exists)*, `/finish-job` | **Always `/clear` after every job** (`PASS` -> `/inspect` or `/finish-job` -> `/clear`; `BLOCKED`/`PAUSED` -> `/clear`). |
 | **Rescue Tab** | `agy` *(fresh tab)* | **High** | `/debug last` or `/debug <symptom>` | Open fresh on hard bugs or Builder 2-strike walls; `/clear` once fixed. |
 
-> **Why `Shift+Tab`?** Treat `Shift+Tab` in `agy-arch` like a physical safety switch: `[think]` mode guarantees zero accidental file writes while thinking and inspecting; switching to `[write]` mode lets Architect save `.agent/RESEARCH.md`, `SPEC.md`, `JOB-SHEET.md`, `.agent/NEXT_TASK.md`, or `.agent/STATE.md` cleanly without generating extra plan files. Because `agy-arch` sets `BREWJUNK_ROLE=ARCHITECT`, your statusline badge stays locked to `< ARCHITECT >` while the mode bracket updates live. Plain `agy` remains completely untouched (vanilla CLI with no BrewJunk badge or mode gate), while `agy-arch` and `agy-build` opt into the locked roles.
+> **When to use plain `agy`:** For tiny, quick fixes (one-line edits, fast questions), just run plain `agy` directly—skip dual-tab handoff overhead. Global hooks still run a lightweight ~95 ms Node no-op check on plain `agy`, leaving behavior completely untouched.
+>
+> **Why `Shift+Tab`?** Treat `Shift+Tab` in `agy-arch` like a physical safety switch: `[think]` mode guarantees zero accidental file writes while thinking and inspecting; switching to `[write]` mode lets Architect save `.agent/RESEARCH.md`, `SPEC.md`, `JOB-SHEET.md`, `.agent/NEXT_TASK.md`, or `.agent/STATE.md` cleanly without generating extra plan files. Because `agy-arch` sets `BREWJUNK_ROLE=ARCHITECT`, your statusline badge stays locked to `< ARCHITECT >` while the mode bracket updates live. Plain `agy` stays untouched (no BrewJunk badge or mode gate side effects), while `agy-arch` and `agy-build` opt into the locked roles and `PreToolUse` enforcement.
 >
 > **Mode mapping:** Architect maps `plan` -> `[think]` and `default`/`accept-edits`/`auto` -> `[write]`; Builder maps `accept-edits`/`auto` -> `[working]` (so you never need to press `Shift+Tab` in `agy-build`).
 >
@@ -21,7 +23,7 @@
 - `.agent/LAST_RESULT.md` (`<= 12` lines): Builder -> Architect status receipt (`PASS`, `BLOCKED`, `PAUSED`).
 - `.agent/STATE.md` (`< 40` lines): Architect-only session checkpoint across `/clear`.
 - `.agent/AUDIT_REPORT.md`: Tiered zero-token hygiene findings from `/audit`.
-- `.agent/SECURITY_AUDIT.md`: Severity-ranked redacted findings from `/security`.
+- `.agent/SECURITY_AUDIT.md`: Severity-ranked redacted findings from `/audit security`.
 
 ## Daily Workflow Loop
 
@@ -32,19 +34,19 @@
 3. **Spec Workshop** *(start `agy-arch in [think] mode`)*:
    Run `/spec brainstorm <topic>` (or `/spec update <topic>` — auto-reads `.agent/RESEARCH.md` if present) and chat freely across turns. When ready, press `Shift+Tab` to switch `agy-arch in [write] mode` and run `/spec write` to lock `SPEC.md`.
 4. **Create Job Sheet** *(stay in `agy-arch in [write] mode`, or after `/clear`)*:
-   Run `/create-jobs` to break `SPEC.md` into a clearly numbered Builder-sized checklist (`1`, `2`, `3`, …) in `JOB-SHEET.md` (`[ ]` / `[x]`).
+   Run `/create-jobs` to break `SPEC.md` into a clearly numbered Builder-sized checklist (`1`, `2`, `3`, …) with `Next Job #:` in `JOB-SHEET.md` (`[ ]`).
 5. **Send Job** *(in `agy-arch in [write] mode`)*:
    Run `/send-job` to send the next undone (`[ ]`) job from `JOB-SHEET.md` (or `/send-job <job#>` such as `/send-job 132` for a specific numbered job), briefly inspect only live relevant code hunks, and write the `< 45`-line `.agent/NEXT_TASK.md` work order.
 6. **Build** *(run `agy-build in [working] mode`)*:
-   Run `/build` (or `/build go`). Builder checks for an active `.agent/NEXT_TASK.md` (missing-brief guard) and verifies thinking-level match (`🟢`/`🟡`/`⚪`), then implements, verifies, writes `.agent/LAST_RESULT.md`, and suggests running `/inspect` in Architect (or `/finish-job` if you want to skip inspection).
-7. **Pre-Commit Inspect** *(optional, in `agy-arch in [think] mode`)*:
+   Run `/build` (or `/build go`). Builder checks for an active `.agent/NEXT_TASK.md` (missing-brief guard) and verifies thinking-level match (`🟢`/`🟡`/`⚪`), auto-reads `~/.gemini/antigravity-cli/brewjunk/refs/tdd.md` when `## TDD Seams` exists, then implements, verifies, writes `.agent/LAST_RESULT.md` with `Worktree Hash:`, and suggests running `/inspect` in Architect (or `/finish-job` if you want to skip inspection).
+7. **Pre-Commit Inspect** *(optional, in `agy-arch in [think]` or `[write]` mode)*:
    Run `/inspect` to inspect Builder's uncommitted changes and `.agent/LAST_RESULT.md` blind (Standards first, then Spec).
-   - **If issues found:** Press `Shift+Tab` to switch `agy-arch in [write] mode`, run `/send-job`, run `/build go` in Builder, and re-run `/inspect`.
+   - **If issues found:** Ensure `agy-arch` is in `[write]` mode, run `/send-job`, run `/build go` in Builder, and re-run `/inspect`.
 8. **Finish & Clear** *(in `agy-build in [working] mode`)*:
-   Run `/finish-job` (reuses Builder's fresh `PASS` receipt if unchanged, marks the completed job `- [x] ~~...~~` in `JOB-SHEET.md` or `TASKS.md` pre-commit, commits with Conventional Commits, deletes `.agent/NEXT_TASK.md` post-commit while keeping `.agent/LAST_RESULT.md`, pushes, and confirms `JOB-SHEET.md updated` / `.agent/NEXT_TASK.md deleted` in the receipt), then run `/clear` in Builder.
+   Run `/finish-job` (reuses Builder's fresh `PASS` receipt if the worktree hash matches, removes the completed job block from `JOB-SHEET.md`, appends `- [x] #<N> (<YYYY-MM-DD>): <title>` to `COMPLETED-JOBS.md` — archive-only, never auto-read unless requested — keeping `Next Job #:` accurate, commits with Conventional Commits, deletes `.agent/NEXT_TASK.md` post-commit while keeping `.agent/LAST_RESULT.md`, pushes, and confirms `Archived #<N> -> COMPLETED-JOBS.md` / `.agent/NEXT_TASK.md deleted` in the receipt), then run `/clear` in Builder.
 9. **Reset Architect Anytime (~140k tokens) & Milestone Gates**:
    - From **any** Architect stage (including long `/spec brainstorm` sessions), switch `agy-arch` to `[write]` mode -> `/state save` -> `/clear` -> `/state resume` (in `[write]` or `[think]` mode).
-   - Switch `agy-arch in [write] mode` for `/audit` and `/security` at milestone checkpoints (they write `.agent/AUDIT_REPORT.md` and `.agent/SECURITY_AUDIT.md`).
+   - Stay in `agy-arch in [write] mode` for `/audit [dupes | lint | style | security]` at milestone checkpoints (writes `.agent/AUDIT_REPORT.md` / `.agent/SECURITY_AUDIT.md`).
 
 ## Escape Hatches
 

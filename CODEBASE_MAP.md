@@ -13,52 +13,58 @@ brewjunk-skills/
 │   ├── mode-gate.js            # PreInvocation hook enforcing role + live mode matrix
 │   ├── profile-helpers.ps1     # PowerShell launchers: agy-arch, agy-build
 │   ├── profile-helpers.sh      # POSIX Bash/Zsh launchers: agy-arch, agy-build
-│   ├── statusline.js           # Node statusline renderer + temp mode-file writer (cross-platform primary)
-│   ├── statusline.ps1          # PowerShell statusline fallback
-│   └── statusline.sh           # POSIX Bash statusline fallback (Linux/macOS)
+│   ├── refs/                   # 9 lazy-loaded skill & TDD reference files (incl. tdd.md)
+│   ├── statusline.js           # Node statusline renderer + 3-line atomic mode-file writer
+│   ├── tool-gate.js            # PreToolUse hook enforcing role write/secret/shell rules
+│   ├── tool-gate-secrets.js    # Secret-leak guard helper for tool-gate.js
+│   ├── tool-gate-shell.js      # Shell command guard helper for tool-gate.js
+│   └── worktree-hash.js        # Deterministic worktree hash for Builder/Inspect receipts
 ├── docs/
 │   ├── explorer.html           # Offline monochrome interactive field guide
 │   └── WORKFLOW.md             # Daily dual-tab workflow cheat sheet
 ├── scripts/
 │   └── verify.js               # Zero-dep 4-group verification suite (skills, syntax/LF, contracts, installers)
 ├── skills/
-│   ├── audit/SKILL.md          # /audit [dupes | lint | style]
-│   ├── build/SKILL.md          # /build [go]
+│   ├── audit/SKILL.md          # /audit [dupes | lint | style | security]
+│   ├── build/SKILL.md          # /build [go] (auto-reads cli/refs/tdd.md when ## TDD Seams exists)
 │   ├── create-jobs/SKILL.md    # /create-jobs [topic]
 │   ├── debug/SKILL.md          # /debug <last | <symptom>>
 │   ├── finish-job/SKILL.md     # /finish-job [check | release]
 │   ├── init-project/SKILL.md   # /init-project [refresh]
-│   ├── inspect/SKILL.md        # /inspect (no args)
-│   ├── security/SKILL.md       # /security [secrets | deps]
+│   ├── inspect/SKILL.md        # /inspect (no args; allowed in [think] or [write])
 │   ├── send-job/SKILL.md       # /send-job [job#]
 │   ├── spec/SKILL.md           # /spec <brainstorm | update | write> [topic]
 │   ├── spike/SKILL.md          # /spike <topic or question>
-│   ├── state/SKILL.md          # /state <save | resume>
-│   └── tdd/SKILL.md            # /tdd [target] (auto-invoked by /build when ## TDD Seams exists)
+│   └── state/SKILL.md          # /state <save | resume>
 ├── install.ps1                 # Windows installer (Junction|Copy, -CleanLegacy, -SkipStatusLine)
 ├── install.sh                  # Linux/macOS installer (symlink|copy, --clean-legacy, --skip-status-line)
 ├── MY_STYLE.example.md         # Default template for ~/.gemini/MY_STYLE.md
 ├── SPEC.md                     # As-built v1.1 system specification
 ├── AGENTS.md                   # Repo guardrails & verification commands
-├── JOB-SHEET.md                # Numbered Builder-sized job checklist
-└── README.md                   # Quick-start overview & 13-skill reference
+├── JOB-SHEET.md                # Active numbered Builder-sized job checklist + Next Job #:
+├── COMPLETED-JOBS.md           # Archived completed jobs (never auto-read unless requested)
+└── README.md                   # Quick-start overview & 11-skill reference
 ```
 
 ## Public Entry Points & Contracts
 
 - **`install.ps1`**: `param([ValidateSet("Junction","Copy")] $Mode = "Junction", [switch]$CleanLegacy, [switch]$SkipStatusLine)`
-  - `Remove-TargetSafely($Path)`: reparse-point-safe removal for NTFS junctions/symlinks.
-  - Installs skills/agents (`~/.gemini/`), copies `statusline.js`/`mode-gate.js`/`statusline.ps1`, merges `settings.json` & `hooks.json` (with `.bak`), migrates/creates `MY_STYLE.md`, ensures `.agent/` in `~/.gitignore_global`.
+  - `Remove-TargetSafely($Path)`: reparse-point-safe removal for NTFS junctions/symlinks (including dangling junctions via `Get-Item -Force`).
+  - Installs 11 skills & 2 agents (`~/.gemini/`), links/copies runtime scripts + `refs/` (Junction/Copy) to `~/.gemini/antigravity-cli/brewjunk/`, merges `settings.json` & `hooks.json` (`PreInvocation` + `PreToolUse`, preserving `statusLine.previous` and immutable `.bak`), migrates/creates `MY_STYLE.md`, ensures `.agent/` in `~/.gitignore_global` or `~/.config/git/ignore`.
 - **`install.sh`**: `./install.sh [symlink|copy] [--clean-legacy] [--skip-status-line]`
-  - Full Linux/macOS parity with `install.ps1`: links/copies skills & agents, copies `statusline.js`/`mode-gate.js`/executable `statusline.sh`, Node-merges `settings.json` & `hooks.json` (with `.bak`, unless `--skip-status-line`), removes stray `skills/README.md` with `--clean-legacy`, preserves `MY_STYLE.md`, ensures `.agent/` in `~/.gitignore_global`.
+  - Full Linux/macOS parity with `install.ps1`: links/copies 11 skills & 2 agents, links/copies runtime scripts + `refs/` (symlink/copy) to `~/.gemini/antigravity-cli/brewjunk/`, Node-merges `settings.json` & `hooks.json` (`PreInvocation` + `PreToolUse`, immutable `.bak`, unless `--skip-status-line`), removes stray `skills/README.md` with `--clean-legacy`, preserves `MY_STYLE.md`, ensures `.agent/` in global gitignore.
 - **`cli/profile-helpers.ps1`** & **`cli/profile-helpers.sh`**:
-  - `agy-arch [args...]`: sets `BREWJUNK_ROLE=ARCHITECT`, `BREWJUNK_TAB_ID`, `BREWJUNK_INIT_MODE=plan`, `BREWJUNK_MODEL` (captures `--model`/`-m` or defaults to `gemini-4-neon-high`), launches `agy --mode=plan --model=gemini-4-neon-high` (clears all `BREWJUNK_*` on exit).
-  - `agy-build [args...]`: sets `BREWJUNK_ROLE=BUILDER`, `BREWJUNK_TAB_ID`, `BREWJUNK_INIT_MODE=accept-edits`, `BREWJUNK_MODEL` (captures `--model`/`-m` or defaults to `gemini-helium-medium`), launches `agy --mode=accept-edits --model=gemini-helium-medium` (clears all `BREWJUNK_*` on exit).
+  - `agy-arch [args...]`: sets `BREWJUNK_ROLE=ARCHITECT`, `BREWJUNK_TAB_ID`, `BREWJUNK_INIT_MODE=plan`, `BREWJUNK_MODEL` (captures `--model`/`-m` or defaults to `gemini-4-neon-high`), launches `agy --agent=architect --mode=plan --model=gemini-4-neon-high` (clears all `BREWJUNK_*` on exit).
+  - `agy-build [args...]`: sets `BREWJUNK_ROLE=BUILDER`, `BREWJUNK_TAB_ID`, `BREWJUNK_INIT_MODE=accept-edits`, `BREWJUNK_MODEL` (captures `--model`/`-m` or defaults to `gemini-helium-medium`), launches `agy --agent=builder --mode=accept-edits --model=gemini-helium-medium` (clears all `BREWJUNK_*` on exit).
 - **`scripts/verify.js`**: `node scripts/verify.js`
-  - Zero-dep 4-group self-check covering all 13 skills/2 agents frontmatter & 50-char banners, JS/PS/Bash syntax & LF line endings, runtime role+mode matrix, and isolated Windows/Bash installer smoke tests.
-- **`cli/statusline.{js,ps1,sh}`**:
-  - Stdin JSON `{ cycle_mode, cwd, model/thinking fields }` -> extracts active model/tier (fallback `BREWJUNK_MODEL`) -> writes 2 lines (`<cycle_mode>\n<raw_model_or_tier>`) to `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` -> stdout ANSI badge (`< ARCHITECT > [think|write]` or `< BUILDER > [working|! switch to working]`). Exits silently with 0-byte stdout and no temp file if `BREWJUNK_ROLE` is unset.
+  - Zero-dep 4-group self-check covering all 11 skills/2 agents frontmatter & 50-char banners, JS/PS/Bash syntax & LF line endings, runtime role+mode+tool-gate matrix, and hardened isolated Windows/Bash installer smoke tests.
+- **`cli/statusline.js`**:
+  - Stdin JSON `{ cycle_mode, cwd, model/thinking fields }` -> extracts active model/tier (fallback `BREWJUNK_MODEL`) -> atomically writes 3 lines (`<cycle_mode>\n<model>\n<thinkingLevel>`) to `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` -> stdout ANSI badge (`< ARCHITECT > [think|write]` or `< BUILDER > [working|! switch to working]`). Exits silently with 0-byte stdout and no temp file if `BREWJUNK_ROLE` is unset.
 - **`cli/mode-gate.js`**:
-  - Stdin hook event `{ invocationNum, lastUserInput }` -> reads line 1 of `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` (compatible with 1-line and 2-line files) -> stdout `{}` (allow) or `{ injectSteps, terminationBehavior: "terminate" }` (block). Allows plain `agy`, `/debug`, and non-BrewJunk commands.
+  - Stdin hook event `{ invocationNum, lastUserInput }` -> reads line 1 of `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` (compatible with 1-, 2-, and 3-line files) -> stdout `{}` (allow) or `{ injectSteps, terminationBehavior: "terminate" }` (block). Allows plain `agy`, `/debug`, `/inspect` in `[think]` or `[write]`, and non-BrewJunk commands.
+- **`cli/tool-gate.js`** (`cli/tool-gate-secrets.js`, `cli/tool-gate-shell.js`):
+  - `PreToolUse` hook enforcing role write boundaries (e.g., denying Builder writes to `SPEC.md`), secret-leak checks, and shell guardrails when `BREWJUNK_ROLE` is set; returns `{"decision":"allow"}` for plain `agy`.
+- **`cli/worktree-hash.js`**:
+  - Outputs a deterministic hash of the current Git worktree for `.agent/LAST_RESULT.md` and `/finish-job` freshness checks.
 - **`skills/*/SKILL.md`**:
-  - YAML frontmatter (`name`, `description`, `argument-hint` except `/inspect`, `disable-model-invocation: true` except `/tdd`) + `## Step 0: Strict Argument Gate` + 50-char ASCII banner.
+  - YAML frontmatter (`name`, `description`, `argument-hint` except `/inspect`, `disable-model-invocation: true` on all 11 skills) + 50-char ASCII banner + compact fallback arg guard. Detailed templates live in `cli/refs/` (installed to `~/.gemini/antigravity-cli/brewjunk/refs/`).
