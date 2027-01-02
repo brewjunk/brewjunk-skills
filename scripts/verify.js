@@ -2892,11 +2892,16 @@ if (settingsPath && fs.existsSync(settingsPath)) {
 const envBrewjunkKeys = Object.keys(process.env).filter((k) =>
   k.startsWith('BREWJUNK_'),
 );
+const lockPresent = fs.existsSync(
+  path.join(process.cwd(), '.agent', 'INSPECT.lock'),
+);
+const isFallbackModel = args.includes('--model=gemini-4-neon-high');
 
 const rec = {
   args,
   envBrewjunkKeys,
   settingsJson,
+  lockPresent,
   turns: [],
 };
 const saveLog = () => {
@@ -2916,6 +2921,11 @@ if (scenario === 'nonzero') {
   process.stderr.write('fake agy boom\\n');
   process.exit(7);
 }
+if (scenario === 'quota-stderr-then-pass' && !isFallbackModel) {
+  saveLog();
+  process.stderr.write('HTTP 429 Too Many Requests\\n');
+  process.exit(7);
+}
 if (scenario === 'hang') {
   saveLog();
   setTimeout(() => process.exit(0), 15000);
@@ -2929,7 +2939,12 @@ const emit = (obj) => process.stdout.write(JSON.stringify(obj) + '\\n');
 
 process.stdin.setEncoding('utf8');
 process.stdin.on('end', () => {
-  if (scenario === 'print-timeout' || scenario === 'error-result') {
+  if (
+    scenario === 'print-timeout' ||
+    scenario === 'error-result' ||
+    scenario === 'quota-stream-then-pass' ||
+    scenario === 'quota-then-fallback-fail'
+  ) {
     process.exit(0);
   }
   if (!turn2ResultEmitted) {
@@ -2997,6 +3012,33 @@ process.stdin.on('data', (chunk) => {
             finished_reason: 'print_timeout',
             response: 'timed out',
             usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 },
+          },
+        });
+        process.exit(0);
+      } else if (
+        (scenario === 'quota-stream-then-pass' ||
+          scenario === 'quota-then-fallback-fail') &&
+        !isFallbackModel
+      ) {
+        saveLog();
+        emit({
+          event: 'error',
+          error: {
+            message:
+              scenario === 'quota-stream-then-pass'
+                ? 'RESOURCE_EXHAUSTED: quota exceeded'
+                : '5-hour usage limit reached',
+          },
+        });
+        process.exit(0);
+      } else if (scenario === 'quota-then-fallback-fail' && isFallbackModel) {
+        saveLog();
+        emit({
+          event: 'result',
+          result: {
+            status: 'ERROR',
+            error: 'fallback boom',
+            usage: { input_tokens: 30, output_tokens: 5, total_tokens: 35 },
           },
         });
         process.exit(0);
@@ -3166,6 +3208,102 @@ function checkRunInspect() {
   };
 
   try {
+    runCheck(
+      'run-inspect.js: resolveFallbackConfig & isQuotaError contracts',
+      () => {
+        const inspectMod = require(inspectJs);
+        assert.strictEqual(
+          typeof inspectMod.resolveFallbackConfig,
+          'function',
+          'resolveFallbackConfig must be exported',
+        );
+        assert.strictEqual(
+          typeof inspectMod.isQuotaError,
+          'function',
+          'isQuotaError must be exported',
+        );
+
+        // undefined -> default fallback
+        assert.deepStrictEqual(
+          inspectMod.resolveFallbackConfig('claude-opus-5-5-medium', {}),
+          { model: 'gemini-4-neon-high', minTimeoutS: 300 },
+        );
+        // "" -> disabled (must NOT fall back to default)
+        assert.strictEqual(
+          inspectMod.resolveFallbackConfig('claude-opus-5-5-medium', {
+            BREWJUNK_INSPECT_FALLBACK_MODEL: '',
+          }),
+          null,
+        );
+        // case-insensitive "none" -> disabled
+        assert.strictEqual(
+          inspectMod.resolveFallbackConfig('claude-opus-5-5-medium', {
+            BREWJUNK_INSPECT_FALLBACK_MODEL: 'NoNe',
+          }),
+          null,
+        );
+        // whitespace-only -> disabled
+        assert.strictEqual(
+          inspectMod.resolveFallbackConfig('claude-opus-5-5-medium', {
+            BREWJUNK_INSPECT_FALLBACK_MODEL: '   ',
+          }),
+          null,
+        );
+        // equal to primary -> disabled
+        assert.strictEqual(
+          inspectMod.resolveFallbackConfig('gemini-4-neon-high', {}),
+          null,
+        );
+        assert.strictEqual(
+          inspectMod.resolveFallbackConfig('custom-model', {
+            BREWJUNK_INSPECT_FALLBACK_MODEL: 'custom-model',
+          }),
+          null,
+        );
+        // custom fallback
+        assert.deepStrictEqual(
+          inspectMod.resolveFallbackConfig('claude-opus-5-5-medium', {
+            BREWJUNK_INSPECT_FALLBACK_MODEL: 'gemini-custom',
+          }),
+          { model: 'gemini-custom', minTimeoutS: 300 },
+        );
+
+        // isQuotaError positive cases
+        for (const msg of [
+          'RESOURCE_EXHAUSTED: no credits',
+          'Quota exceeded for metric',
+          'HTTP 429 Too Many Requests',
+          'rate_limit_error',
+          'Rate Limit reached',
+          '5-hour third-party usage limit reached',
+          'usage-limit hit',
+          'model at capacity right now',
+        ]) {
+          assert.strictEqual(
+            inspectMod.isQuotaError(msg),
+            true,
+            `Expected quota match for: ${msg}`,
+          );
+        }
+        // isQuotaError negative cases
+        for (const msg of [
+          '',
+          'exit code 14290',
+          'upstream failure',
+          'print_timeout',
+          'forbidden tool call',
+          'malformed JSON verdict',
+          'syntax error on line 42',
+        ]) {
+          assert.strictEqual(
+            inspectMod.isQuotaError(msg),
+            false,
+            `Expected NO quota match for: ${msg}`,
+          );
+        }
+      },
+    );
+
     runCheck(
       'run-inspect.js: PASS (2-turn blind, scrubbed env, flags, deny settings, tokens)',
       () => {
@@ -3522,6 +3660,162 @@ function checkRunInspect() {
           !sRes.report.includes(fakeToken),
           'Report must never leak secret value',
         );
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: quota fallback (stream error & stderr 429) passes on 1/2 with lock held & 300s timeout',
+      () => {
+        for (const scenario of [
+          'quota-stream-then-pass',
+          'quota-stderr-then-pass',
+        ]) {
+          const repo = initRepo();
+          fs.writeFileSync(
+            path.join(repo, 'src.js'),
+            'console.log(42);\n',
+            'utf8',
+          );
+          const { r, calls, report, state } = runInspect(repo, scenario);
+          assert.strictEqual(
+            r.status,
+            0,
+            `${scenario}: ${r.stderr || r.stdout}`,
+          );
+          assert.strictEqual(
+            calls.length,
+            2,
+            `${scenario}: expected 2 agy calls (primary + fallback)`,
+          );
+          assert.ok(
+            calls[0].args.includes('--model=claude-opus-5-5-medium'),
+            `${scenario}: primary must use default model`,
+          );
+          assert.ok(
+            calls[1].args.includes('--model=gemini-4-neon-high'),
+            `${scenario}: fallback must use gemini-4-neon-high`,
+          );
+          assert.ok(
+            calls[1].args.includes('--print-timeout=300s'),
+            `${scenario}: fallback must use --print-timeout=300s`,
+          );
+          assert.strictEqual(
+            calls[0].lockPresent,
+            true,
+            `${scenario}: lock must be held on primary`,
+          );
+          assert.strictEqual(
+            calls[1].lockPresent,
+            true,
+            `${scenario}: lock must remain held on fallback`,
+          );
+          assert.strictEqual(
+            state.attempts,
+            1,
+            `${scenario}: fallback must not increment attempts`,
+          );
+          const expectedNote =
+            'Model: gemini-4-neon-high (fallback from claude-opus-5-5-medium: quota)';
+          assert.ok(
+            report.includes('Status: PASS') && report.includes(expectedNote),
+            `${scenario}: missing model note in report:\n${report}`,
+          );
+          assert.ok(
+            (r.stdout || '').includes(expectedNote),
+            `${scenario}: missing model note in stdout:\n${r.stdout}`,
+          );
+          assert.ok(
+            report.includes('in=220') && report.includes('out=55'),
+            `${scenario}: expected aggregated token usage`,
+          );
+        }
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: non-quota errors never fall back (1 call only, exit 2)',
+      () => {
+        for (const scenario of [
+          'print-timeout',
+          'malformed-json',
+          'forbidden-cmd',
+        ]) {
+          const repo = initRepo();
+          fs.writeFileSync(
+            path.join(repo, 'src.js'),
+            'console.log(2);\n',
+            'utf8',
+          );
+          const res = runInspect(repo, scenario);
+          assert.strictEqual(
+            res.r.status,
+            2,
+            `${scenario}: expected exit 2, got ${res.r.status}`,
+          );
+          assert.ok(
+            res.calls.length <= 1,
+            `${scenario}: must NOT fall back (calls=${res.calls.length})`,
+          );
+          assert.ok(res.report.includes('Status: ERROR'));
+        }
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: primary quota + fallback error exits 2 with both errors logged',
+      () => {
+        const repo = initRepo();
+        fs.writeFileSync(
+          path.join(repo, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const res = runInspect(repo, 'quota-then-fallback-fail');
+        assert.strictEqual(res.r.status, 2);
+        assert.strictEqual(res.calls.length, 2);
+        assert.strictEqual(res.state.attempts, 1);
+        assert.ok(res.report.includes('Status: ERROR'));
+        assert.ok(
+          res.report.includes('usage limit') &&
+            res.report.includes('fallback boom'),
+          `Expected both primary & fallback errors in report:\n${res.report}`,
+        );
+        assert.ok(
+          res.report.includes('claude-opus-5-5-medium') &&
+            res.report.includes('gemini-4-neon-high'),
+          `Expected both model names in report:\n${res.report}`,
+        );
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: disabled or equal fallback model runs 1 call only (exit 2)',
+      () => {
+        const cases = [
+          { BREWJUNK_INSPECT_FALLBACK_MODEL: 'none' },
+          { BREWJUNK_INSPECT_FALLBACK_MODEL: '' },
+          { BREWJUNK_INSPECT_FALLBACK_MODEL: 'claude-opus-5-5-medium' },
+        ];
+        for (const extraEnv of cases) {
+          const repo = initRepo();
+          fs.writeFileSync(
+            path.join(repo, 'src.js'),
+            'console.log(2);\n',
+            'utf8',
+          );
+          const res = runInspect(repo, 'quota-stream-then-pass', extraEnv);
+          assert.strictEqual(
+            res.r.status,
+            2,
+            `env=${JSON.stringify(extraEnv)}: expected exit 2`,
+          );
+          assert.strictEqual(
+            res.calls.length,
+            1,
+            `env=${JSON.stringify(extraEnv)}: expected 1 call only`,
+          );
+          assert.ok(res.report.includes('Status: ERROR'));
+        }
       },
     );
   } finally {

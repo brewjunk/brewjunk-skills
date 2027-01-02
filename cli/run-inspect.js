@@ -20,8 +20,43 @@ const MAX_DIFF_BYTES = 100 * 1024;
 const MAX_ATTEMPTS = 2;
 const LOCK_TTL_MS = 10 * 60 * 1000;
 const DEFAULT_MODEL = 'claude-opus-5-5-medium';
+const DEFAULT_FALLBACK_MODEL = 'gemini-4-neon-high';
 const DEFAULT_TIMEOUT_S = 240;
+const MIN_FALLBACK_TIMEOUT_S = 300;
 const DEFAULT_KILL_GRACE_S = 30;
+const MAX_STDERR_BYTES = 4096;
+const QUOTA_ERROR_RE =
+  /RESOURCE_EXHAUSTED|quota|\b429\b|rate[\s_-]?limit|usage[\s_-]?limit|\bcapacity\b/i;
+const QUOTA_ELIGIBLE_KINDS = new Set(['provider', 'exit', 'stream']);
+
+function resolveFallbackConfig(primaryModel, env = process.env) {
+  const raw = env ? env.BREWJUNK_INSPECT_FALLBACK_MODEL : undefined;
+  let model = DEFAULT_FALLBACK_MODEL;
+  if (raw !== undefined) {
+    const trimmed = String(raw).trim();
+    if (!trimmed || trimmed.toLowerCase() === 'none') return null;
+    model = trimmed;
+  }
+  const primary = String(primaryModel || '').trim();
+  if (!model || model === primary) return null;
+  return { model, minTimeoutS: MIN_FALLBACK_TIMEOUT_S };
+}
+
+function isQuotaError(text) {
+  if (typeof text !== 'string' || !text) return false;
+  return QUOTA_ERROR_RE.test(text);
+}
+
+function resolveInspectModel(env = process.env) {
+  return (env.BREWJUNK_INSPECT_MODEL || DEFAULT_MODEL).trim();
+}
+
+function resolveInspectTimeoutS(env = process.env) {
+  const timeoutRaw = Number(env.BREWJUNK_INSPECT_TIMEOUT_S);
+  return Number.isFinite(timeoutRaw) && timeoutRaw > 0
+    ? Math.floor(timeoutRaw)
+    : DEFAULT_TIMEOUT_S;
+}
 const SEVERITY_RULE = [
   'Strict severity rule:',
   '- FIX: quotable rule breach, missing/wrong brief item, scope creep, or concrete bug.',
@@ -250,9 +285,11 @@ function writeReport(reportPath, info) {
     `Worktree Hash: ${info.hash || 'unknown'}`,
     `Attempt: ${info.attempts}/${MAX_ATTEMPTS}`,
     `Tokens: ${formatTokens(info.usage)}`,
-    '',
-    '## Findings',
   ];
+  if (info.model) {
+    lines.push(`Model: ${info.model}`);
+  }
+  lines.push('', '## Findings');
   if (Array.isArray(info.findings) && info.findings.length > 0) {
     info.findings.forEach((f, i) => {
       lines.push(formatFindingLine(f, i));
@@ -577,15 +614,17 @@ function buildTurn2Prompt(nextTaskText) {
   ].join('\n');
 }
 
-function runStreamInspect(repoRoot, diffText, nextTaskText) {
+function runStreamInspect(repoRoot, diffText, nextTaskText, opts = {}) {
   return new Promise((resolve) => {
     const agyBin = (process.env.BREWJUNK_AGY_BIN || 'agy').trim();
-    const model = (process.env.BREWJUNK_INSPECT_MODEL || DEFAULT_MODEL).trim();
-    const timeoutRaw = Number(process.env.BREWJUNK_INSPECT_TIMEOUT_S);
+    const model =
+      typeof opts.model === 'string' && opts.model.trim()
+        ? opts.model.trim()
+        : resolveInspectModel(process.env);
     const timeoutS =
-      Number.isFinite(timeoutRaw) && timeoutRaw > 0
-        ? Math.floor(timeoutRaw)
-        : DEFAULT_TIMEOUT_S;
+      Number.isFinite(opts.timeoutS) && opts.timeoutS > 0
+        ? Math.floor(opts.timeoutS)
+        : resolveInspectTimeoutS(process.env);
     const graceRaw = Number(process.env.BREWJUNK_INSPECT_KILL_GRACE_S);
     const graceS =
       Number.isFinite(graceRaw) && graceRaw >= 0
@@ -633,6 +672,8 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
       cleanupSettings();
       resolve({
         error: `Failed to spawn inspector: ${err.message}`,
+        errorKind: 'spawn',
+        errorDetail: '',
         usage: null,
       });
       return;
@@ -640,13 +681,23 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
 
     let settled = false;
     let errorReason = '';
+    let errorKind = '';
     let turn = 1;
     let turn1Done = false;
     let turn2Done = false;
     let turn2Sent = false;
     let turn2Text = '';
     let stdoutBuf = '';
+    let stderrBuf = '';
+    let providerErrorText = '';
     const usage = {};
+
+    const appendBounded = (cur, text, sep = '') => {
+      if (!text || cur.length >= MAX_STDERR_BYTES) return cur;
+      const room = MAX_STDERR_BYTES - cur.length;
+      const joiner = cur ? sep : '';
+      return cur + joiner + text.slice(0, Math.max(0, room - joiner.length));
+    };
 
     const killChild = () => {
       try {
@@ -662,7 +713,10 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
 
     const timer = setTimeout(
       () => {
-        if (!errorReason) errorReason = 'Inspector timeout (kill backup).';
+        if (!errorReason) {
+          errorKind = 'timeout';
+          errorReason = 'Inspector timeout (kill backup).';
+        }
         killChild();
       },
       (timeoutS + graceS) * 1000,
@@ -683,12 +737,31 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
       try {
         ev = JSON.parse(trimmed);
       } catch {
+        if (/AGY_ERROR/i.test(trimmed)) {
+          providerErrorText = appendBounded(providerErrorText, trimmed, '\n');
+        }
+        return;
+      }
+
+      if (ev.event === 'error') {
+        const msg =
+          ev.error?.message ||
+          ev.error ||
+          ev.message?.content ||
+          ev.message ||
+          'unknown error';
+        const detail = typeof msg === 'string' ? msg : JSON.stringify(msg);
+        providerErrorText = appendBounded(providerErrorText, detail, '\n');
+        errorKind = 'provider';
+        errorReason = `Inspector returned error (${detail}).`;
+        killChild();
         return;
       }
 
       if (ev.event === 'step_update' || ev.step_update) {
         const violation = inspectStepUpdate(ev, repoRoot);
         if (violation) {
+          errorKind = 'forbidden';
           errorReason = violation;
           killChild();
           return;
@@ -707,6 +780,7 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
           r.finished_reason || r.finish_reason || '',
         ).toLowerCase();
         if (finReason === 'print_timeout') {
+          errorKind = 'timeout';
           errorReason = 'Inspector hit print_timeout.';
           killChild();
           return;
@@ -717,7 +791,11 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
           r.is_error === true ||
           (statusStr && statusStr !== 'SUCCESS')
         ) {
-          errorReason = `Inspector returned error (${r.error || statusStr || 'unknown'}).`;
+          const msg = r.error?.message || r.error || statusStr || 'unknown';
+          const detail = typeof msg === 'string' ? msg : JSON.stringify(msg);
+          providerErrorText = appendBounded(providerErrorText, detail, '\n');
+          errorKind = 'provider';
+          errorReason = `Inspector returned error (${detail}).`;
           killChild();
           return;
         }
@@ -747,7 +825,10 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
         handleLine(line);
       }
     });
-    child.stderr.resume();
+    child.stderr.setEncoding('utf8');
+    child.stderr.on('data', (chunk) => {
+      stderrBuf = appendBounded(stderrBuf, chunk);
+    });
 
     const finish = (code, signal) => {
       if (settled) return;
@@ -757,13 +838,21 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
       cleanupSettings();
 
       const usageOut = Object.keys(usage).length > 0 ? usage : null;
+      const detail = [providerErrorText, stderrBuf].filter(Boolean).join('\n');
       if (errorReason) {
-        resolve({ error: errorReason, usage: usageOut });
+        resolve({
+          error: errorReason,
+          errorKind: errorKind || 'provider',
+          errorDetail: detail,
+          usage: usageOut,
+        });
         return;
       }
       if (code !== 0 || signal) {
         resolve({
           error: 'Inspector exited abnormally (exit code suppressed).',
+          errorKind: 'exit',
+          errorDetail: detail,
           usage: usageOut,
         });
         return;
@@ -771,6 +860,8 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
       if (!turn1Done || !turn2Done) {
         resolve({
           error: 'Inspector stream ended before completing 2 turns.',
+          errorKind: 'stream',
+          errorDetail: detail,
           usage: usageOut,
         });
         return;
@@ -779,7 +870,10 @@ function runStreamInspect(repoRoot, diffText, nextTaskText) {
     };
 
     child.on('error', (err) => {
-      if (!errorReason) errorReason = `Failed to run inspector: ${err.message}`;
+      if (!errorReason) {
+        errorKind = 'spawn';
+        errorReason = `Failed to run inspector: ${err.message}`;
+      }
       finish(1, null);
     });
     child.on('close', (code, signal) => finish(code, signal));
@@ -894,11 +988,67 @@ async function main() {
       lastHash: '',
     });
 
-    const res = await runStreamInspect(
+    const primaryModel = resolveInspectModel(process.env);
+    const baseTimeoutS = resolveInspectTimeoutS(process.env);
+    const fallbackCfg = resolveFallbackConfig(primaryModel, process.env);
+
+    const primaryRes = await runStreamInspect(
       repoRoot,
       diffRes.diffText,
       nextTaskText,
+      { model: primaryModel, timeoutS: baseTimeoutS },
     );
+    const combinedUsage = {};
+    addUsage(combinedUsage, primaryRes.usage);
+    let modelLabel = primaryModel;
+    let res = primaryRes;
+
+    const primaryIsQuota =
+      Boolean(primaryRes.error) &&
+      QUOTA_ELIGIBLE_KINDS.has(primaryRes.errorKind) &&
+      isQuotaError(
+        [primaryRes.error, primaryRes.errorDetail].filter(Boolean).join('\n'),
+      );
+
+    if (primaryIsQuota && fallbackCfg) {
+      const fbTimeoutS = Math.max(baseTimeoutS, fallbackCfg.minTimeoutS);
+      modelLabel = `${fallbackCfg.model} (fallback from ${primaryModel}: quota)`;
+      const fbRes = await runStreamInspect(
+        repoRoot,
+        diffRes.diffText,
+        nextTaskText,
+        { model: fallbackCfg.model, timeoutS: fbTimeoutS },
+      );
+      addUsage(combinedUsage, fbRes.usage);
+      res = fbRes;
+      if (res.error) {
+        const usageOut =
+          Object.keys(combinedUsage).length > 0 ? combinedUsage : null;
+        const primaryDetail = primaryRes.errorDetail
+          ? `${primaryRes.error} [${primaryRes.errorDetail.replace(/\s+/g, ' ').trim().slice(0, 160)}]`
+          : primaryRes.error;
+        const combinedError = `Primary (${primaryModel}): ${primaryDetail} | Fallback (${fallbackCfg.model}): ${res.error}`;
+        writeReport(reportPath, {
+          status: 'ERROR',
+          job,
+          baseCommit,
+          hash: preHash,
+          attempts: attemptNum,
+          model: modelLabel,
+          usage: usageOut,
+          findings: [],
+          summary: combinedError,
+        });
+        process.stdout.write(
+          `Inspect: ERROR (${combinedError}) Model: ${modelLabel}\n`,
+        );
+        return 2;
+      }
+    }
+
+    const totalUsage =
+      Object.keys(combinedUsage).length > 0 ? combinedUsage : null;
+
     if (res.error) {
       writeReport(reportPath, {
         status: 'ERROR',
@@ -906,11 +1056,14 @@ async function main() {
         baseCommit,
         hash: preHash,
         attempts: attemptNum,
-        usage: res.usage,
+        model: modelLabel,
+        usage: totalUsage,
         findings: [],
         summary: res.error,
       });
-      process.stdout.write(`Inspect: ERROR (${res.error})\n`);
+      process.stdout.write(
+        `Inspect: ERROR (${res.error}) Model: ${modelLabel}\n`,
+      );
       return 2;
     }
 
@@ -922,11 +1075,14 @@ async function main() {
         baseCommit,
         hash: postHash || 'unknown',
         attempts: attemptNum,
-        usage: res.usage,
+        model: modelLabel,
+        usage: totalUsage,
         findings: [],
         summary: 'Worktree hash changed during inspection (mid-run mutation).',
       });
-      process.stdout.write('Inspect: ERROR (mid-run hash change)\n');
+      process.stdout.write(
+        `Inspect: ERROR (mid-run hash change) Model: ${modelLabel}\n`,
+      );
       return 2;
     }
 
@@ -938,11 +1094,14 @@ async function main() {
         baseCommit,
         hash: preHash,
         attempts: attemptNum,
-        usage: res.usage,
+        model: modelLabel,
+        usage: totalUsage,
         findings: [],
         summary: 'Missing or invalid JSON verdict block from Turn 2.',
       });
-      process.stdout.write('Inspect: ERROR (malformed JSON verdict)\n');
+      process.stdout.write(
+        `Inspect: ERROR (malformed JSON verdict) Model: ${modelLabel}\n`,
+      );
       return 2;
     }
 
@@ -960,11 +1119,14 @@ async function main() {
         baseCommit,
         hash: preHash,
         attempts: attemptNum,
-        usage: res.usage,
+        model: modelLabel,
+        usage: totalUsage,
         findings: parsed.findings,
         summary: 'Auto-inspection passed.',
       });
-      process.stdout.write(`Inspect: PASS (${attemptNum}/${MAX_ATTEMPTS})\n`);
+      process.stdout.write(
+        `Inspect: PASS (${attemptNum}/${MAX_ATTEMPTS}) Model: ${modelLabel}\n`,
+      );
       exitCode = 0;
       return exitCode;
     }
@@ -976,12 +1138,15 @@ async function main() {
         baseCommit,
         hash: preHash,
         attempts: attemptNum,
-        usage: res.usage,
+        model: modelLabel,
+        usage: totalUsage,
         findings: parsed.findings,
         summary:
           'Open FIX findings remain after Pass 2 cap — stop for human review.',
       });
-      process.stdout.write(`Inspect: CAP (${attemptNum}/${MAX_ATTEMPTS})\n`);
+      process.stdout.write(
+        `Inspect: CAP (${attemptNum}/${MAX_ATTEMPTS}) Model: ${modelLabel}\n`,
+      );
       exitCode = 3;
       return exitCode;
     }
@@ -992,11 +1157,14 @@ async function main() {
       baseCommit,
       hash: preHash,
       attempts: attemptNum,
-      usage: res.usage,
+      model: modelLabel,
+      usage: totalUsage,
       findings: parsed.findings,
       summary: 'Fix ONLY the reported findings, re-verify, and re-run once.',
     });
-    process.stdout.write(`Inspect: FIX (${attemptNum}/${MAX_ATTEMPTS})\n`);
+    process.stdout.write(
+      `Inspect: FIX (${attemptNum}/${MAX_ATTEMPTS}) Model: ${modelLabel}\n`,
+    );
     exitCode = 1;
     return exitCode;
   } finally {
@@ -1019,4 +1187,6 @@ module.exports = {
   SEVERITY_RULE,
   parseVerdictJson,
   inspectStepUpdate,
+  resolveFallbackConfig,
+  isQuotaError,
 };
