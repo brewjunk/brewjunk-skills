@@ -15,3 +15,4 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #13 (2027-01-02): Atomic statusline.js IPC, thinking_level preservation, stale temp cleanup & delete unused shell statuslines
 - [x] #14 (2027-01-02): Build PreToolUse enforcement gate (`cli/tool-gate.js`) with Architect allowlist, `[think]` lockdown, Git/shell-mutator block & unbypassable secret scanner
 - [x] #15 (2027-01-02): Upgrade `cli/mode-gate.js` (11-skill surface, fail-open mode, `/inspect` in any Architect mode, deterministic arg & model checks)
+- [x] #16 (2027-01-02): Consolidate to 11 skills, fix instruction contradictions & apply Architect-only lazy-ref token diet

@@ -7,28 +7,14 @@ disable-model-invocation: true
 
 # Finish Job (Builder — Verify, Commit & Push)
 
-## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
-Allowed grammar: `/finish-job` (empty) OR `/finish-job check` OR `/finish-job release` (exact single token).
-- If any other argument is supplied, print ONLY the banner + error below and **stop immediately**:
-```text
-==================================================
-  >> BREWJUNK SKILLS  |  /finish-job
-  -- [Builder // Commit & Push] ------------------
-==================================================
-[ERROR] Invalid mode.
-Usage: /finish-job [check | release]
-  (empty) -- verify, commit & push changes
-  check   -- read-only dry-run (status, diff, secret scan, verify status)
-  release -- verify, commit, push & guided tag/release flow
-```
-
-Print this header first when valid:
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /finish-job
   -- [Builder // Commit & Push] ------------------
 ==================================================
 ```
+Print banner first. Args: `[check | release]`.
+If invalid, print banner + `[ERROR] Invalid mode.` + `Usage: /finish-job [check | release]` and stop.
 
 Never force-push, never commit secrets (`.env`, keystores, credentials, tokens), and never publish a tag or release without explicit user confirmation.
 

@@ -7,27 +7,14 @@ disable-model-invocation: true
 
 # Disciplined Debugging (Repro First)
 
-## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
-Allowed grammar: `/debug last` OR `/debug <symptom>` (non-empty argument required).
-- If empty, print ONLY the banner + error below and **stop immediately**:
-```text
-==================================================
-  >> BREWJUNK SKILLS  |  /debug
-  -- [Debugger // Repro First] -------------------
-==================================================
-[ERROR] Missing debug target.
-Usage: /debug <last | <symptom>>
-  last      -- pull the BLOCKED error straight from .agent/LAST_RESULT.md
-  <symptom> -- describe the failing behavior, crash, or regression
-```
-
-Print this header first when valid:
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /debug
   -- [Debugger // Repro First] -------------------
 ==================================================
 ```
+Print banner first. Args: `<last | <symptom>>` (non-empty required).
+If invalid, print banner + `[ERROR] Missing debug target.` + `Usage: /debug <last | <symptom>>` and stop.
 
 ## Ground Rules
 - **Redact secrets always:** Replace keys, tokens, and auth headers with `<REDACTED>` in all outputs and scripts.

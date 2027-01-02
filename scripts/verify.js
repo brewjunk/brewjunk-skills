@@ -101,58 +101,96 @@ function checkSkillsAndAgents() {
     .map((d) => d.name)
     .sort();
 
-  runCheck('Exactly 13 skills present', () => {
+  runCheck('Exactly 11 skills present (security/tdd removed)', () => {
     assert.strictEqual(
       skillNames.length,
-      13,
-      `Expected 13 skills, got ${skillNames.length}`,
+      11,
+      `Expected 11 skills, got ${skillNames.length}`,
+    );
+    assert.ok(
+      !skillNames.includes('security'),
+      'Legacy skill "security" must be removed',
+    );
+    assert.ok(
+      !skillNames.includes('tdd'),
+      'Legacy skill "tdd" must be removed',
     );
   });
 
+  const architectStubs = [
+    'audit',
+    'create-jobs',
+    'init-project',
+    'inspect',
+    'send-job',
+    'spec',
+    'spike',
+    'state',
+  ];
+
   for (const name of skillNames) {
-    runCheck(`Skill /${name} frontmatter, Step 0 & 50-char banner`, () => {
-      const text = fs.readFileSync(
-        path.join(skillsDir, name, 'SKILL.md'),
-        'utf8',
-      );
-      const fm = parseFrontmatter(text);
-      assert.ok(fm, 'Missing YAML frontmatter');
-      assert.strictEqual(
-        fm.name,
-        name,
-        `Frontmatter name "${fm.name}" !== "${name}"`,
-      );
-      assert.ok(
-        fm.description && fm.description.length > 0,
-        'Empty description',
-      );
-      assert.strictEqual(
-        fm['disable-model-invocation'],
-        'true',
-        'Missing disable-model-invocation: true',
-      );
-      if (name !== 'inspect') {
-        assert.ok(fm['argument-hint'], 'Missing argument-hint');
-      }
-      assert.ok(
-        text.includes('## Step 0: Strict Argument Gate'),
-        'Missing Step 0 heading',
-      );
-      assert.ok(text.includes('[ERROR]'), 'Missing [ERROR] gate output');
-      assert.ok(text.includes('Usage:'), 'Missing Usage: line');
-      const eq50 = '='.repeat(50);
-      const bannerRe = new RegExp(
-        `${eq50}\\r?\\n  >> BREWJUNK SKILLS  \\|  /${name}\\r?\\n(  -- .+\\S-+)\\r?\\n${eq50}`,
-      );
-      const bm = text.match(bannerRe);
-      assert.ok(bm, 'Missing or malformed 50-char ASCII banner');
-      assert.strictEqual(
-        bm[1].length,
-        50,
-        `Subtitle line is ${bm[1].length} chars, expected 50`,
-      );
-    });
+    runCheck(
+      `Skill /${name} frontmatter, arg guard & single 50-char banner`,
+      () => {
+        const text = fs.readFileSync(
+          path.join(skillsDir, name, 'SKILL.md'),
+          'utf8',
+        );
+        const fm = parseFrontmatter(text);
+        assert.ok(fm, 'Missing YAML frontmatter');
+        assert.strictEqual(
+          fm.name,
+          name,
+          `Frontmatter name "${fm.name}" !== "${name}"`,
+        );
+        assert.ok(
+          fm.description && fm.description.length > 0,
+          'Empty description',
+        );
+        assert.strictEqual(
+          fm['disable-model-invocation'],
+          'true',
+          'Missing disable-model-invocation: true',
+        );
+        if (name !== 'inspect') {
+          assert.ok(fm['argument-hint'], 'Missing argument-hint');
+        }
+        assert.ok(text.includes('Args:'), 'Missing compact Args: guard');
+        assert.ok(text.includes('[ERROR]'), 'Missing [ERROR] gate output');
+        assert.ok(text.includes('Usage:'), 'Missing Usage: line');
+        const eq50 = '='.repeat(50);
+        const bannerRe = new RegExp(
+          `${eq50}\\r?\\n  >> BREWJUNK SKILLS  \\|  /${name}\\r?\\n(  -- .+\\S-+)\\r?\\n${eq50}`,
+          'g',
+        );
+        const matches = [...text.matchAll(bannerRe)];
+        assert.strictEqual(
+          matches.length,
+          1,
+          `Expected exactly 1 canonical 50-char ASCII banner, found ${matches.length}`,
+        );
+        assert.strictEqual(
+          matches[0][1].length,
+          50,
+          `Subtitle line is ${matches[0][1].length} chars, expected 50`,
+        );
+        if (architectStubs.includes(name)) {
+          const refPath = `~/.gemini/antigravity-cli/brewjunk/refs/${name}.md`;
+          assert.ok(
+            text.includes(refPath),
+            `Architect stub /${name} must reference ${refPath}`,
+          );
+          const localRef = path.join(ROOT, 'cli', 'refs', `${name}.md`);
+          assert.ok(fs.existsSync(localRef), `Missing ref file: ${localRef}`);
+        }
+      },
+    );
   }
+
+  runCheck('cli/refs/tdd.md exists for /build auto-load', () => {
+    const tddRef = path.join(ROOT, 'cli', 'refs', 'tdd.md');
+    assert.ok(fs.existsSync(tddRef), `Missing ref file: ${tddRef}`);
+  });
 
   const agentsDir = path.join(ROOT, 'agents');
   const agentNames = fs
@@ -256,8 +294,12 @@ function checkSkillsAndAgents() {
         'Missing exact missing-brief error message in build',
       );
       assert.ok(
-        text.includes('~/.gemini/skills/tdd/SKILL.md'),
-        'Missing direct tdd skill path in build',
+        text.includes('~/.gemini/antigravity-cli/brewjunk/refs/tdd.md'),
+        'Missing lazy tdd ref path in build',
+      );
+      assert.ok(
+        !text.includes('~/.gemini/skills/tdd/SKILL.md'),
+        'Old tdd SKILL.md path should be removed from build',
       );
       for (const token of [
         'Status: RUNNING',

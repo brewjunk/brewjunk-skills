@@ -64,7 +64,7 @@ Write-Host "==================================================" -ForegroundColor
 
 New-Item -ItemType Directory -Force -Path $dstSkills, $dstAgents, $agyCliDir | Out-Null
 
-$legacy = @("architect", "clear-head-onward", "code-review", "create-job", "diagnosing-bugs", "handle-git", "handoff", "implement", "review", "ship")
+$legacy = @("architect", "clear-head-onward", "code-review", "create-job", "diagnosing-bugs", "handle-git", "handoff", "implement", "review", "security", "ship", "tdd")
 $foundLegacy = $legacy | Where-Object { Test-Path -LiteralPath (Join-Path $dstSkills $_) }
 if ($foundLegacy) {
     if ($CleanLegacy) {

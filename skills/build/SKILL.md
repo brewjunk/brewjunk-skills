@@ -7,28 +7,14 @@ disable-model-invocation: true
 
 # Builder Mode (Scoped Executor)
 
-## Step 0: Strict Argument Gate (Validate First — Before Any Tool Calls)
-Allowed grammar: `/build [go] [--force]` (any order, no duplicates). Free-text feature prompts are rejected so Builder never bypasses `.agent/NEXT_TASK.md`.
-- If any other argument is supplied, print ONLY the banner + error below and **stop immediately**:
-```text
-==================================================
-  >> BREWJUNK SKILLS  |  /build
-  -- [Builder // Scoped Exec] --------------------
-==================================================
-[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/spec or /send-job).
-Usage: /build [go] [--force]
-  (empty) -- print 3-bullet plan from .agent/NEXT_TASK.md and wait for ok
-  go      -- execute .agent/NEXT_TASK.md immediately
-  --force -- bypass the mode-gate model-tier check
-```
-
-Print this header first when valid:
 ```text
 ==================================================
   >> BREWJUNK SKILLS  |  /build
   -- [Builder // Scoped Exec] --------------------
 ==================================================
 ```
+Print banner first. Args: `[go] [--force]` (any order, no duplicates; free-text rejected).
+If invalid, print banner + `[ERROR] Unexpected argument. Feature prompts belong in Tab 1 (/spec or /send-job).` + `Usage: /build [go] [--force]` and stop.
 
 ## Strict Scope
 - Read **ONLY** `AGENTS.md` (if present), `.agent/NEXT_TASK.md`, `.agent/LAST_RESULT.md` (if resuming a `PAUSED` run), and the exact files listed under `## Read ONLY`.
@@ -40,7 +26,7 @@ Print this header first when valid:
 1. **Missing-brief guard:** Right after printing the banner and before the 3-bullet plan or execution, if `.agent/NEXT_TASK.md` does not exist, print `[ERROR] No active job found in .agent/NEXT_TASK.md -- run /send-job in Architect first.` and stop immediately.
 2. If `.agent/LAST_RESULT.md` has `Status: PAUSED` AND its `Job:` matches `.agent/NEXT_TASK.md`, pick up from its recorded remaining steps (ignore a `PAUSED` receipt whose `Job:` mismatches); print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked with `go`).
 3. **Acquire `RUNNING` lock:** After pre-flight checks and **BEFORE** the first edit, overwrite `.agent/LAST_RESULT.md` with `Status: RUNNING`, `Job: #<N>: <title>`, and `Base Commit:` (`git rev-parse --short HEAD`).
-4. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, read `~/.gemini/skills/tdd/SKILL.md` and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
+4. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, read `~/.gemini/antigravity-cli/brewjunk/refs/tdd.md` and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
 5. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
 6. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
 7. Run the exact `## Verify` command from `.agent/NEXT_TASK.md`.
