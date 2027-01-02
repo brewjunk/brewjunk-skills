@@ -2103,6 +2103,7 @@ function checkInstallers() {
         assert.ok(fs.existsSync(path.join(brewjunkDir, 'statusline.js')));
         assert.ok(fs.existsSync(path.join(brewjunkDir, 'mode-gate.js')));
         assert.ok(fs.existsSync(path.join(brewjunkDir, 'tool-gate.js')));
+        assert.ok(fs.existsSync(path.join(brewjunkDir, 'turn-timer.js')));
         assert.ok(fs.existsSync(path.join(brewjunkDir, 'worktree-hash.js')));
         for (const f of legacyFiles) {
           assert.ok(
@@ -2164,6 +2165,13 @@ function checkInstallers() {
             !hooks1[
               'brewjunk-tool-gate'
             ].PreToolUse[0].hooks[0].command.includes('~'),
+        );
+        assert.strictEqual(hooks1['brewjunk-turn-timer'].Stop.length, 1);
+        assert.strictEqual(hooks1['brewjunk-turn-timer'].Stop[0].timeout, 5);
+        assert.ok(
+          hooks1['brewjunk-turn-timer'].Stop[0].command.includes(
+            path.join(brewjunkDir, 'turn-timer.js'),
+          ) && !hooks1['brewjunk-turn-timer'].Stop[0].command.includes('~'),
         );
         assert.ok(
           fs
@@ -2227,6 +2235,11 @@ function checkInstallers() {
           hooks2['brewjunk-tool-gate'].PreToolUse.length,
           1,
           'Duplicate PreToolUse hook entry',
+        );
+        assert.strictEqual(
+          hooks2['brewjunk-turn-timer'].Stop.length,
+          1,
+          'Duplicate Stop hook entry',
         );
         assert.strictEqual(
           fs.readFileSync(stylePath, 'utf8'),
@@ -2721,6 +2734,7 @@ function checkInstallers() {
         'test -f "$TMP/.gemini/antigravity-cli/brewjunk/statusline.js"',
         'test -f "$TMP/.gemini/antigravity-cli/brewjunk/mode-gate.js"',
         'test -f "$TMP/.gemini/antigravity-cli/brewjunk/tool-gate.js"',
+        'test -f "$TMP/.gemini/antigravity-cli/brewjunk/turn-timer.js"',
         'test -f "$TMP/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
         'for f in statusline.js mode-gate.js statusline.ps1 statusline.sh; do test ! -e "$TMP/.gemini/antigravity-cli/$f"; done',
         'test -f "$TMP/.gemini/antigravity-cli/settings.json"',
@@ -2730,7 +2744,7 @@ function checkInstallers() {
         'grep -q "profile-helpers.sh" "$TMP/.zshrc"',
         'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/architect/agent.md"',
         'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/builder/agent.md"',
-        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const norm=s=>String(s||"").replace(/\\\\/g,"/");const home=norm(process.env.HOME);const s=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/antigravity-cli/settings.json"),"utf8"));const h=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/config/hooks.json"),"utf8"));const sc=norm(s.statusLine?.command);const hc=norm(h["brewjunk-mode-gate"]?.PreInvocation?.[0]?.command);const tg=h["brewjunk-tool-gate"]?.PreToolUse?.[0];const tc=norm(tg?.hooks?.[0]?.command);if(!sc.includes(home+"/.gemini/antigravity-cli/brewjunk/statusline.js")||sc.includes("~/"))throw new Error("Bad statusLine.command: "+sc+" (expected "+home+")");if(!hc.includes(home+"/.gemini/antigravity-cli/brewjunk/mode-gate.js")||hc.includes("~/"))throw new Error("Bad PreInvocation[0].command: "+hc+" (expected "+home+")");if(tg?.matcher!=="write_file|edit_file|run_command|manage_task"||tg?.hooks?.[0]?.timeout!==5||!tc.includes(home+"/.gemini/antigravity-cli/brewjunk/tool-gate.js")||tc.includes("~/"))throw new Error("Bad PreToolUse entry: "+JSON.stringify(tg));\'',
+        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const norm=s=>String(s||"").replace(/\\\\/g,"/");const home=norm(process.env.HOME);const s=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/antigravity-cli/settings.json"),"utf8"));const h=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/config/hooks.json"),"utf8"));const sc=norm(s.statusLine?.command);const hc=norm(h["brewjunk-mode-gate"]?.PreInvocation?.[0]?.command);const tg=h["brewjunk-tool-gate"]?.PreToolUse?.[0];const tc=norm(tg?.hooks?.[0]?.command);const tt=h["brewjunk-turn-timer"]?.Stop?.[0];const ttc=norm(tt?.command);if(!sc.includes(home+"/.gemini/antigravity-cli/brewjunk/statusline.js")||sc.includes("~/"))throw new Error("Bad statusLine.command: "+sc+" (expected "+home+")");if(!hc.includes(home+"/.gemini/antigravity-cli/brewjunk/mode-gate.js")||hc.includes("~/"))throw new Error("Bad PreInvocation[0].command: "+hc+" (expected "+home+")");if(tg?.matcher!=="write_file|edit_file|run_command|manage_task"||tg?.hooks?.[0]?.timeout!==5||!tc.includes(home+"/.gemini/antigravity-cli/brewjunk/tool-gate.js")||tc.includes("~/"))throw new Error("Bad PreToolUse entry: "+JSON.stringify(tg));if(tt?.timeout!==5||!ttc.includes(home+"/.gemini/antigravity-cli/brewjunk/turn-timer.js")||ttc.includes("~/"))throw new Error("Bad Stop entry: "+JSON.stringify(tt));\'',
         'grep -q "^\\.agent/$" "$TMP/.gitignore_global"',
         'printf \'{"keepMe":123}\\n\' > "$TMP/.gemini/antigravity-cli/settings.json"',
         'printf \'{"keepHook":true}\\n\' > "$TMP/.gemini/config/hooks.json"',
@@ -2746,6 +2760,7 @@ function checkInstallers() {
         'test "$(grep -c "profile-helpers.sh" "$TMP/.zshrc")" -eq 1',
         'test "$(grep -c "mode-gate.js" "$TMP/.gemini/config/hooks.json")" -eq 1',
         'test "$(grep -c "tool-gate.js" "$TMP/.gemini/config/hooks.json")" -eq 1',
+        'test "$(grep -c "turn-timer.js" "$TMP/.gemini/config/hooks.json")" -eq 1',
         'mkdir -p "$TMP/excl"',
         'printf "[core]\\n\\texcludesfile = ~/custom-git/ignore\\n" > "$TMP/excl/.gitconfig"',
         'HOME="$TMP/excl" GIT_CONFIG_GLOBAL="$TMP/excl/.gitconfig" bash "$REPO/install.sh" copy --skip-status-line --skip-profile >/dev/null',
@@ -3514,10 +3529,309 @@ function checkRunInspect() {
   }
 }
 
+function checkTurnTimer() {
+  console.log('\nGroup 3b: Turn Timer Contracts');
+  const timerMod = require(path.join(ROOT, 'cli', 'turn-timer.js'));
+  const timerJs = path.join(ROOT, 'cli', 'turn-timer.js');
+  const gateJs = path.join(ROOT, 'cli', 'mode-gate.js');
+  const statusJs = path.join(ROOT, 'cli', 'statusline.js');
+  const tabId = `verify-tt-${process.pid}-${Date.now()}`;
+  const modeFile = path.join(os.tmpdir(), `brewjunk-mode-${tabId}.txt`);
+  const timerFile = timerMod.timerFilePath(tabId);
+  const cleanup = () => {
+    for (const f of [modeFile, timerFile]) {
+      if (fs.existsSync(f)) fs.unlinkSync(f);
+    }
+  };
+
+  try {
+    runCheck('turn-timer.js: formatDuration pads secs/mins correctly', () => {
+      assert.strictEqual(timerMod.formatDuration(0), '<1s');
+      assert.strictEqual(timerMod.formatDuration(999), '<1s');
+      assert.strictEqual(timerMod.formatDuration(1000), '1s');
+      assert.strictEqual(timerMod.formatDuration(42000), '42s');
+      assert.strictEqual(timerMod.formatDuration(60000), '1m 00s');
+      assert.strictEqual(timerMod.formatDuration(258000), '4m 18s');
+      assert.strictEqual(timerMod.formatDuration(3600000), '1h 00m');
+      assert.strictEqual(timerMod.formatDuration(3720000), '1h 02m');
+    });
+
+    runCheck('turn-timer.js: isSubagentEvent detects differing IDs', () => {
+      assert.strictEqual(timerMod.isSubagentEvent(null), false);
+      assert.strictEqual(timerMod.isSubagentEvent({}), false);
+      assert.strictEqual(
+        timerMod.isSubagentEvent({
+          rootConversationId: 'c1',
+          conversationId: 'c1',
+        }),
+        false,
+      );
+      assert.strictEqual(
+        timerMod.isSubagentEvent({
+          rootConversationId: 'c1',
+          conversationId: 'c2',
+        }),
+        true,
+      );
+    });
+
+    runCheck(
+      'turn-timer.js: startTurnTimer preserves lastMs and stopTurnTimer records elapsed',
+      () => {
+        cleanup();
+        assert.strictEqual(timerMod.stopTurnTimer(tabId, 5000), null);
+        const s1 = timerMod.startTurnTimer(tabId, 1000);
+        assert.deepStrictEqual(s1, {
+          startedAt: 1000,
+          lastMs: null,
+          running: true,
+        });
+        const e1 = timerMod.stopTurnTimer(tabId, 4500);
+        assert.deepStrictEqual(e1, {
+          startedAt: null,
+          lastMs: 3500,
+          running: false,
+        });
+        const s2 = timerMod.startTurnTimer(tabId, 10000);
+        assert.deepStrictEqual(s2, {
+          startedAt: 10000,
+          lastMs: 3500,
+          running: true,
+        });
+        assert.strictEqual(timerMod.stopTurnTimer(tabId, 9000).lastMs, 0);
+      },
+    );
+
+    runCheck(
+      'mode-gate.js: starts timer on allowed slash & plain-text ok; ignores blocked, invocationNum>0, subagent, vanilla',
+      () => {
+        cleanup();
+        fs.writeFileSync(modeFile, 'accept-edits\nGemini Flash\n', 'utf8');
+        const envBase = {
+          BREWJUNK_ROLE: 'BUILDER',
+          BREWJUNK_TAB_ID: tabId,
+        };
+
+        // Vanilla must not create timer file
+        runNode(
+          gateJs,
+          JSON.stringify({ invocationNum: 0, lastUserInput: 'ok' }),
+          { BREWJUNK_ROLE: undefined, BREWJUNK_TAB_ID: tabId },
+        );
+        assert.ok(!fs.existsSync(timerFile), 'Vanilla must not write timer');
+
+        // invocationNum > 0 must not create timer file
+        runNode(
+          gateJs,
+          JSON.stringify({ invocationNum: 1, lastUserInput: 'ok' }),
+          envBase,
+        );
+        assert.ok(
+          !fs.existsSync(timerFile),
+          'invocationNum > 0 must not write timer',
+        );
+
+        // subagent must not create timer file
+        runNode(
+          gateJs,
+          JSON.stringify({
+            invocationNum: 0,
+            lastUserInput: 'ok',
+            rootConversationId: 'root-1',
+            conversationId: 'sub-1',
+          }),
+          envBase,
+        );
+        assert.ok(!fs.existsSync(timerFile), 'Subagent must not write timer');
+
+        // blocked command must not create timer file
+        const blocked = runNode(
+          gateJs,
+          JSON.stringify({ invocationNum: 0, lastUserInput: '/send-job 1' }),
+          envBase,
+        );
+        assert.ok(blocked.stdout.includes('terminate'));
+        assert.ok(
+          !fs.existsSync(timerFile),
+          'Blocked command must not write timer',
+        );
+
+        // plain-text ok starts timer
+        runNode(
+          gateJs,
+          JSON.stringify({ invocationNum: 0, lastUserInput: 'ok' }),
+          envBase,
+        );
+        const t1 = timerMod.readTimer(tabId);
+        assert.strictEqual(t1.running, true);
+        assert.strictEqual(typeof t1.startedAt, 'number');
+
+        // allowed slash starts timer and preserves lastMs
+        timerMod.writeTimerAtomic(tabId, {
+          startedAt: null,
+          lastMs: 1234,
+          running: false,
+        });
+        runNode(
+          gateJs,
+          JSON.stringify({ invocationNum: 0, lastUserInput: '/build go' }),
+          envBase,
+        );
+        const t2 = timerMod.readTimer(tabId);
+        assert.strictEqual(t2.running, true);
+        assert.strictEqual(t2.lastMs, 1234);
+
+        // unknown slash command starts timer
+        timerMod.writeTimerAtomic(tabId, {
+          startedAt: null,
+          lastMs: 5678,
+          running: false,
+        });
+        runNode(
+          gateJs,
+          JSON.stringify({ invocationNum: 0, lastUserInput: '/unknown-cmd' }),
+          envBase,
+        );
+        const t3 = timerMod.readTimer(tabId);
+        assert.strictEqual(t3.running, true);
+        assert.strictEqual(t3.lastMs, 5678);
+      },
+    );
+
+    runCheck(
+      'turn-timer.js CLI: stops running timer & always outputs {"decision":"stop"}',
+      () => {
+        cleanup();
+        const envBase = {
+          BREWJUNK_ROLE: 'BUILDER',
+          BREWJUNK_TAB_ID: tabId,
+        };
+        const startAt = Date.now() - 2000;
+        timerMod.writeTimerAtomic(tabId, {
+          startedAt: startAt,
+          lastMs: null,
+          running: true,
+        });
+
+        // Vanilla ignored
+        const rv = runNode(timerJs, '{}', {
+          BREWJUNK_ROLE: undefined,
+          BREWJUNK_TAB_ID: tabId,
+        });
+        assert.strictEqual(rv.status, 0);
+        assert.strictEqual(rv.stdout, '{"decision":"stop"}\n');
+        assert.strictEqual(timerMod.readTimer(tabId).running, true);
+
+        // Malformed stdin ignored
+        const rm = runNode(timerJs, '{bad-json', envBase);
+        assert.strictEqual(rm.status, 0);
+        assert.strictEqual(rm.stdout, '{"decision":"stop"}\n');
+        assert.strictEqual(timerMod.readTimer(tabId).running, true);
+
+        // Subagent ignored
+        const rs = runNode(
+          timerJs,
+          JSON.stringify({
+            rootConversationId: 'r1',
+            conversationId: 'c2',
+          }),
+          envBase,
+        );
+        assert.strictEqual(rs.status, 0);
+        assert.strictEqual(rs.stdout, '{"decision":"stop"}\n');
+        assert.strictEqual(timerMod.readTimer(tabId).running, true);
+
+        // Real stop updates lastMs
+        const ro = runNode(
+          timerJs,
+          JSON.stringify({
+            rootConversationId: 'r1',
+            conversationId: 'r1',
+          }),
+          envBase,
+        );
+        assert.strictEqual(ro.status, 0);
+        assert.strictEqual(ro.stdout, '{"decision":"stop"}\n');
+        const after = timerMod.readTimer(tabId);
+        assert.strictEqual(after.running, false);
+        assert.strictEqual(after.startedAt, null);
+        assert.ok(typeof after.lastMs === 'number' && after.lastMs >= 1500);
+      },
+    );
+
+    runCheck(
+      'statusline.js: renders running/stopped timer & ignores missing/corrupt; vanilla stays silent',
+      () => {
+        cleanup();
+        const envBase = {
+          BREWJUNK_ROLE: 'BUILDER',
+          BREWJUNK_TAB_ID: tabId,
+        };
+        const payload = JSON.stringify({
+          cycle_mode: 'accept-edits',
+          cwd: ROOT,
+        });
+
+        // Missing timer file -> omitted
+        const rMissing = runNode(statusJs, payload, envBase);
+        assert.strictEqual(rMissing.status, 0);
+        assert.ok(!rMissing.stdout.includes(' | '));
+
+        // Corrupt timer file -> omitted
+        fs.writeFileSync(timerFile, '{corrupt', 'utf8');
+        const rCorrupt = runNode(statusJs, payload, envBase);
+        assert.strictEqual(rCorrupt.status, 0);
+        assert.ok(!rCorrupt.stdout.includes(' | '));
+
+        // Running timer -> | <dur>...
+        timerMod.writeTimerAtomic(tabId, {
+          startedAt: Date.now() - 42000,
+          lastMs: null,
+          running: true,
+        });
+        const rRun = runNode(statusJs, payload, envBase);
+        assert.strictEqual(rRun.status, 0);
+        assert.match(rRun.stdout, / \| 4[23]s\.\.\./);
+
+        // Stopped timer -> | last: <dur>
+        timerMod.writeTimerAtomic(tabId, {
+          startedAt: null,
+          lastMs: 258000,
+          running: false,
+        });
+        const rStop = runNode(statusJs, payload, envBase);
+        assert.strictEqual(rStop.status, 0);
+        assert.ok(rStop.stdout.includes(' | last: 4m 18s'));
+
+        // Stopped timer with 1h 02m
+        timerMod.writeTimerAtomic(tabId, {
+          startedAt: null,
+          lastMs: 3720000,
+          running: false,
+        });
+        const rHour = runNode(statusJs, payload, envBase);
+        assert.strictEqual(rHour.status, 0);
+        assert.ok(rHour.stdout.includes(' | last: 1h 02m'));
+
+        // Vanilla stays silent even with timer file present
+        const rVanilla = runNode(statusJs, payload, {
+          BREWJUNK_ROLE: undefined,
+          BREWJUNK_TAB_ID: tabId,
+        });
+        assert.strictEqual(rVanilla.status, 0);
+        assert.strictEqual(rVanilla.stdout, '');
+      },
+    );
+  } finally {
+    cleanup();
+  }
+}
+
 console.log('brewjunk-skills verification suite');
 checkSkillsAndAgents();
 checkSyntaxAndLf();
 checkRuntimeContracts();
+checkTurnTimer();
 checkRunInspect();
 checkInstallers();
 

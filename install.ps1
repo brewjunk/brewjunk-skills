@@ -145,6 +145,7 @@ if (-not $SkipStatusLine) {
     $statusJsDst  = Join-Path $brewjunkCliDir "statusline.js"
     $modeGateDst  = Join-Path $brewjunkCliDir "mode-gate.js"
     $toolGateDst  = Join-Path $brewjunkCliDir "tool-gate.js"
+    $turnTimerDst = Join-Path $brewjunkCliDir "turn-timer.js"
 
     $settingsPath = Join-Path $agyCliDir "settings.json"
     $settingsObj = [ordered]@{}
@@ -228,9 +229,19 @@ if (-not $SkipStatusLine) {
     $hooksObj["brewjunk-tool-gate"] = [ordered]@{
         PreToolUse = $preToolList
     }
+    $stopList = New-Object System.Collections.ArrayList
+    [void]$stopList.Add([ordered]@{
+        type    = "command"
+        command = "node `"$turnTimerDst`""
+        timeout = 5
+    })
+    $hooksObj["brewjunk-turn-timer"] = [ordered]@{
+        Stop = $stopList
+    }
     [System.IO.File]::WriteAllText($hooksPath, ($hooksObj | ConvertTo-Json -Depth 10), $utf8NoBom)
     Write-Host "  [+] Configured brewjunk-mode-gate PreInvocation hook in $hooksPath" -ForegroundColor Green
     Write-Host "  [+] Configured brewjunk-tool-gate PreToolUse hook in $hooksPath" -ForegroundColor Green
+    Write-Host "  [+] Configured brewjunk-turn-timer Stop hook in $hooksPath" -ForegroundColor Green
 }
 
 $styleDst = Join-Path $geminiDir "MY_STYLE.md"

@@ -14,9 +14,14 @@ function Invoke-BrewjunkTab {
     $tmpDir = [System.IO.Path]::GetTempPath()
     $modeFile = Join-Path $tmpDir "brewjunk-mode-$tabId.txt"
     $modeTmpGlob = Join-Path $tmpDir "brewjunk-mode-$tabId.tmp.*"
+    $timerFile = Join-Path $tmpDir "brewjunk-timer-$tabId.json"
+    $timerTmpGlob = Join-Path $tmpDir "brewjunk-timer-$tabId.tmp.*"
     $cutoff = (Get-Date).AddHours(-24)
     Get-ChildItem -Path $tmpDir -Filter 'brewjunk-mode-*' -File -ErrorAction SilentlyContinue |
         Where-Object { ($_.Name -like 'brewjunk-mode-*.txt' -or $_.Name -like 'brewjunk-mode-*.tmp.*') -and $_.LastWriteTime -lt $cutoff } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
+    Get-ChildItem -Path $tmpDir -Filter 'brewjunk-timer-*' -File -ErrorAction SilentlyContinue |
+        Where-Object { ($_.Name -like 'brewjunk-timer-*.json' -or $_.Name -like 'brewjunk-timer-*.tmp.*') -and $_.LastWriteTime -lt $cutoff } |
         Remove-Item -Force -ErrorAction SilentlyContinue
     $hasModel = $false
     $hasAgent = $false
@@ -79,6 +84,10 @@ function Invoke-BrewjunkTab {
             Remove-Item -LiteralPath $modeFile -Force -ErrorAction SilentlyContinue
         }
         Remove-Item -Path $modeTmpGlob -Force -ErrorAction SilentlyContinue
+        if (Test-Path -LiteralPath $timerFile) {
+            Remove-Item -LiteralPath $timerFile -Force -ErrorAction SilentlyContinue
+        }
+        Remove-Item -Path $timerTmpGlob -Force -ErrorAction SilentlyContinue
         $Host.UI.RawUI.WindowTitle = $prevTitle
     }
 }

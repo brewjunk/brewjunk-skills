@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { formatDuration, readTimer } = require('./turn-timer');
 
 let raw = '';
 try {
@@ -145,4 +146,25 @@ if (upperRole === 'ARCHITECT') {
   }
 }
 
-process.stdout.write(`${badge}  ${modeBadge}  ${dim}${folder}${reset}\n`);
+let timerSuffix = '';
+if (tabId) {
+  const timer = readTimer(tabId);
+  if (timer) {
+    if (
+      timer.running === true &&
+      typeof timer.startedAt === 'number' &&
+      Number.isFinite(timer.startedAt)
+    ) {
+      timerSuffix = ` | ${formatDuration(Math.max(0, Date.now() - timer.startedAt))}...`;
+    } else if (
+      typeof timer.lastMs === 'number' &&
+      Number.isFinite(timer.lastMs)
+    ) {
+      timerSuffix = ` | last: ${formatDuration(Math.max(0, timer.lastMs))}`;
+    }
+  }
+}
+
+process.stdout.write(
+  `${badge}  ${modeBadge}  ${dim}${folder}${timerSuffix}${reset}\n`,
+);

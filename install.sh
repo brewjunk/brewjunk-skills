@@ -132,6 +132,7 @@ if (( SKIP_STATUS_LINE == 0 )); then
   STATUS_JS_DST="$BREWJUNK_CLI_DIR/statusline.js"
   MODE_GATE_DST="$BREWJUNK_CLI_DIR/mode-gate.js"
   TOOL_GATE_DST="$BREWJUNK_CLI_DIR/tool-gate.js"
+  TURN_TIMER_DST="$BREWJUNK_CLI_DIR/turn-timer.js"
 
   CONFIG_DIR="$GEMINI_DIR/config"
   mkdir -p "$CONFIG_DIR"
@@ -141,7 +142,7 @@ if (( SKIP_STATUS_LINE == 0 )); then
   if command -v node >/dev/null 2>&1; then
     node -e '
 const fs = require("fs");
-const [settingsPath, statusJsDst, hooksPath, modeGateDst, toolGateDst] = process.argv.slice(1);
+const [settingsPath, statusJsDst, hooksPath, modeGateDst, toolGateDst, turnTimerDst] = process.argv.slice(1);
 
 function loadJson(filePath) {
   if (!fs.existsSync(filePath)) return {};
@@ -214,13 +215,23 @@ hooks["brewjunk-tool-gate"] = {
     },
   ],
 };
+hooks["brewjunk-turn-timer"] = {
+  Stop: [
+    {
+      type: "command",
+      command: `node "${turnTimerDst}"`,
+      timeout: 5,
+    },
+  ],
+};
 
 saveJson(settingsPath, settings);
 saveJson(hooksPath, hooks);
-' "$SETTINGS_PATH" "$STATUS_JS_DST" "$HOOKS_PATH" "$MODE_GATE_DST" "$TOOL_GATE_DST"
+' "$SETTINGS_PATH" "$STATUS_JS_DST" "$HOOKS_PATH" "$MODE_GATE_DST" "$TOOL_GATE_DST" "$TURN_TIMER_DST"
     echo "  [+] Configured Node statusLine in $SETTINGS_PATH (backup: settings.json.bak if existed)"
     echo "  [+] Configured brewjunk-mode-gate PreInvocation hook in $HOOKS_PATH"
     echo "  [+] Configured brewjunk-tool-gate PreToolUse hook in $HOOKS_PATH"
+    echo "  [+] Configured brewjunk-turn-timer Stop hook in $HOOKS_PATH"
   else
     echo "  [!] Warning: node not found on PATH; statusline.js, mode-gate.js, tool-gate.js, and worktree-hash.js require Node.js (skipped merging $SETTINGS_PATH and $HOOKS_PATH)"
   fi

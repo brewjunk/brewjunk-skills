@@ -27,3 +27,4 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #23 (2027-01-02): Streamline explorer page (remove Cheat Sheet, Search & Field Guide branding)
 - [x] #24 (2027-01-02): Flowchart 13-node unfolding-paper tooltips & clear `run-inspect.js`
 - [x] #25 (2027-01-02): Refine explorer pacing, 1s paper unfold, monochrome broadsheet polish & Spec Workshop copy
+- [x] #26 (2027-01-02): Add zero-token per-turn elapsed timer to BrewJunk status line

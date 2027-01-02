@@ -4,6 +4,7 @@
 const fs = require('node:fs');
 const os = require('node:os');
 const path = require('node:path');
+const { isSubagentEvent, startTurnTimer } = require('./turn-timer');
 
 function allow() {
   process.stdout.write('{}\n');
@@ -234,10 +235,19 @@ if (ev?.invocationNum !== 0) {
   allow();
 }
 
+const tabId = (process.env.BREWJUNK_TAB_ID || '').trim();
+
+function allowTurn() {
+  if (!isSubagentEvent(ev) && tabId) {
+    startTurnTimer(tabId);
+  }
+  allow();
+}
+
 const input =
   typeof ev.lastUserInput === 'string' ? ev.lastUserInput.trim() : '';
 if (!input.startsWith('/')) {
-  allow();
+  allowTurn();
 }
 
 const tokens = input.split(/\s+/);
@@ -245,13 +255,12 @@ const cmd = tokens[0].toLowerCase();
 const args = tokens.slice(1);
 const sub = (args[0] || '').toLowerCase();
 
-const tabId = (process.env.BREWJUNK_TAB_ID || '').trim();
 const live = readLiveState(tabId);
 
 if (cmd !== '/debug') {
   const rule = resolveCommandRule(cmd, sub);
   if (!rule) {
-    allow();
+    allowTurn();
   }
 
   const currentRole = envRole;
@@ -296,4 +305,4 @@ if (cmd === '/build' && !args.some((t) => t.toLowerCase() === '--force')) {
   }
 }
 
-allow();
+allowTurn();
