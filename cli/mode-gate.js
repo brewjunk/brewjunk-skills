@@ -107,8 +107,11 @@ function validateArgs(cmd, args) {
       const seen = new Set();
       for (const raw of args) {
         const tok = raw.toLowerCase();
-        if ((tok !== 'go' && tok !== '--force') || seen.has(tok)) {
-          return '[ERROR] Invalid argument for /build.\nUsage: /build [go] [--force]';
+        if (
+          (tok !== 'go' && tok !== '--force' && tok !== '--no-inspect') ||
+          seen.has(tok)
+        ) {
+          return '[ERROR] Invalid argument for /build.\nUsage: /build [go] [--force] [--no-inspect]';
         }
         seen.add(tok);
       }
@@ -288,7 +291,7 @@ if (cmd === '/build' && !args.some((t) => t.toLowerCase() === '--force')) {
   const active = resolveActiveTier(ev, live);
   if (suggested > 0 && active > 0 && active < suggested) {
     blockMessage(
-      `[ERROR] Model tier mismatch: active is ${TIER_NAMES[active]}, brief recommends ${TIER_NAMES[suggested]}. Switch with /model or pass --force.\nUsage: /build [go] [--force]`,
+      `[ERROR] Model tier mismatch: active is ${TIER_NAMES[active]}, brief recommends ${TIER_NAMES[suggested]}. Switch with /model or pass --force.\nUsage: /build [go] [--force] [--no-inspect]`,
     );
   }
 }

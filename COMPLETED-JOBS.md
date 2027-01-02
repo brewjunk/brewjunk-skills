@@ -22,3 +22,4 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #18 (2027-01-02): Sync SPEC.md, CODEBASE_MAP.md, README.md, docs/WORKFLOW.md & docs/explorer.html
 - [x] #19 (2027-01-02): Harden `cli/tool-gate.js`
 - [x] #20 (2027-01-02): Installer safety, relay contract fixes & doc sync
+- [x] #21 (2027-01-02): Bounded auto-inspect inside `/build` (`cli/run-inspect.js`)

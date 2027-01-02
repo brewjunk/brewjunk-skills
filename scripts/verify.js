@@ -200,9 +200,9 @@ function checkSkillsAndAgents() {
     .sort();
 
   runCheck(
-    'Both agents (architect, builder) frontmatter, policy & tools valid',
+    'All 3 agents (architect, builder, inspector) frontmatter, policy & tools valid',
     () => {
-      assert.deepStrictEqual(agentNames, ['architect', 'builder']);
+      assert.deepStrictEqual(agentNames, ['architect', 'builder', 'inspector']);
       const requiredTools = {
         architect: [
           'read_file',
@@ -219,6 +219,7 @@ function checkSkillsAndAgents() {
           'run_command',
           'manage_task',
         ],
+        inspector: ['read_file'],
       };
       for (const name of agentNames) {
         const text = fs.readFileSync(
@@ -239,11 +240,24 @@ function checkSkillsAndAgents() {
           'false',
           `Missing subagent: false in agents/${name}/agent.md`,
         );
-        assert.strictEqual(
-          fm.commandExecutionPolicy,
-          'auto',
-          `Missing commandExecutionPolicy: auto in agents/${name}/agent.md`,
-        );
+        if (name === 'inspector') {
+          assert.strictEqual(
+            fm.excludeDefaultComponents,
+            'true',
+            'Missing excludeDefaultComponents: true in agents/inspector/agent.md',
+          );
+          assert.deepStrictEqual(
+            fm.tools,
+            ['read_file'],
+            'Inspector agent must only allow read_file',
+          );
+        } else {
+          assert.strictEqual(
+            fm.commandExecutionPolicy,
+            'auto',
+            `Missing commandExecutionPolicy: auto in agents/${name}/agent.md`,
+          );
+        }
         assert.ok(
           Array.isArray(fm.tools) && fm.tools.length > 0,
           `Missing tools list in agents/${name}/agent.md`,
@@ -269,6 +283,8 @@ function checkSkillsAndAgents() {
       'TASKS.md',
       'Worktree Hash:',
       '"$HOME/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
+      '.agent/LAST_INSPECT.md',
+      '.agent/INSPECT_STATE.json',
       'delete `.agent/NEXT_TASK.md`',
       'Archived #<N> -> COMPLETED-JOBS.md',
       '.agent/NEXT_TASK.md deleted',
@@ -281,7 +297,7 @@ function checkSkillsAndAgents() {
   });
 
   runCheck(
-    'Skill /build missing-brief, --force, lock & direct tdd contract',
+    'Skill /build missing-brief, --force, --no-inspect, lock, auto-inspect & direct tdd contract',
     () => {
       const text = fs.readFileSync(
         path.join(skillsDir, 'build', 'SKILL.md'),
@@ -306,8 +322,12 @@ function checkSkillsAndAgents() {
         'Job:',
         'Worktree Hash:',
         '"$HOME/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
-        '[go] [--force]',
+        '"$HOME/.gemini/antigravity-cli/brewjunk/run-inspect.js"',
+        '.agent/INSPECT_STATE.json',
+        '.agent/LAST_INSPECT.md',
+        '[go] [--force] [--no-inspect]',
         '--force',
+        '--no-inspect',
       ]) {
         assert.ok(
           text.includes(token),
@@ -839,6 +859,8 @@ function checkRuntimeContracts() {
           ['BUILDER', 'accept-edits', '/build go go'],
           ['BUILDER', 'accept-edits', '/build --force --force'],
           ['BUILDER', 'accept-edits', '/build go --force extra'],
+          ['BUILDER', 'accept-edits', '/build --no-inspect --no-inspect'],
+          ['BUILDER', 'accept-edits', '/build go --no-inspect extra'],
           ['ARCHITECT', 'default', '/create-jobs --bad'],
           ['BUILDER', 'plan', '/debug'],
           ['BUILDER', 'accept-edits', '/finish-job bad'],
@@ -892,6 +914,9 @@ function checkRuntimeContracts() {
           ['BUILDER', 'accept-edits', '/build --force'],
           ['BUILDER', 'accept-edits', '/build go --force'],
           ['BUILDER', 'accept-edits', '/build --force go'],
+          ['BUILDER', 'accept-edits', '/build --no-inspect'],
+          ['BUILDER', 'accept-edits', '/build go --no-inspect'],
+          ['BUILDER', 'accept-edits', '/build --force --no-inspect go'],
           ['ARCHITECT', 'default', '/create-jobs'],
           ['ARCHITECT', 'default', '/create-jobs auth'],
           ['BUILDER', 'plan', '/debug last'],
@@ -2832,10 +2857,668 @@ function checkInstallers() {
   );
 }
 
+function makeFakeAgyScript(dir) {
+  const fakePath = path.join(dir, 'fake-agy.js');
+  const code = `'use strict';
+const fs = require('node:fs');
+const path = require('node:path');
+
+const scenario = process.env.FAKE_SCENARIO || 'pass';
+const callLog = process.env.FAKE_CALL_LOG || '';
+const args = process.argv.slice(2);
+const settingsArg = args.find((a) => a.startsWith('--settings='));
+const settingsPath = settingsArg ? settingsArg.slice('--settings='.length) : '';
+let settingsJson = null;
+if (settingsPath && fs.existsSync(settingsPath)) {
+  try {
+    settingsJson = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
+  } catch (_) {}
+}
+const envBrewjunkKeys = Object.keys(process.env).filter((k) =>
+  k.startsWith('BREWJUNK_'),
+);
+
+const rec = {
+  args,
+  envBrewjunkKeys,
+  settingsJson,
+  turns: [],
+};
+const saveLog = () => {
+  if (!callLog) return;
+  let arr = [];
+  if (fs.existsSync(callLog)) {
+    try {
+      arr = JSON.parse(fs.readFileSync(callLog, 'utf8'));
+    } catch (_) {}
+  }
+  arr.push(rec);
+  fs.writeFileSync(callLog, JSON.stringify(arr, null, 2), 'utf8');
+};
+
+if (scenario === 'nonzero') {
+  saveLog();
+  process.stderr.write('fake agy boom\\n');
+  process.exit(7);
+}
+if (scenario === 'hang') {
+  saveLog();
+  setTimeout(() => process.exit(0), 15000);
+  return;
+}
+
+let buf = '';
+let turn = 0;
+let turn2ResultEmitted = false;
+const emit = (obj) => process.stdout.write(JSON.stringify(obj) + '\\n');
+
+process.stdin.setEncoding('utf8');
+process.stdin.on('end', () => {
+  if (scenario === 'print-timeout' || scenario === 'error-result') {
+    process.exit(0);
+  }
+  if (!turn2ResultEmitted) {
+    process.stderr.write('stdin closed before turn 2 result\\n');
+    process.exit(8);
+  }
+  process.exit(0);
+});
+process.stdin.on('data', (chunk) => {
+  buf += chunk;
+  const lines = buf.split('\\n');
+  buf = lines.pop();
+  for (const line of lines) {
+    if (!line.trim()) continue;
+    let msg;
+    try {
+      msg = JSON.parse(line);
+    } catch (_) {
+      process.stderr.write('invalid stdin json\\n');
+      process.exit(9);
+    }
+    if (msg.event !== 'user' || typeof msg.message?.content !== 'string') {
+      process.stderr.write('invalid agy user event\\n');
+      process.exit(9);
+    }
+    turn += 1;
+    const text = msg.message.content;
+    rec.turns.push({ turn, text });
+    if (turn === 1) {
+      if (scenario === 'forbidden-cmd') {
+        emit({
+          event: 'step_update',
+          step_update: {
+            step_type: 'tool',
+            tool_name: 'run_command',
+            tool_info: { args: { CommandLine: 'echo hi' } },
+          },
+        });
+      } else if (scenario === 'forbidden-plan-read') {
+        emit({
+          event: 'step_update',
+          step_update: {
+            step_type: 'tool',
+            tool_name: 'read_file',
+            args: { Path: '.agent/NEXT_TASK.md' },
+          },
+        });
+      } else if (scenario === 'forbidden-plan-read-case') {
+        emit({
+          event: 'step_update',
+          step_update: {
+            step_type: 'tool',
+            tool_name: 'read_file',
+            tool_info: { args: { Path: 'spec.md' } },
+          },
+        });
+      } else if (scenario === 'mutate-repo') {
+        fs.writeFileSync(path.join(process.cwd(), 'src.js'), 'mutated!\\n');
+      } else if (scenario === 'print-timeout') {
+        saveLog();
+        emit({
+          event: 'result',
+          result: {
+            status: 'SUCCESS',
+            finished_reason: 'print_timeout',
+            response: 'timed out',
+            usage: { input_tokens: 10, output_tokens: 5, total_tokens: 15 },
+          },
+        });
+        process.exit(0);
+      } else {
+        // Harmless non-tool step_update must be ignored by audit
+        emit({
+          event: 'step_update',
+          step_update: {
+            step_type: 'thinking',
+            text: 'Checking standards blind to spec.',
+          },
+        });
+      }
+      emit({
+        event: 'message',
+        message: { content: '## Standards\\n- None.' },
+      });
+      emit({
+        event: 'result',
+        result: {
+          status: 'SUCCESS',
+          finished_reason: 'end_turn',
+          usage: { input_tokens: 100, output_tokens: 25, total_tokens: 125 },
+        },
+      });
+    } else if (turn === 2) {
+      let body = '';
+      if (scenario === 'malformed-json') {
+        body = '## Spec\\nNot valid JSON verdict here.';
+      } else if (scenario === 'empty-fix') {
+        body = '## Spec\\n\`\`\`json\\n{"verdict":"FIX","findings":[]}\\n\`\`\`';
+      } else if (scenario === 'fix') {
+        body =
+          '## Spec\\n\`\`\`json\\n' +
+          JSON.stringify({
+            verdict: 'FIX',
+            findings: [
+              {
+                axis: 'spec',
+                severity: 'FIX',
+                location: 'src.js:1',
+                rule: 'Missing behavior',
+                message: 'Return 42 instead of 1',
+              },
+            ],
+          }) +
+          '\\n\`\`\`';
+      } else if (scenario === 'error-result') {
+        saveLog();
+        emit({
+          event: 'result',
+          result: {
+            status: 'ERROR',
+            error: 'upstream failure',
+            usage: { input_tokens: 50, output_tokens: 10, total_tokens: 60 },
+          },
+        });
+        process.exit(0);
+      } else {
+        body =
+          '## Spec\\nAll good.\\n\`\`\`json\\n' +
+          JSON.stringify({ verdict: 'PASS', findings: [] }) +
+          '\\n\`\`\`';
+      }
+      saveLog();
+      if (scenario === 'fix') {
+        emit({
+          event: 'message',
+          message: { content: [{ type: 'text', text: body }] },
+        });
+      } else {
+        emit({
+          event: 'message',
+          message: { content: body },
+        });
+      }
+      turn2ResultEmitted = true;
+      emit({
+        event: 'result',
+        result: {
+          status: 'SUCCESS',
+          finished_reason: 'end_turn',
+          usage: { input_tokens: 120, output_tokens: 30, total_tokens: 150 },
+        },
+      });
+      setTimeout(() => {
+        process.stderr.write('controller never closed stdin after turn 2 result\\n');
+        process.exit(10);
+      }, 3000);
+    }
+  }
+});
+`;
+  fs.writeFileSync(fakePath, code, 'utf8');
+  return fakePath;
+}
+
+function checkRunInspect() {
+  console.log('\nGroup 3b: Auto-Inspect Controller (cli/run-inspect.js)');
+  if (!hasCommand('git')) {
+    runCheck('run-inspect.js suite (requires git)', () => 'SKIP');
+    return;
+  }
+  const inspectJs = path.join(ROOT, 'cli', 'run-inspect.js');
+  const tmpRoot = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-ri-'));
+  const fakeAgy = makeFakeAgyScript(tmpRoot);
+
+  const initRepo = (opts = {}) => {
+    const repo = fs.mkdtempSync(path.join(tmpRoot, 'repo-'));
+    const git = (args) => {
+      const r = cp.spawnSync('git', args, {
+        cwd: repo,
+        encoding: 'utf8',
+        env: cleanChildEnv({
+          GIT_AUTHOR_NAME: 'Test',
+          GIT_AUTHOR_EMAIL: 'test@example.com',
+          GIT_COMMITTER_NAME: 'Test',
+          GIT_COMMITTER_EMAIL: 'test@example.com',
+        }),
+      });
+      assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+      return r.stdout;
+    };
+    git(['init']);
+    fs.mkdirSync(path.join(repo, '.agent'), { recursive: true });
+    fs.writeFileSync(
+      path.join(repo, '.agent', 'NEXT_TASK.md'),
+      '## Job\n#21: Test auto-inspect\n\n## Goal\nMake src.js return 42.\n',
+      'utf8',
+    );
+    if (!opts.unborn) {
+      fs.writeFileSync(path.join(repo, 'src.js'), 'console.log(1);\n', 'utf8');
+      git(['add', 'src.js']);
+      git(['commit', '-m', 'init']);
+    }
+    return repo;
+  };
+
+  const runInspect = (repo, scenario, extraEnv = {}) => {
+    const callLog = path.join(repo, '.agent', 'fake-calls.json');
+    const r = cp.spawnSync(process.execPath, [inspectJs], {
+      cwd: repo,
+      encoding: 'utf8',
+      timeout: 15000,
+      env: cleanChildEnv({
+        BREWJUNK_ROLE: 'BUILDER',
+        BREWJUNK_TAB_ID: 'tab-ri',
+        BREWJUNK_MODEL: 'gemini-helium-high',
+        BREWJUNK_AGY_BIN: fakeAgy,
+        FAKE_SCENARIO: scenario,
+        FAKE_CALL_LOG: callLog,
+        ...extraEnv,
+      }),
+    });
+    const calls = fs.existsSync(callLog)
+      ? JSON.parse(fs.readFileSync(callLog, 'utf8'))
+      : [];
+    const reportPath = path.join(repo, '.agent', 'LAST_INSPECT.md');
+    const report = fs.existsSync(reportPath)
+      ? fs.readFileSync(reportPath, 'utf8')
+      : '';
+    const statePath = path.join(repo, '.agent', 'INSPECT_STATE.json');
+    const state = fs.existsSync(statePath)
+      ? JSON.parse(fs.readFileSync(statePath, 'utf8'))
+      : null;
+    return { r, calls, report, state };
+  };
+
+  try {
+    runCheck(
+      'run-inspect.js: PASS (2-turn blind, scrubbed env, flags, deny settings, tokens)',
+      () => {
+        const repo = initRepo();
+        fs.writeFileSync(
+          path.join(repo, 'src.js'),
+          'console.log(42);\n',
+          'utf8',
+        );
+        const { r, calls, report, state } = runInspect(repo, 'pass');
+        assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+        assert.strictEqual(calls.length, 1);
+        const c = calls[0];
+        assert.deepStrictEqual(
+          c.envBrewjunkKeys,
+          [],
+          'BREWJUNK_* env vars must be scrubbed from child agy',
+        );
+        assert.ok(c.args.includes('--agent=inspector'));
+        assert.ok(c.args.includes('--model=claude-opus-5-5-medium'));
+        assert.ok(c.args.includes('--print-timeout=240s'));
+        assert.ok(c.args.includes('--no-server'));
+        assert.ok(c.args.includes('--disable-slash-commands'));
+        assert.ok(
+          !c.args.some((a) => a.includes('--json-schema')),
+          'Must NOT pass --json-schema',
+        );
+        const deny = c.settingsJson?.permissions?.deny || [];
+        for (const pat of [
+          'command(*)',
+          'write_file(*)',
+          'manage_task(*)',
+          'mcp(*)',
+          'read_url(*)',
+          'execute_url(*)',
+        ]) {
+          assert.ok(deny.includes(pat), `Missing deny rule: ${pat}`);
+        }
+        assert.ok(
+          deny.some((p) => p.includes('SPEC.md')) &&
+            deny.some((p) => p.includes('.agent')),
+          'Missing planning-file read_file deny rules',
+        );
+        const posixRepo = repo.replace(/\\/g, '/').replace(/\/+$/, '');
+        const winRepo = repo.replace(/\//g, '\\').replace(/\\+$/, '');
+        assert.ok(
+          deny.includes(`read_file(${posixRepo}/SPEC.md)`) &&
+            deny.includes(`read_file(${winRepo}\\SPEC.md)`) &&
+            deny.includes(`read_file(${posixRepo}/.agent/*)`) &&
+            deny.includes(`read_file(${winRepo}\\.agent\\*)`),
+          `Missing concrete repoRoot-anchored deny rules in: ${JSON.stringify(deny)}`,
+        );
+        assert.strictEqual(c.turns.length, 2);
+        assert.ok(
+          !c.turns[0].text.includes('Make src.js return 42'),
+          'Turn 1 must be blind to NEXT_TASK.md',
+        );
+        assert.ok(
+          c.turns[1].text.includes('Make src.js return 42'),
+          'Turn 2 must include NEXT_TASK.md',
+        );
+        assert.ok(report.includes('Status: PASS'));
+        assert.ok(report.includes('in=220') && report.includes('out=55'));
+        assert.strictEqual(state.attempts, 1);
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: FIX pass 1 -> stall (unchanged hash) -> edit -> FIX pass 2 CAP',
+      () => {
+        const repo = initRepo();
+        fs.writeFileSync(
+          path.join(repo, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const p1 = runInspect(repo, 'fix');
+        assert.strictEqual(p1.r.status, 1, p1.r.stderr || p1.r.stdout);
+        assert.ok(p1.report.includes('Status: FIX'));
+        assert.ok(p1.report.includes('Return 42 instead of 1'));
+        assert.strictEqual(p1.state.attempts, 1);
+        assert.strictEqual(p1.calls.length, 1);
+
+        // Unchanged hash -> STALL (exit 3, 0 new LLM calls)
+        const stall = runInspect(repo, 'pass');
+        assert.strictEqual(stall.r.status, 3, stall.r.stderr || stall.r.stdout);
+        assert.ok(stall.report.includes('Status: STALL'));
+        assert.strictEqual(stall.calls.length, 1);
+
+        // Edit file -> Pass 2 FIX -> CAP (exit 3, attempts=2)
+        fs.writeFileSync(
+          path.join(repo, 'src.js'),
+          'console.log(3);\n',
+          'utf8',
+        );
+        const p2 = runInspect(repo, 'fix');
+        assert.strictEqual(p2.r.status, 3, p2.r.stderr || p2.r.stdout);
+        assert.ok(p2.report.includes('Status: CAP'));
+        assert.strictEqual(p2.state.attempts, 2);
+        assert.strictEqual(p2.calls.length, 2);
+
+        // Third run -> CAP with 0 new LLM calls
+        fs.writeFileSync(
+          path.join(repo, 'src.js'),
+          'console.log(4);\n',
+          'utf8',
+        );
+        const p3 = runInspect(repo, 'pass');
+        assert.strictEqual(p3.r.status, 3);
+        assert.strictEqual(p3.calls.length, 2);
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: attempt-counted errors cap at 2 attempts (0 calls on 3rd)',
+      () => {
+        const repo = initRepo();
+        fs.writeFileSync(
+          path.join(repo, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const e1 = runInspect(repo, 'error-result');
+        assert.strictEqual(e1.r.status, 2);
+        assert.strictEqual(e1.state.attempts, 1);
+        assert.ok(e1.report.includes('Status: ERROR'));
+        const e2 = runInspect(repo, 'error-result');
+        assert.strictEqual(e2.r.status, 2);
+        assert.strictEqual(e2.state.attempts, 2);
+        const cap = runInspect(repo, 'pass');
+        assert.strictEqual(cap.r.status, 3);
+        assert.ok(cap.report.includes('Status: CAP'));
+        assert.strictEqual(cap.calls.length, 2);
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: malformed JSON verdict & empty FIX fail closed (exit 2)',
+      () => {
+        const repo1 = initRepo();
+        fs.writeFileSync(
+          path.join(repo1, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const m1 = runInspect(repo1, 'malformed-json');
+        assert.strictEqual(m1.r.status, 2);
+        assert.ok(m1.report.includes('Status: ERROR'));
+
+        const repo2 = initRepo();
+        fs.writeFileSync(
+          path.join(repo2, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const m2 = runInspect(repo2, 'empty-fix');
+        assert.strictEqual(m2.r.status, 2);
+        assert.ok(m2.report.includes('Status: ERROR'));
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: print_timeout & Node kill timeout fail closed (exit 2)',
+      () => {
+        const repo1 = initRepo();
+        fs.writeFileSync(
+          path.join(repo1, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const t1 = runInspect(repo1, 'print-timeout');
+        assert.strictEqual(t1.r.status, 2);
+        assert.ok(
+          t1.report.includes('Status: ERROR') &&
+            t1.report.toLowerCase().includes('timeout'),
+        );
+
+        const repo2 = initRepo();
+        fs.writeFileSync(
+          path.join(repo2, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const t2 = runInspect(repo2, 'hang', {
+          BREWJUNK_INSPECT_TIMEOUT_S: '1',
+          BREWJUNK_INSPECT_KILL_GRACE_S: '0',
+        });
+        assert.strictEqual(t2.r.status, 2);
+        assert.ok(
+          t2.report.includes('Status: ERROR') &&
+            t2.report.toLowerCase().includes('timeout'),
+        );
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: non-zero child exit never leaks raw exit code (exit 2)',
+      () => {
+        const repo = initRepo();
+        fs.writeFileSync(
+          path.join(repo, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const res = runInspect(repo, 'nonzero');
+        assert.strictEqual(res.r.status, 2);
+        assert.ok(res.report.includes('Status: ERROR'));
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: forbidden step_update tool calls fail closed (exit 2)',
+      () => {
+        const repo1 = initRepo();
+        fs.writeFileSync(
+          path.join(repo1, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const f1 = runInspect(repo1, 'forbidden-cmd');
+        assert.strictEqual(f1.r.status, 2);
+        assert.ok(f1.report.toLowerCase().includes('forbidden'));
+
+        const repo2 = initRepo();
+        fs.writeFileSync(
+          path.join(repo2, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const f2 = runInspect(repo2, 'forbidden-plan-read');
+        assert.strictEqual(f2.r.status, 2);
+        assert.ok(f2.report.toLowerCase().includes('forbidden'));
+
+        const repo3 = initRepo();
+        fs.writeFileSync(
+          path.join(repo3, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const f3 = runInspect(repo3, 'forbidden-plan-read-case');
+        assert.strictEqual(f3.r.status, 2);
+        assert.ok(f3.report.toLowerCase().includes('forbidden'));
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: mid-run worktree hash change fails closed (exit 2)',
+      () => {
+        const repo = initRepo();
+        fs.writeFileSync(
+          path.join(repo, 'src.js'),
+          'console.log(2);\n',
+          'utf8',
+        );
+        const res = runInspect(repo, 'mutate-repo');
+        assert.strictEqual(res.r.status, 2);
+        assert.ok(res.report.toLowerCase().includes('hash'));
+      },
+    );
+
+    runCheck('run-inspect.js: active lock blocks; stale lock recovers', () => {
+      const repo = initRepo();
+      fs.writeFileSync(path.join(repo, 'src.js'), 'console.log(2);\n', 'utf8');
+      const lockPath = path.join(repo, '.agent', 'INSPECT.lock');
+      fs.writeFileSync(
+        lockPath,
+        JSON.stringify({ pid: process.pid, createdAt: Date.now() }),
+        'utf8',
+      );
+      const active = runInspect(repo, 'pass');
+      assert.strictEqual(active.r.status, 2);
+      assert.strictEqual(active.calls.length, 0);
+      assert.ok(fs.existsSync(lockPath), 'Active lock must not be deleted');
+
+      // Stale lock (dead PID) recovers cleanly
+      fs.writeFileSync(
+        lockPath,
+        JSON.stringify({ pid: 999999, createdAt: Date.now() - 1000 }),
+        'utf8',
+      );
+      const stale = runInspect(repo, 'pass');
+      assert.strictEqual(stale.r.status, 0, stale.r.stderr || stale.r.stdout);
+      assert.strictEqual(stale.calls.length, 1);
+      assert.ok(
+        !fs.existsSync(lockPath),
+        'Lock must be cleaned up after completion',
+      );
+    });
+
+    runCheck(
+      'run-inspect.js: empty diff & >100 KB diff fail closed with 0 LLM calls',
+      () => {
+        const repo1 = initRepo();
+        const empty = runInspect(repo1, 'pass');
+        assert.strictEqual(empty.r.status, 2);
+        assert.strictEqual(empty.calls.length, 0);
+        assert.ok(empty.report.toLowerCase().includes('empty'));
+
+        const repo2 = initRepo();
+        fs.writeFileSync(
+          path.join(repo2, 'big.txt'),
+          `${'x'.repeat(105 * 1024)}\n`,
+          'utf8',
+        );
+        const big = runInspect(repo2, 'pass');
+        assert.strictEqual(big.r.status, 2);
+        assert.strictEqual(big.calls.length, 0);
+        assert.ok(big.report.includes('100 KB'));
+      },
+    );
+
+    runCheck(
+      'run-inspect.js: unborn repo, binary untracked file & secret pre-scan',
+      () => {
+        const unborn = initRepo({ unborn: true });
+        fs.writeFileSync(
+          path.join(unborn, 'hello.js'),
+          'console.log(42);\n',
+          'utf8',
+        );
+        const uRes = runInspect(unborn, 'pass');
+        assert.strictEqual(uRes.r.status, 0, uRes.r.stderr || uRes.r.stdout);
+        assert.ok(uRes.calls[0].turns[0].text.includes('console.log(42)'));
+
+        const binRepo = initRepo();
+        fs.writeFileSync(
+          path.join(binRepo, 'blob.bin'),
+          Buffer.from([0x00, 0x01, 0xff, 0xfe, 0x80]),
+        );
+        const bRes = runInspect(binRepo, 'pass');
+        assert.strictEqual(bRes.r.status, 0, bRes.r.stderr || bRes.r.stdout);
+        assert.ok(
+          bRes.calls[0].turns[0].text.includes('BINARY FILE') &&
+            bRes.calls[0].turns[0].text.includes('blob.bin'),
+        );
+
+        const secRepo = initRepo();
+        const fakeToken = ['sk', 'ant', 'api03-abcdefghijklmnopqrstuv'].join(
+          '-',
+        );
+        fs.writeFileSync(
+          path.join(secRepo, 'leak.js'),
+          `const k = "${fakeToken}";\n`,
+          'utf8',
+        );
+        const sRes = runInspect(secRepo, 'pass');
+        assert.strictEqual(sRes.r.status, 2);
+        assert.strictEqual(sRes.calls.length, 0);
+        assert.ok(
+          sRes.report.toLowerCase().includes('secret') ||
+            sRes.report.toLowerCase().includes('redacted'),
+        );
+        assert.ok(
+          !sRes.report.includes(fakeToken),
+          'Report must never leak secret value',
+        );
+      },
+    );
+  } finally {
+    fs.rmSync(tmpRoot, { recursive: true, force: true });
+  }
+}
+
 console.log('brewjunk-skills verification suite');
 checkSkillsAndAgents();
 checkSyntaxAndLf();
 checkRuntimeContracts();
+checkRunInspect();
 checkInstallers();
 
 console.log(

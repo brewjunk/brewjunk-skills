@@ -24,7 +24,12 @@ Output **`## Spec`** quoting exact spec lines: **(a) Missing/Partial**, **(b) Sc
 
 ## Step 4: Independent Summary & Decision Footer
 
-Never merge or cross-rank axes. End with:
+Never merge or cross-rank axes. Apply this strict severity rule (shared with `cli/run-inspect.js`):
+
+- **`FIX`:** quotable rule breach, missing/wrong brief item, scope creep, or concrete bug.
+- **`PASS`:** smells, style/naming preferences, or untouched docs.
+
+End with:
 
 - **Standards:** `<count>` findings (worst: `<item or none>`)
 - **Spec:** `<count>` findings (worst: `<item or none>`)

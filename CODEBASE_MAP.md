@@ -8,12 +8,14 @@ Compact structural index of repository files and public entry points.
 brewjunk-skills/
 ├── agents/
 │   ├── architect/agent.md      # Persistent Architect role (read-only on app code & Git)
-│   └── builder/agent.md        # Persistent Builder role ([working], stateless allowlist)
+│   ├── builder/agent.md        # Persistent Builder role ([working], stateless allowlist)
+│   └── inspector/agent.md      # Blind, read-only auto-inspector invoked by cli/run-inspect.js
 ├── cli/
 │   ├── mode-gate.js            # PreInvocation hook enforcing role + live mode matrix
 │   ├── profile-helpers.ps1     # PowerShell launchers: agy-arch, agy-build
 │   ├── profile-helpers.sh      # POSIX Bash/Zsh launchers: agy-arch, agy-build
 │   ├── refs/                   # 9 lazy-loaded skill & TDD reference files (incl. tdd.md)
+│   ├── run-inspect.js          # Bounded 2-pass blind auto-inspect controller for /build
 │   ├── statusline.js           # Node statusline renderer + 3-line atomic mode-file writer
 │   ├── tool-gate.js            # PreToolUse hook enforcing role write/secret/shell/task rules
 │   ├── tool-gate-policy.js     # Architect & Builder run_command policy helper for tool-gate.js
@@ -27,7 +29,7 @@ brewjunk-skills/
 │   └── verify.js               # Zero-dep 4-group verification suite (skills, syntax/LF, contracts, installers)
 ├── skills/
 │   ├── audit/SKILL.md          # /audit [dupes | lint | style | security]
-│   ├── build/SKILL.md          # /build [go] [--force] (auto-reads cli/refs/tdd.md when ## TDD Seams exists)
+│   ├── build/SKILL.md          # /build [go] [--force] [--no-inspect] (auto-reads cli/refs/tdd.md; runs run-inspect.js)
 │   ├── create-jobs/SKILL.md    # /create-jobs [topic]
 │   ├── debug/SKILL.md          # /debug <last | <symptom>>
 │   ├── finish-job/SKILL.md     # /finish-job [check | release]
@@ -67,5 +69,7 @@ brewjunk-skills/
   - `PreToolUse` hook enforcing role write boundaries (e.g., denying Builder writes to `SPEC.md`), read-only Architect Git/command allow-lists, Builder commit/push/shell-write guards, secret-leak checks, and `manage_task` `send_input` blocks when `BREWJUNK_ROLE` is set; returns `{"decision":"allow"}` for plain `agy`.
 - **`cli/worktree-hash.js`**:
   - Outputs a deterministic hash of the current Git worktree for `.agent/LAST_RESULT.md` and `/finish-job` freshness checks.
+- **`cli/run-inspect.js`**:
+  - Bounded 2-pass blind auto-inspect controller for `/build`: exclusive `wx` lock (PID+TTL stale recovery), pre/post `worktree-hash.js`, shared exclusions + unborn-repo diff + binary/secret pre-scan + 100 KB cap, 2-turn `stream-json` via `agents/inspector/agent.md` with scrubbed `BREWJUNK_*` env and temp deny settings. Persists `.agent/INSPECT_STATE.json`, writes `.agent/LAST_INSPECT.md`, and maps exit codes (`0=PASS`, `1=FIX pass 1`, `3=CAP/STALL`, `2=ERROR`).
 - **`skills/*/SKILL.md`**:
   - YAML frontmatter (`name`, `description`, `argument-hint` except `/inspect`, `disable-model-invocation: true` on all 11 skills) + 50-char ASCII banner + compact fallback arg guard. Detailed templates live in `cli/refs/` (installed to `~/.gemini/antigravity-cli/brewjunk/refs/`).
