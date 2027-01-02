@@ -129,10 +129,63 @@
     }
 
     .masthead-title {
+      position: relative;
       text-align: center;
-      padding: 28px 10px 24px;
+      padding: 28px 18px 24px;
       border-bottom: 1px solid var(--rule);
     }
+
+    .masthead-ornament {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 10px;
+      margin: 0 auto 12px;
+      color: var(--ink-muted);
+      line-height: 1;
+    }
+
+    .masthead-ornament > span:first-child,
+    .masthead-ornament > span:last-child {
+      display: inline-block;
+      width: 48px;
+      height: 1px;
+      background: var(--rule);
+    }
+
+    .masthead-ornament .diamond {
+      font-size: 11px;
+      color: var(--ink);
+    }
+
+    /* Offline paper grain overlay */
+    .paper-grain {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      pointer-events: none;
+      z-index: 999;
+      opacity: 0.025;
+    }
+
+    /* Architectural crop marks */
+    .crop-mark {
+      position: absolute;
+      font-family: var(--font-mono);
+      font-size: 12px;
+      font-weight: 400;
+      line-height: 1;
+      color: var(--ink-muted);
+      pointer-events: none;
+      user-select: none;
+      z-index: 5;
+    }
+
+    .crop-mark.tl { top: 4px; left: 4px; }
+    .crop-mark.tr { top: 4px; right: 4px; }
+    .crop-mark.bl { bottom: 4px; left: 4px; }
+    .crop-mark.br { bottom: 4px; right: 4px; }
 
     .masthead-title h1 {
       margin: 0 0 10px;
@@ -225,7 +278,19 @@
       display: flex;
       align-items: center;
       justify-content: center;
-      padding: 4px;
+      padding: 5px;
+      box-shadow:
+        inset 0 0 0 4px var(--paper),
+        inset 0 0 0 5px var(--rule);
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .portrait-frame:hover {
+      transform: translate(-2px, -2px);
+      box-shadow:
+        inset 0 0 0 4px var(--paper),
+        inset 0 0 0 5px var(--rule),
+        4px 4px 0 var(--rule);
     }
 
     .role-title-wrap {
@@ -298,11 +363,14 @@
       background: var(--paper);
       color: var(--ink);
       overflow-wrap: break-word;
+      transition: transform 0.12s ease, box-shadow 0.12s ease, background-color 0.12s ease, color 0.12s ease;
     }
 
     .cmd-chip:hover {
       background: var(--inv-bg);
       color: var(--inv-ink);
+      transform: translate(-1px, -1px);
+      box-shadow: 2px 2px 0 var(--rule);
     }
 
     /* =========================================================================
@@ -337,6 +405,7 @@
     }
 
     .flow-controls-bar {
+      position: relative;
       display: flex;
       flex-wrap: wrap;
       align-items: center;
@@ -346,6 +415,29 @@
       border: 1px solid var(--rule);
       border-bottom: none;
       background: var(--paper-alt);
+    }
+
+    .autoplay-progress {
+      position: absolute;
+      left: 0;
+      right: 0;
+      bottom: 0;
+      height: 2px;
+      background: var(--ink);
+      transform-origin: left center;
+      transform: scaleX(0);
+      opacity: 0;
+      pointer-events: none;
+    }
+
+    .autoplay-progress.is-running {
+      opacity: 1;
+      animation: autoplaySweep 4800ms linear forwards;
+    }
+
+    @keyframes autoplaySweep {
+      from { transform: scaleX(0); }
+      to { transform: scaleX(1); }
     }
 
     .flow-btn-group {
@@ -402,28 +494,29 @@
       z-index: 30;
       width: max-content;
       max-width: 310px;
-      padding: 12px 14px 13px;
+      padding: 12px 16px 13px 14px;
       border-radius: 0;
       border: 2px solid #141311;
       background:
+        linear-gradient(225deg, #E6DFCE 0 8px, #141311 8px 9.5px, transparent 9.5px) top right / 14px 14px no-repeat,
         linear-gradient(180deg, rgba(20, 19, 17, 0) 49%, rgba(20, 19, 17, 0.08) 50%, rgba(255, 255, 255, 0.35) 51%, rgba(20, 19, 17, 0) 53%),
         #F7F3EA;
       color: #141311;
       box-shadow:
-        inset 0 0 0 1px rgba(20, 19, 17, 0.24),
-        inset 0 0 12px rgba(20, 19, 17, 0.08),
+        inset 0 0 0 4px #F7F3EA,
+        inset 0 0 0 5px rgba(20, 19, 17, 0.16),
         4px 4px 0 #141311;
       pointer-events: none;
       opacity: 0;
       visibility: hidden;
       transform-origin: var(--tail-x, 50%) bottom;
-      transform: rotateX(-76deg) scaleY(0.82);
+      transform: rotateX(-88deg) scaleY(0.72);
       --tail-x: 50%;
     }
 
     .flow-tooltip.is-below {
       transform-origin: var(--tail-x, 50%) top;
-      transform: rotateX(76deg) scaleY(0.82);
+      transform: rotateX(88deg) scaleY(0.72);
     }
 
     .flow-tooltip.is-open {
@@ -433,30 +526,46 @@
     }
 
     .flow-tooltip.is-unfolding {
-      animation: paperUnfoldUp 200ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards;
+      animation: paperUnfoldUp 1000ms cubic-bezier(0.16, 1, 0.3, 1) 0ms forwards;
     }
 
     .flow-tooltip.is-below.is-unfolding {
-      animation: paperUnfoldDown 200ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards;
+      animation: paperUnfoldDown 1000ms cubic-bezier(0.16, 1, 0.3, 1) 0ms forwards;
     }
 
     @keyframes paperUnfoldUp {
-      from {
-        opacity: 0.4;
-        transform: rotateX(-76deg) scaleY(0.82);
+      0% {
+        opacity: 0.5;
+        transform: rotateX(-88deg) scaleY(0.72);
       }
-      to {
+      35% {
+        opacity: 1;
+        transform: rotateX(-36deg) scaleY(0.92);
+      }
+      72% {
+        opacity: 1;
+        transform: rotateX(-8deg) scaleY(0.99);
+      }
+      100% {
         opacity: 1;
         transform: rotateX(0deg) scaleY(1);
       }
     }
 
     @keyframes paperUnfoldDown {
-      from {
-        opacity: 0.4;
-        transform: rotateX(76deg) scaleY(0.82);
+      0% {
+        opacity: 0.5;
+        transform: rotateX(88deg) scaleY(0.72);
       }
-      to {
+      35% {
+        opacity: 1;
+        transform: rotateX(36deg) scaleY(0.92);
+      }
+      72% {
+        opacity: 1;
+        transform: rotateX(8deg) scaleY(0.99);
+      }
+      100% {
         opacity: 1;
         transform: rotateX(0deg) scaleY(1);
       }
@@ -537,6 +646,10 @@
         transform: none;
         opacity: 1;
       }
+      .autoplay-progress.is-running {
+        animation: none;
+        transform: scaleX(1);
+      }
     }
 
     .flow-svg {
@@ -562,6 +675,19 @@
     .fc-node.is-dim:hover { opacity: 0.92; }
     .fc-node.is-in-path { opacity: 1; }
     .fc-node.is-active { opacity: 1; }
+
+    .fc-node .fc-shadow {
+      fill: var(--rule);
+      opacity: 0;
+      pointer-events: none;
+      transition: opacity 0.14s ease;
+    }
+
+    .fc-node:hover .fc-shadow,
+    .fc-node:focus-visible .fc-shadow,
+    .fc-node.is-active .fc-shadow {
+      opacity: 1;
+    }
 
     .fc-node .fc-box {
       fill: var(--paper);
@@ -779,6 +905,30 @@
       justify-content: space-between;
       gap: 14px;
       overflow-wrap: break-word;
+      transition: transform 0.14s ease, box-shadow 0.14s ease;
+    }
+
+    .cmd-card:hover {
+      transform: translate(-2px, -2px);
+      box-shadow: 4px 4px 0 var(--rule);
+    }
+
+    .cmd-card-title-wrap {
+      display: flex;
+      align-items: baseline;
+      gap: 8px;
+      min-width: 0;
+    }
+
+    .cmd-card-idx {
+      font-family: var(--font-mono);
+      font-size: 11px;
+      font-weight: 600;
+      letter-spacing: 0.08em;
+      color: var(--ink-muted);
+      border-right: 1px solid var(--rule-muted);
+      padding-right: 8px;
+      flex-shrink: 0;
     }
 
     .cmd-card-top {
@@ -912,7 +1062,7 @@
       justify-content: space-between;
       gap: 14px;
       padding-bottom: 14px;
-      border-bottom: 1px solid var(--rule);
+      border-bottom: 3px double var(--rule);
       margin-bottom: 16px;
     }
 
@@ -1040,6 +1190,14 @@
     </defs>
   </svg>
 
+  <!-- Offline SVG Paper Grain Overlay -->
+  <svg class="paper-grain" aria-hidden="true">
+    <filter id="paper-grain-filter">
+      <feTurbulence type="fractalNoise" baseFrequency="0.8" numOctaves="2" stitchTiles="stitch" />
+    </filter>
+    <rect width="100%" height="100%" filter="url(#paper-grain-filter)" />
+  </svg>
+
   <div class="page-wrap">
 
     <!-- =====================================================================
@@ -1062,8 +1220,13 @@
       </div>
 
       <div class="masthead-title">
+        <span class="crop-mark tl" aria-hidden="true">+</span>
+        <span class="crop-mark tr" aria-hidden="true">+</span>
+        <span class="crop-mark bl" aria-hidden="true">+</span>
+        <span class="crop-mark br" aria-hidden="true">+</span>
         <h1>BREWJUNK SKILLS</h1>
-        <p class="masthead-lead">Two terminal tabs, thirteen commands, small handoff folder.</p>
+        <div class="masthead-ornament" aria-hidden="true"><span></span><span class="diamond">&#9671;</span><span></span></div>
+        <p class="masthead-lead">Two terminal tabs, eleven commands, small handoff folder.</p>
       </div>
     </header>
 
@@ -1136,9 +1299,14 @@
           <span id="step-counter" style="font-weight:600; color:var(--ink);">Step 1 of 10</span>
           <span>Hover any stage &middot; Click or <span class="keycap">&larr;</span> <span class="keycap">&rarr;</span> to step</span>
         </div>
+        <div class="autoplay-progress" id="autoplay-progress" aria-hidden="true"></div>
       </div>
 
       <div class="flow-stage" id="flow-stage">
+        <span class="crop-mark tl" aria-hidden="true">+</span>
+        <span class="crop-mark tr" aria-hidden="true">+</span>
+        <span class="crop-mark bl" aria-hidden="true">+</span>
+        <span class="crop-mark br" aria-hidden="true">+</span>
         <div class="flow-frame" id="flow-frame">
           <svg id="flow-svg" class="flow-svg" viewBox="0 0 1100 950" role="group" aria-label="Interactive Architect and Builder state flowchart"></svg>
         </div>
@@ -1398,11 +1566,11 @@
         example: '/spec brainstorm Garden Zones v1.2',
         flowScenario: 'normal',
         flowNode: 'spec',
-        desc: 'Unhurried, back-and-forth Spec Workshop. Brainstorm goals, tricky cases, and what to leave out in [think] mode with zero files written, then switch to [write] mode and run /spec write.',
+        desc: 'Unhurried, back-and-forth Spec Workshop. A safe [think] workshop capturing ideas, trade-offs, and optional /plan draft notes (with /state save checkpoints) without touching repo files until /spec write locks SPEC.md.',
         when: 'Use at the start of a new project or milestone. Automatically reads .agent/RESEARCH.md if present; after /spec write locks SPEC.md, run /create-jobs.',
-        touches: 'Reads .agent/RESEARCH.md if present; writes zero files during brainstorm or update; /spec write saves ONLY SPEC.md.',
+        touches: 'Reads .agent/RESEARCH.md if present; safe [think] workshop captures ideas, trade-offs, and optional /plan draft notes (with /state save checkpoints) without touching repo files; /spec write locks ONLY SPEC.md.',
         usages: [
-          { cmd: '/spec brainstorm <topic>', note: 'Multi-turn discovery workshop in [think] mode (zero files written).' },
+          { cmd: '/spec brainstorm <topic>', note: 'Safe [think] workshop capturing ideas, trade-offs, and optional /plan draft notes (with /state save checkpoints) — zero repo files touched.' },
           { cmd: '/spec update <topic>', note: 'Multi-turn workshop for a new milestone in an existing project.' },
           { cmd: '/spec write', note: 'Switch via Shift+Tab to [write] mode, then write SPEC.md and run /create-jobs.' }
         ],
@@ -1635,7 +1803,7 @@
         x: 448, y: 58, w: 208, h: 96,
         title: 'SPEC WORKSHOP', sub: '/spec brainstorm|update', mode: '[think] · agy-arch',
         roleTag: 'Architect · [think]',
-        tip: 'Read-only brainstorming to pin down goals and edge cases with zero files touched. Reads .agent/RESEARCH.md if you ran /spike.',
+        tip: 'Safe [think] workshop capturing ideas, trade-offs, and optional /plan draft notes (with /state save checkpoints) without touching repo files until /spec write locks SPEC.md. Reads .agent/RESEARCH.md if you ran /spike.',
         typeText: '/spec brainstorm <topic>'
       },
       {
@@ -1864,11 +2032,32 @@
       renderFlowchart();
     }
 
+    const AUTOPLAY_MS = 4800;
+
+    function restartAutoplayBar() {
+      const bar = document.getElementById('autoplay-progress');
+      if (!bar) return;
+      bar.classList.remove('is-running');
+      void bar.offsetWidth;
+      bar.classList.add('is-running');
+    }
+
+    function resetAutoplayBar() {
+      const bar = document.getElementById('autoplay-progress');
+      if (!bar) return;
+      bar.classList.remove('is-running');
+    }
+
     function stepFlow(delta) {
       const sc = getScenario();
       activeStepIdx = (activeStepIdx + delta + sc.steps.length) % sc.steps.length;
       pinnedNodeId = sc.steps[activeStepIdx] ? sc.steps[activeStepIdx].node : null;
       renderFlowchart();
+      if (playTimer) {
+        clearInterval(playTimer);
+        playTimer = setInterval(() => stepFlow(1), AUTOPLAY_MS);
+        restartAutoplayBar();
+      }
     }
 
     function clickFlowNode(nodeId) {
@@ -1900,7 +2089,8 @@
         btn.classList.add('playing');
         btn.textContent = 'Pause';
         syncFlowTooltip();
-        playTimer = setInterval(() => stepFlow(1), 2400);
+        restartAutoplayBar();
+        playTimer = setInterval(() => stepFlow(1), AUTOPLAY_MS);
       }
     }
 
@@ -1909,6 +2099,7 @@
         clearInterval(playTimer);
         playTimer = null;
       }
+      resetAutoplayBar();
       const btn = document.getElementById('btn-play');
       if (btn) {
         btn.classList.remove('playing');
@@ -1970,6 +2161,7 @@
           const pts = `${n.cx},${n.cy - n.ry} ${n.cx + n.rx},${n.cy} ${n.cx},${n.cy + n.ry} ${n.cx - n.rx},${n.cy}`;
           return `
             <g class="fc-node ${stateCls}" data-node-id="${n.id}" tabindex="0" role="button" aria-label="${escapeHtml(n.title)}">
+              <polygon class="fc-shadow" points="${pts}" transform="translate(4,4)" />
               <polygon class="fc-box" points="${pts}" />
               <text class="fc-title" x="${n.cx}" y="${n.cy - 4}" text-anchor="middle" style="font-size:12.5px;">Verify +</text>
               <text class="fc-title" x="${n.cx}" y="${n.cy + 13}" text-anchor="middle" style="font-size:11.5px;">run-inspect?</text>
@@ -1982,6 +2174,7 @@
         const badgeY = n.y + n.h - 28;
         return `
           <g class="fc-node ${stateCls} ${modeCls}" data-node-id="${n.id}" tabindex="0" role="button" aria-label="${escapeHtml(n.title)}">
+            <rect class="fc-shadow" x="${n.x + 4}" y="${n.y + 4}" width="${n.w}" height="${n.h}" />
             <rect class="fc-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" />
             <text class="fc-title" x="${cx}" y="${n.y + 27}" text-anchor="middle">${escapeHtml(n.title)}</text>
             <text class="fc-sub" x="${cx}" y="${n.y + 50}" text-anchor="middle">${escapeHtml(n.sub)}</text>
@@ -1995,6 +2188,9 @@
 
       document.getElementById('flow-svg').innerHTML = `
         <defs>
+          <pattern id="draft-grid" width="22" height="22" patternUnits="userSpaceOnUse">
+            <circle cx="11" cy="11" r="0.9" fill="var(--ink)" opacity="0.13" />
+          </pattern>
           <marker id="fc-arrow" viewBox="0 0 10 10" refX="8.5" refY="5" markerWidth="6.5" markerHeight="6.5" orient="auto-start-reverse">
             <path d="M 0 1.2 L 9 5 L 0 8.8 z" fill="var(--rule)" />
           </marker>
@@ -2002,17 +2198,22 @@
 
         <!-- LAYER 1: Zone Backgrounds & Dashed Dividers -->
         <rect x="12" y="12" width="1076" height="504" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
+        <rect x="12" y="12" width="1076" height="504" fill="url(#draft-grid)" pointer-events="none" />
         <text x="48" y="36" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">ARCHITECT  &middot;  TAB 1</text>
 
         <rect x="48" y="362" width="292" height="130" fill="var(--paper-alt)" stroke="var(--rule-muted)" stroke-width="1" stroke-dasharray="4 4" />
         <text x="60" y="381" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="10.5" font-weight="600" letter-spacing="0.8" fill="var(--ink-muted)">ANYTIME IN ARCHITECT &middot; ~140k TOKENS</text>
 
         <rect x="12" y="530" width="1076" height="68" fill="var(--paper-alt)" stroke="none" />
-        <line x1="12" y1="530" x2="1088" y2="530" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
-        <line x1="12" y1="598" x2="1088" y2="598" stroke="var(--rule)" stroke-width="1" stroke-dasharray="5 5" />
+        <rect x="12" y="530" width="1076" height="68" fill="url(#hatch-light)" opacity="0.32" pointer-events="none" />
+        <line x1="12" y1="530" x2="1088" y2="530" stroke="var(--rule)" stroke-width="1" />
+        <line x1="12" y1="533" x2="1088" y2="533" stroke="var(--rule)" stroke-width="1" />
+        <line x1="12" y1="595" x2="1088" y2="595" stroke="var(--rule)" stroke-width="1" />
+        <line x1="12" y1="598" x2="1088" y2="598" stroke="var(--rule)" stroke-width="1" />
         <text x="48" y="569" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">HANDOFF  &middot;  .agent/</text>
 
         <rect x="12" y="612" width="1076" height="326" fill="var(--paper)" stroke="var(--rule-muted)" stroke-width="1" />
+        <rect x="12" y="612" width="1076" height="326" fill="url(#draft-grid)" pointer-events="none" />
         <text x="48" y="636" text-anchor="start" font-family="ui-monospace, SFMono-Regular, Menlo, Consolas, monospace" font-size="12.5" font-weight="700" letter-spacing="1.2" fill="var(--ink)">BUILDER  &middot;  TAB 2</text>
 
         <!-- LAYER 2: Orthogonal Connector Paths -->
@@ -2194,11 +2395,15 @@
             <div class="${gridCls}">
               ${items.map(c => {
                 const isBuild = c.role === 'BUILDER';
+                const cmdIdx = String(COMMANDS.indexOf(c) + 1).padStart(2, '0');
                 return `
                   <article class="cmd-card">
                     <div>
                       <div class="cmd-card-top">
-                        <h4 class="cmd-card-name">${escapeHtml(c.name)}</h4>
+                        <div class="cmd-card-title-wrap">
+                          <span class="cmd-card-idx">${cmdIdx}</span>
+                          <h4 class="cmd-card-name">${escapeHtml(c.name)}</h4>
+                        </div>
                         <span class="role-pill ${isBuild ? 'builder' : 'architect'}">
                           ${escapeHtml(c.rolePill || (isBuild ? 'BUILDER · TAB 2' : 'ARCHITECT · TAB 1'))}
                         </span>
