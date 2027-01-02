@@ -312,7 +312,7 @@ function checkSyntaxAndLf() {
     });
   }
 
-  const shFiles = ['install.sh', 'cli/statusline.sh', 'cli/profile-helpers.sh'];
+  const shFiles = ['install.sh', 'cli/profile-helpers.sh'];
   const bashOk = hasCommand('bash');
   for (const rel of shFiles) {
     runCheck(`LF endings (CR=0, trailing LF): ${rel}`, () => {
@@ -356,11 +356,7 @@ function checkSyntaxAndLf() {
   });
 
   const psExe = getPowerShellExe();
-  const psFiles = [
-    'install.ps1',
-    'cli/profile-helpers.ps1',
-    'cli/statusline.ps1',
-  ];
+  const psFiles = ['install.ps1', 'cli/profile-helpers.ps1'];
   for (const rel of psFiles) {
     runCheck(`PowerShell AST ParseFile: ${rel}`, () => {
       if (!psExe) return 'SKIP';
@@ -398,7 +394,6 @@ function getPowerShellExe() {
 function checkRuntimeContracts() {
   console.log('\nGroup 3: Runtime Contracts');
   const statusJs = path.join(ROOT, 'cli', 'statusline.js');
-  const statusPs = path.join(ROOT, 'cli', 'statusline.ps1');
   const gateJs = path.join(ROOT, 'cli', 'mode-gate.js');
   const tabId = `verify-${process.pid}-${Date.now()}`;
   const modeFile = path.join(os.tmpdir(), `brewjunk-mode-${tabId}.txt`);
@@ -450,9 +445,24 @@ function checkRuntimeContracts() {
         assert.strictEqual(r.status, 0);
         assert.ok(r.stdout.includes(badge), `Missing ${badge}`);
         assert.ok(r.stdout.includes(label), `Missing ${label}`);
-        assert.strictEqual(fs.readFileSync(modeFile, 'utf8'), `${mode}\n`);
+        assert.strictEqual(fs.readFileSync(modeFile, 'utf8'), `${mode}\n\n`);
       });
     }
+
+    runCheck(
+      'statusline.js: missing cycle_mode falls back to BREWJUNK_INIT_MODE',
+      () => {
+        const r = runNode(statusJs, JSON.stringify({ cwd: ROOT }), {
+          BREWJUNK_ROLE: 'ARCHITECT',
+          BREWJUNK_INIT_MODE: 'plan',
+          BREWJUNK_TAB_ID: tabId,
+          BREWJUNK_MODEL: undefined,
+        });
+        assert.strictEqual(r.status, 0);
+        assert.ok(r.stdout.includes('[think]'), 'Expected [think] badge');
+        assert.strictEqual(fs.readFileSync(modeFile, 'utf8'), 'plan\n\n');
+      },
+    );
 
     const modelCases = [
       [
@@ -463,43 +473,54 @@ function checkRuntimeContracts() {
           model: { display_name: 'Gemini Pro', id: 'g-pro' },
         },
         'env-model',
-        'plan\nGemini Pro',
+        'plan\nGemini Pro\n',
+      ],
+      [
+        'nested model.display_name with thinking_level',
+        {
+          cycle_mode: 'plan',
+          cwd: ROOT,
+          model: { display_name: 'Gemini Helium' },
+          thinking_level: 'high',
+        },
+        'env-model',
+        'plan\nGemini Helium\nhigh',
       ],
       [
         'nested model.id',
         { cycle_mode: 'default', cwd: ROOT, model: { id: 'gemini-flash' } },
         'env-model',
-        'default\ngemini-flash',
+        'default\ngemini-flash\n',
       ],
       [
         'flat model string',
         { cycle_mode: 'accept-edits', cwd: ROOT, model: 'claude-sonnet' },
         'env-model',
-        'accept-edits\nclaude-sonnet',
+        'accept-edits\nclaude-sonnet\n',
       ],
       [
         'model_name fallback',
         { cycle_mode: 'plan', cwd: ROOT, model_name: 'name-tier' },
         'env-model',
-        'plan\nname-tier',
+        'plan\nname-tier\n',
       ],
       [
         'model_id fallback',
         { cycle_mode: 'plan', cwd: ROOT, model_id: 'id-tier' },
         'env-model',
-        'plan\nid-tier',
+        'plan\nid-tier\n',
       ],
       [
-        'thinking_level fallback',
+        'thinking_level preserved independently from model',
         { cycle_mode: 'plan', cwd: ROOT, thinking_level: 'high' },
         'env-model',
-        'plan\nhigh',
+        'plan\nenv-model\nhigh',
       ],
       [
         'BREWJUNK_MODEL env fallback',
         { cycle_mode: 'plan', cwd: ROOT },
         'env-model',
-        'plan\nenv-model',
+        'plan\nenv-model\n',
       ],
     ];
     for (const [label, payload, envModel, expected] of modelCases) {
@@ -511,71 +532,15 @@ function checkRuntimeContracts() {
         });
         assert.strictEqual(r.status, 0);
         assert.strictEqual(fs.readFileSync(modeFile, 'utf8'), expected);
+        const leftovers = fs
+          .readdirSync(os.tmpdir())
+          .filter((name) => name.startsWith(`brewjunk-mode-${tabId}.tmp.`));
+        assert.deepStrictEqual(leftovers, [], 'Unexpected leftover .tmp file');
       });
     }
 
     const psExe = getPowerShellExe();
-    runCheck(
-      'statusline.ps1: persists 2-line mode+model & env fallback',
-      () => {
-        if (!psExe) return 'SKIP';
-        const env = cleanChildEnv({
-          BREWJUNK_ROLE: 'ARCHITECT',
-          BREWJUNK_TAB_ID: tabId,
-          BREWJUNK_MODEL: 'ps-env-model',
-        });
-        const r1 = cp.spawnSync(psExe, ['-NoProfile', '-File', statusPs], {
-          input: JSON.stringify({
-            cycle_mode: 'plan',
-            cwd: ROOT,
-            model: { display_name: 'PS Display' },
-          }),
-          encoding: 'utf8',
-          env,
-        });
-        assert.strictEqual(r1.status, 0, r1.stderr);
-        assert.strictEqual(
-          fs.readFileSync(modeFile, 'utf8'),
-          'plan\nPS Display',
-        );
-        const r2 = cp.spawnSync(psExe, ['-NoProfile', '-File', statusPs], {
-          input: JSON.stringify({ cycle_mode: 'default', cwd: ROOT }),
-          encoding: 'utf8',
-          env,
-        });
-        assert.strictEqual(r2.status, 0, r2.stderr);
-        assert.strictEqual(
-          fs.readFileSync(modeFile, 'utf8'),
-          'default\nps-env-model',
-        );
-      },
-    );
-
     const bashOk = hasCommand('bash');
-    runCheck('statusline.sh: persists 2-line mode+model & env fallback', () => {
-      if (!bashOk) return 'SKIP';
-      const cmd = `BREWJUNK_ROLE=ARCHITECT BREWJUNK_TAB_ID=${tabId} BREWJUNK_MODEL=sh-env-model bash cli/statusline.sh >/dev/null && cat "\${TMPDIR:-/tmp}/brewjunk-mode-${tabId}.txt" && rm -f "\${TMPDIR:-/tmp}/brewjunk-mode-${tabId}.txt"`;
-      const r1 = cp.spawnSync('bash', ['-c', cmd], {
-        cwd: ROOT,
-        input: JSON.stringify({
-          cycle_mode: 'plan',
-          cwd: ROOT,
-          model: { display_name: 'SH Display' },
-        }),
-        encoding: 'utf8',
-        env: cleanChildEnv(),
-      });
-      assert.strictEqual(r1.status, 0, r1.stderr);
-      assert.strictEqual(r1.stdout, 'plan\nSH Display');
-      const r2 = cp.spawnSync('bash', ['-c', cmd], {
-        cwd: ROOT,
-        input: JSON.stringify({ cycle_mode: 'default', cwd: ROOT }),
-        encoding: 'utf8',
-        env: cleanChildEnv(),
-      });
-      assert.strictEqual(r2.status, 0, r2.stderr);
-      assert.strictEqual(r2.stdout, 'default\nsh-env-model');
-    });
 
     runCheck(
       'profile-helpers.ps1: --mode override updates BREWJUNK_INIT_MODE & omits duplicate flag',

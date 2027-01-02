@@ -29,7 +29,7 @@ if (raw?.trim()) {
 const mode =
   state && typeof state.cycle_mode === 'string' && state.cycle_mode.trim()
     ? state.cycle_mode.trim()
-    : 'default';
+    : (process.env.BREWJUNK_INIT_MODE || '').trim() || 'default';
 
 const folder =
   state && typeof state.cwd === 'string' && state.cwd.trim()
@@ -37,6 +37,7 @@ const folder =
     : '';
 
 let model = '';
+let thinkingLevel = '';
 if (state && typeof state === 'object') {
   if (state.model && typeof state.model === 'object') {
     if (
@@ -46,6 +47,12 @@ if (state && typeof state === 'object') {
       model = state.model.display_name.trim();
     } else if (typeof state.model.id === 'string' && state.model.id.trim()) {
       model = state.model.id.trim();
+    }
+    if (
+      typeof state.model.thinking_level === 'string' &&
+      state.model.thinking_level.trim()
+    ) {
+      thinkingLevel = state.model.thinking_level.trim();
     }
   } else if (typeof state.model === 'string' && state.model.trim()) {
     model = state.model.trim();
@@ -60,12 +67,8 @@ if (state && typeof state === 'object') {
   if (!model && typeof state.model_id === 'string' && state.model_id.trim()) {
     model = state.model_id.trim();
   }
-  if (
-    !model &&
-    typeof state.thinking_level === 'string' &&
-    state.thinking_level.trim()
-  ) {
-    model = state.thinking_level.trim();
+  if (typeof state.thinking_level === 'string' && state.thinking_level.trim()) {
+    thinkingLevel = state.thinking_level.trim();
   }
 }
 if (
@@ -76,16 +79,44 @@ if (
   model = process.env.BREWJUNK_MODEL.trim();
 }
 
+function sleepSync(ms) {
+  Atomics.wait(new Int32Array(new SharedArrayBuffer(4)), 0, 0, ms);
+}
+
 const tabId = (process.env.BREWJUNK_TAB_ID || '').trim();
 if (tabId) {
+  const tmpDir = os.tmpdir();
+  const targetPath = path.join(tmpDir, `brewjunk-mode-${tabId}.txt`);
+  const tmpPath = path.join(
+    tmpDir,
+    `brewjunk-mode-${tabId}.tmp.${process.pid}`,
+  );
+  const payload = `${mode}\n${model}\n${thinkingLevel}`;
   try {
-    fs.writeFileSync(
-      path.join(os.tmpdir(), `brewjunk-mode-${tabId}.txt`),
-      `${mode}\n${model}`,
-      'utf8',
-    );
+    fs.writeFileSync(tmpPath, payload, 'utf8');
+    let renamed = false;
+    for (let attempt = 0; attempt < 3; attempt++) {
+      try {
+        fs.renameSync(tmpPath, targetPath);
+        renamed = true;
+        break;
+      } catch (err) {
+        if (err && (err.code === 'EPERM' || err.code === 'EACCES')) {
+          if (attempt < 2) sleepSync(15);
+          continue;
+        }
+        throw err;
+      }
+    }
+    if (!renamed) {
+      fs.unlinkSync(tmpPath);
+    }
   } catch (_) {
-    // Never block statusline output on temp-file write failures
+    try {
+      if (fs.existsSync(tmpPath)) fs.unlinkSync(tmpPath);
+    } catch (_) {
+      // Never block statusline output on temp-file cleanup failures
+    }
   }
 }
 

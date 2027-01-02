@@ -11,7 +11,13 @@ function Invoke-BrewjunkTab {
     )
     $prevTitle = $Host.UI.RawUI.WindowTitle
     $tabId = [guid]::NewGuid().ToString("N")
-    $modeFile = Join-Path ([System.IO.Path]::GetTempPath()) "brewjunk-mode-$tabId.txt"
+    $tmpDir = [System.IO.Path]::GetTempPath()
+    $modeFile = Join-Path $tmpDir "brewjunk-mode-$tabId.txt"
+    $modeTmpGlob = Join-Path $tmpDir "brewjunk-mode-$tabId.tmp.*"
+    $cutoff = (Get-Date).AddHours(-24)
+    Get-ChildItem -Path $tmpDir -Filter 'brewjunk-mode-*' -File -ErrorAction SilentlyContinue |
+        Where-Object { ($_.Name -like 'brewjunk-mode-*.txt' -or $_.Name -like 'brewjunk-mode-*.tmp.*') -and $_.LastWriteTime -lt $cutoff } |
+        Remove-Item -Force -ErrorAction SilentlyContinue
     $hasModel = $false
     $hasAgent = $false
     $hasMode = $false
@@ -72,6 +78,7 @@ function Invoke-BrewjunkTab {
         if (Test-Path -LiteralPath $modeFile) {
             Remove-Item -LiteralPath $modeFile -Force -ErrorAction SilentlyContinue
         }
+        Remove-Item -Path $modeTmpGlob -Force -ErrorAction SilentlyContinue
         $Host.UI.RawUI.WindowTitle = $prevTitle
     }
 }

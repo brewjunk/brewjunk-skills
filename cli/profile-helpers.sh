@@ -85,6 +85,7 @@ _brewjunk_launch_tab() {
   local tmp_dir="${TMPDIR:-/tmp}"
   tmp_dir="${tmp_dir%/}"
   local mode_file="${tmp_dir}/brewjunk-mode-${tab_id}.txt"
+  find "$tmp_dir" -maxdepth 1 -type f \( -name 'brewjunk-mode-*.txt' -o -name 'brewjunk-mode-*.tmp.*' \) -mmin +1440 -delete 2>/dev/null || true
 
   local has_model=0
   local has_agent=0
@@ -94,7 +95,7 @@ _brewjunk_launch_tab() {
   _brewjunk_parse_args "$@"
 
   (
-    trap 'unset BREWJUNK_ROLE BREWJUNK_TAB_ID BREWJUNK_INIT_MODE BREWJUNK_MODEL; rm -f "$mode_file"' EXIT INT TERM
+    trap 'unset BREWJUNK_ROLE BREWJUNK_TAB_ID BREWJUNK_INIT_MODE BREWJUNK_MODEL; rm -f "$mode_file"; find "$tmp_dir" -maxdepth 1 -type f -name "brewjunk-mode-${tab_id}.tmp.*" -delete 2>/dev/null || true' EXIT INT TERM
     export BREWJUNK_ROLE="$role"
     export BREWJUNK_TAB_ID="$tab_id"
     export BREWJUNK_INIT_MODE="$effective_mode"
