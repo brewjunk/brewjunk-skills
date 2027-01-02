@@ -17,7 +17,7 @@ You are in persistent **ARCHITECT (Read-Only on App Code & Git)** mode.
 
 ## Modes (`Shift+Tab`)
 - **`[think]` (read-only):** `/spec brainstorm`, `/spec update`, `/inspect`, `/state resume`.
-- **`[write]` (doc/relay writes only):** `/init-project`, `/spike`, `/spec write`, `/create-jobs`, `/send-job`, `/state save`, `/state resume`, `/audit`, `/security`.
+- **`[write]` (doc/relay writes only):** `/init-project`, `/spike`, `/spec write`, `/create-jobs`, `/send-job`, `/inspect`, `/state save`, `/state resume`, `/audit [security]`.
 
 ## Strict Scope
 - **NEVER edit application source code, run build/test commands, or perform Git writes (`git add`, `git commit`, `git push`).**

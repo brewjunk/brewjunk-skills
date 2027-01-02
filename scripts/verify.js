@@ -243,7 +243,7 @@ function checkSkillsAndAgents() {
   });
 
   runCheck(
-    'Skill /build missing-brief, thinking-level, lock & direct tdd contract',
+    'Skill /build missing-brief, --force, lock & direct tdd contract',
     () => {
       const text = fs.readFileSync(
         path.join(skillsDir, 'build', 'SKILL.md'),
@@ -264,18 +264,18 @@ function checkSkillsAndAgents() {
         'Job:',
         'Worktree Hash:',
         '"$HOME/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
+        '[go] [--force]',
+        '--force',
       ]) {
         assert.ok(
           text.includes(token),
           `Missing required contract token in build: ${token}`,
         );
       }
-      for (const badge of ['🟢', '🟡', '⚪']) {
-        assert.ok(
-          text.includes(badge),
-          `Missing thinking-level badge in build: ${badge}`,
-        );
-      }
+      assert.ok(
+        !text.includes('Thinking-level match check'),
+        'Prose thinking-level check should be removed from build SKILL.md',
+      );
     },
   );
 }
@@ -617,105 +617,406 @@ function checkRuntimeContracts() {
       },
     );
 
-    const gateCases = [
-      ['vanilla allow (1-line)', undefined, 'default', '/build', false],
-      [
-        'vanilla allow (2-line)',
-        undefined,
-        'default\nGemini Pro',
-        '/build',
-        false,
-      ],
-      [
-        '/debug always allow',
-        'BUILDER',
-        'plan\nGemini Flash',
-        '/debug last',
-        false,
-      ],
-      [
-        'ARCHITECT plan /inspect allow (1-line)',
-        'ARCHITECT',
-        'plan',
-        '/inspect',
-        false,
-      ],
-      [
-        'ARCHITECT plan /inspect allow (2-line LF)',
-        'ARCHITECT',
-        'plan\nGemini Pro',
-        '/inspect',
-        false,
-      ],
-      [
-        'ARCHITECT plan /inspect allow (2-line CRLF)',
-        'ARCHITECT',
-        'plan\r\nGemini Pro',
-        '/inspect',
-        false,
-      ],
-      [
-        'ARCHITECT plan /send-job block (2-line)',
-        'ARCHITECT',
-        'plan\nGemini Pro',
-        '/send-job 1',
-        true,
-      ],
-      [
-        'ARCHITECT default /send-job allow (2-line)',
-        'ARCHITECT',
-        'default\nGemini Pro',
-        '/send-job 1',
-        false,
-      ],
-      [
-        'BUILDER accept-edits /build allow (1-line)',
-        'BUILDER',
-        'accept-edits',
-        '/build',
-        false,
-      ],
-      [
-        'BUILDER accept-edits /build allow (2-line)',
-        'BUILDER',
-        'accept-edits\nGemini Flash',
-        '/build',
-        false,
-      ],
-      [
-        'BUILDER plan /build block (2-line)',
-        'BUILDER',
-        'plan\nGemini Flash',
-        '/build',
-        true,
-      ],
-      [
-        'BUILDER accept-edits /send-job block (2-line)',
-        'BUILDER',
-        'accept-edits\nGemini Flash',
-        '/send-job 1',
-        true,
-      ],
-    ];
-    for (const [label, role, mode, input, shouldBlock] of gateCases) {
-      runCheck(`mode-gate.js: ${label}`, () => {
-        fs.writeFileSync(modeFile, mode, 'utf8');
-        const payload = JSON.stringify({
-          invocationNum: 0,
-          lastUserInput: input,
+    const gateRepo = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-mg-'));
+    try {
+      const gateCases = [
+        ['vanilla allow (1-line)', undefined, 'default', '/build', false],
+        [
+          'vanilla allow (2-line)',
+          undefined,
+          'default\nGemini Pro',
+          '/build',
+          false,
+        ],
+        [
+          '/debug always allow',
+          'BUILDER',
+          'plan\nGemini Flash',
+          '/debug last',
+          false,
+        ],
+        [
+          'ARCHITECT plan /inspect allow (1-line)',
+          'ARCHITECT',
+          'plan',
+          '/inspect',
+          false,
+        ],
+        [
+          'ARCHITECT plan /inspect allow (2-line LF)',
+          'ARCHITECT',
+          'plan\nGemini Pro',
+          '/inspect',
+          false,
+        ],
+        [
+          'ARCHITECT plan /inspect allow (2-line CRLF)',
+          'ARCHITECT',
+          'plan\r\nGemini Pro',
+          '/inspect',
+          false,
+        ],
+        [
+          'ARCHITECT default /inspect allow (ARCH_ANY)',
+          'ARCHITECT',
+          'default\nGemini Pro',
+          '/inspect',
+          false,
+        ],
+        [
+          'ARCHITECT default /audit security allow',
+          'ARCHITECT',
+          'default\nGemini Pro',
+          '/audit security',
+          false,
+        ],
+        [
+          'ARCHITECT plan /send-job block (2-line)',
+          'ARCHITECT',
+          'plan\nGemini Pro',
+          '/send-job 1',
+          true,
+        ],
+        [
+          'ARCHITECT default /send-job allow (2-line)',
+          'ARCHITECT',
+          'default\nGemini Pro',
+          '/send-job 1',
+          false,
+        ],
+        [
+          'BUILDER accept-edits /build allow (1-line)',
+          'BUILDER',
+          'accept-edits',
+          '/build',
+          false,
+        ],
+        [
+          'BUILDER accept-edits /build allow (2-line)',
+          'BUILDER',
+          'accept-edits\nGemini Flash',
+          '/build',
+          false,
+        ],
+        [
+          'BUILDER plan /build block (2-line)',
+          'BUILDER',
+          'plan\nGemini Flash',
+          '/build',
+          true,
+        ],
+        [
+          'BUILDER accept-edits /send-job block (2-line)',
+          'BUILDER',
+          'accept-edits\nGemini Flash',
+          '/send-job 1',
+          true,
+        ],
+        [
+          'BUILDER accept-edits bare /spec block',
+          'BUILDER',
+          'accept-edits\nGemini Flash',
+          '/spec',
+          true,
+        ],
+        [
+          '/security unrouted allow',
+          'BUILDER',
+          'plan\nGemini Flash',
+          '/security',
+          false,
+        ],
+        [
+          '/tdd unrouted allow',
+          'ARCHITECT',
+          'plan\nGemini Pro',
+          '/tdd foo',
+          false,
+        ],
+        [
+          'missing mode file allows ARCHITECT /send-job',
+          'ARCHITECT',
+          null,
+          '/send-job 1',
+          false,
+          { BREWJUNK_INIT_MODE: 'plan' },
+        ],
+        [
+          'missing mode file blocks BUILDER /send-job',
+          'BUILDER',
+          null,
+          '/send-job 1',
+          true,
+        ],
+        [
+          'missing mode file allows BUILDER /build',
+          'BUILDER',
+          null,
+          '/build',
+          false,
+        ],
+      ];
+      for (const [
+        label,
+        role,
+        mode,
+        input,
+        shouldBlock,
+        extraEnv,
+      ] of gateCases) {
+        runCheck(`mode-gate.js: ${label}`, () => {
+          if (mode === null) {
+            if (fs.existsSync(modeFile)) fs.unlinkSync(modeFile);
+          } else {
+            fs.writeFileSync(modeFile, mode, 'utf8');
+          }
+          const payload = JSON.stringify({
+            invocationNum: 0,
+            lastUserInput: input,
+            cwd: gateRepo,
+          });
+          const r = runNode(gateJs, payload, {
+            BREWJUNK_ROLE: role,
+            BREWJUNK_TAB_ID: tabId,
+            ...(extraEnv || {}),
+          });
+          assert.strictEqual(r.status, 0);
+          const out = JSON.parse(r.stdout);
+          if (shouldBlock) {
+            assert.strictEqual(out.terminationBehavior, 'terminate');
+          } else {
+            assert.deepStrictEqual(out, {});
+          }
         });
-        const r = runNode(gateJs, payload, {
-          BREWJUNK_ROLE: role,
-          BREWJUNK_TAB_ID: tabId,
-        });
-        assert.strictEqual(r.status, 0);
-        const out = JSON.parse(r.stdout);
-        if (shouldBlock) {
-          assert.strictEqual(out.terminationBehavior, 'terminate');
-        } else {
-          assert.deepStrictEqual(out, {});
+      }
+
+      runCheck('mode-gate.js: zero-token arg validation (11 skills)', () => {
+        const invalidCases = [
+          ['ARCHITECT', 'default', '/audit bad'],
+          ['BUILDER', 'accept-edits', '/build foo'],
+          ['BUILDER', 'accept-edits', '/build go go'],
+          ['BUILDER', 'accept-edits', '/build --force --force'],
+          ['BUILDER', 'accept-edits', '/build go --force extra'],
+          ['ARCHITECT', 'default', '/create-jobs --bad'],
+          ['BUILDER', 'plan', '/debug'],
+          ['BUILDER', 'accept-edits', '/finish-job bad'],
+          ['ARCHITECT', 'default', '/init-project bad'],
+          ['ARCHITECT', 'default', '/inspect extra'],
+          ['ARCHITECT', 'default', '/send-job --bad'],
+          ['ARCHITECT', 'default', '/send-job 1 2'],
+          ['ARCHITECT', 'default', '/spec'],
+          ['ARCHITECT', 'default', '/spec bogus'],
+          ['ARCHITECT', 'default', '/spec write extra'],
+          ['ARCHITECT', 'plan', '/spec brainstorm'],
+          ['ARCHITECT', 'plan', '/spec update'],
+          ['ARCHITECT', 'default', '/spike'],
+          ['ARCHITECT', 'default', '/state'],
+          ['ARCHITECT', 'default', '/state bad'],
+          ['ARCHITECT', 'default', '/state save extra'],
+        ];
+        for (const [role, mode, input] of invalidCases) {
+          fs.writeFileSync(modeFile, mode, 'utf8');
+          const r = runNode(
+            gateJs,
+            JSON.stringify({
+              invocationNum: 0,
+              lastUserInput: input,
+              cwd: gateRepo,
+            }),
+            { BREWJUNK_ROLE: role, BREWJUNK_TAB_ID: tabId },
+          );
+          assert.strictEqual(r.status, 0);
+          const out = JSON.parse(r.stdout);
+          assert.strictEqual(
+            out.terminationBehavior,
+            'terminate',
+            `Expected arg block for ${input}`,
+          );
+          const msg = out.injectSteps?.[0]?.errorMessage?.userMessage || '';
+          assert.ok(
+            msg.includes('[ERROR]') && msg.includes('Usage:'),
+            `Expected [ERROR] and Usage: for ${input}, got: ${msg}`,
+          );
+        }
+
+        const validCases = [
+          ['ARCHITECT', 'default', '/audit'],
+          ['ARCHITECT', 'default', '/audit dupes'],
+          ['ARCHITECT', 'default', '/audit lint'],
+          ['ARCHITECT', 'default', '/audit style'],
+          ['ARCHITECT', 'default', '/audit security'],
+          ['BUILDER', 'accept-edits', '/build'],
+          ['BUILDER', 'accept-edits', '/build go'],
+          ['BUILDER', 'accept-edits', '/build --force'],
+          ['BUILDER', 'accept-edits', '/build go --force'],
+          ['BUILDER', 'accept-edits', '/build --force go'],
+          ['ARCHITECT', 'default', '/create-jobs'],
+          ['ARCHITECT', 'default', '/create-jobs auth'],
+          ['BUILDER', 'plan', '/debug last'],
+          ['BUILDER', 'accept-edits', '/finish-job'],
+          ['BUILDER', 'accept-edits', '/finish-job check'],
+          ['BUILDER', 'accept-edits', '/finish-job release'],
+          ['ARCHITECT', 'default', '/init-project'],
+          ['ARCHITECT', 'default', '/init-project refresh'],
+          ['ARCHITECT', 'default', '/inspect'],
+          ['ARCHITECT', 'default', '/send-job'],
+          ['ARCHITECT', 'default', '/send-job 15'],
+          ['ARCHITECT', 'plan', '/spec brainstorm auth'],
+          ['ARCHITECT', 'plan', '/spec update auth'],
+          ['ARCHITECT', 'default', '/spec write'],
+          ['ARCHITECT', 'default', '/spike hooks'],
+          ['ARCHITECT', 'default', '/state save'],
+          ['ARCHITECT', 'plan', '/state resume'],
+        ];
+        for (const [role, mode, input] of validCases) {
+          fs.writeFileSync(modeFile, mode, 'utf8');
+          const r = runNode(
+            gateJs,
+            JSON.stringify({
+              invocationNum: 0,
+              lastUserInput: input,
+              cwd: gateRepo,
+            }),
+            { BREWJUNK_ROLE: role, BREWJUNK_TAB_ID: tabId },
+          );
+          assert.strictEqual(r.status, 0);
+          assert.deepStrictEqual(
+            JSON.parse(r.stdout),
+            {},
+            `Expected allow for ${input}`,
+          );
         }
       });
+
+      runCheck(
+        'mode-gate.js: /build model-tier gate & --force bypass (isolated cwd)',
+        () => {
+          fs.mkdirSync(path.join(gateRepo, '.agent'), { recursive: true });
+          const nextTask = path.join(gateRepo, '.agent', 'NEXT_TASK.md');
+          const checkBuild = (modeText, evExtra, envExtra) => {
+            fs.writeFileSync(modeFile, modeText, 'utf8');
+            const r = runNode(
+              gateJs,
+              JSON.stringify({
+                invocationNum: 0,
+                cwd: gateRepo,
+                ...evExtra,
+              }),
+              {
+                BREWJUNK_ROLE: 'BUILDER',
+                BREWJUNK_TAB_ID: tabId,
+                ...(envExtra || {}),
+              },
+            );
+            assert.strictEqual(r.status, 0);
+            return JSON.parse(r.stdout);
+          };
+
+          fs.writeFileSync(
+            nextTask,
+            '## Job\n#99: test\n\n## Suggested Model\nHigh\n',
+            'utf8',
+          );
+          assert.strictEqual(
+            checkBuild('accept-edits\nGemini Helium (High)\nhigh', {
+              lastUserInput: '/build',
+              modelName: 'gemini-helium-low',
+            }).terminationBehavior,
+            'terminate',
+          );
+          assert.strictEqual(
+            checkBuild('accept-edits\nGemini Helium (Medium)\n', {
+              lastUserInput: '/build',
+            }).terminationBehavior,
+            'terminate',
+          );
+          assert.strictEqual(
+            checkBuild(
+              'accept-edits\n\n',
+              { lastUserInput: '/build' },
+              { BREWJUNK_MODEL: 'gemini-lite' },
+            ).terminationBehavior,
+            'terminate',
+          );
+          assert.deepStrictEqual(
+            checkBuild('accept-edits', {
+              lastUserInput: '/build',
+              modelName: 'gemini-helium-high',
+            }),
+            {},
+          );
+          assert.deepStrictEqual(
+            checkBuild('accept-edits', {
+              lastUserInput: '/build',
+              modelName: 'gemini-helium-xhigh',
+            }),
+            {},
+          );
+          assert.deepStrictEqual(
+            checkBuild('accept-edits', {
+              lastUserInput: '/build',
+            }),
+            {},
+          );
+          assert.deepStrictEqual(
+            checkBuild('accept-edits', {
+              lastUserInput: '/build --force',
+              modelName: 'gemini-helium-low',
+            }),
+            {},
+          );
+          assert.deepStrictEqual(
+            checkBuild('accept-edits', {
+              lastUserInput: '/build go --force',
+              modelName: 'gemini-helium-low',
+            }),
+            {},
+          );
+          // (a) Strictly stronger active tier allowed
+          fs.writeFileSync(
+            nextTask,
+            '## Job\n#99: test\n\n## Suggested Model\nMedium\n',
+            'utf8',
+          );
+          assert.deepStrictEqual(
+            checkBuild('accept-edits', {
+              lastUserInput: '/build',
+              modelName: 'gemini-helium-high',
+            }),
+            {},
+          );
+          // (b) Backtick-wrapped `High` after whitespace-only blank line still blocks low
+          fs.writeFileSync(
+            nextTask,
+            '## Job\n#99: test\n\n## Suggested Model\n   \n`High`\n',
+            'utf8',
+          );
+          assert.strictEqual(
+            checkBuild('accept-edits', {
+              lastUserInput: '/build',
+              modelName: 'gemini-helium-low',
+            }).terminationBehavior,
+            'terminate',
+          );
+          // (c) Explicit thinking_level overrides lite model slug in ev and mode-file
+          assert.deepStrictEqual(
+            checkBuild('accept-edits', {
+              lastUserInput: '/build',
+              modelName: 'gemini-2.5-flash-lite',
+              thinking_level: 'high',
+            }),
+            {},
+          );
+          assert.deepStrictEqual(
+            checkBuild('accept-edits\ngemini-2.5-flash-lite\nhigh', {
+              lastUserInput: '/build',
+            }),
+            {},
+          );
+        },
+      );
+    } finally {
+      fs.rmSync(gateRepo, { recursive: true, force: true });
     }
   } finally {
     if (fs.existsSync(modeFile)) fs.unlinkSync(modeFile);

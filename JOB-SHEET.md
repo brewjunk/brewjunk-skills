@@ -34,20 +34,6 @@ Ordered Builder-sized checklist (`[ ]` pending) derived from `SPEC.md` and `.age
 
 ## Wave 2 — Hard Enforcement (`PreToolUse`, Upgraded `mode-gate.js` & `statusline.js`) & Token Diet
 
-- [ ] 15. Upgrade `cli/mode-gate.js` (11-skill command surface, fail-open mode, `/inspect` in any Architect mode, deterministic arg & model checks) — Lock final 11-skill grammar (`/security` folded into `/audit`, `/tdd` moved to reference), eliminate mode-file lockouts, fix `/spec` Builder leak, and cut ~4 `Shift+Tab` presses per job.
-  - **Prerequisite (Architect/Human live probe with Job 14):** Confirm whether `PreInvocation` stdin JSON exposes `modelName`, `thinking_level`, and `cwd`; fall back cleanly to lines 2–3 of `brewjunk-mode-<tabId>.txt` and `BREWJUNK_MODEL`.
-  - **Suggested Model:** `High`
-  - **Target files:** `cli/mode-gate.js`, `skills/build/SKILL.md`, `agents/architect/agent.md`, `scripts/verify.js`
-  - **Requirements:**
-    - **11-skill routing:** Remove `/security` and `/tdd` from `mode-gate.js` routing (expand `/audit` allowed args to `[dupes | lint | style | security]`).
-    - **Fail-open on unknown mode:** If `brewjunk-mode-<tabId>.txt` is missing/empty/unreadable, enforce **role only** (do not falsely lock Architect into `[think]` when the mode file is absent). Update any conflicting Group 3 assertions in `scripts/verify.js`.
-    - **Fix `/spec` Builder leak:** Route bare `/spec` or unknown `/spec <subcmd>` to `ARCH_ANY` so Builder tabs always block `/spec` instead of falling through to `allow()`.
-    - **Allow `/inspect` in any Architect mode (`ARCH_ANY`):** Now that `cli/tool-gate.js` enforces Architect's read-only code/Git boundary, allow `/inspect` in `[think]` or `[write]` to cut ~4 `Shift+Tab` flips per job.
-    - **Deterministic argument grammar validation:** Validate arguments for all 11 BrewJunk slash commands (`/audit`, `/build`, `/create-jobs`, `/finish-job`, `/init-project`, `/inspect`, `/send-job`, `/spec`, `/spike`, `/state`; `/debug` stays allowed in any role) right after role/mode checks; on invalid args, terminate cleanly via `injectSteps` with the exact `[ERROR]` + `Usage:` message at zero tokens.
-    - **Deterministic `/build` model-tier check:** On `/build` or `/build go` (unless `--force` is passed via `/build --force` or `/build go --force`), read `## Suggested Model` from `<cwd>/.agent/NEXT_TASK.md` and compare against active tier (`High`/`Medium`/`Low`, normalized from `PreInvocation` `modelName`/tier -> temp file lines 2–3 -> `BREWJUNK_MODEL`). Block ONLY when active tier is strictly weaker than suggested (never block equal/stronger or unknown; allow `--force` to bypass). Update `skills/build/SKILL.md` (`argument-hint: "[go] [--force]"`, remove prose tier-check step) and `scripts/verify.js` Group 1 (`build` contract only; keep `13 skills` count intact until Job 16).
-  - **TDD Seams:** `scripts/verify.js` Group 3 matrix for: missing mode file allows Architect `/send-job` (still blocks Builder), bare `/spec` blocked in Builder, `/inspect` allowed in Architect `[write]`, `/audit security` allowed in Architect `[write]`, invalid arg syntax blocked for `/spec`, `/state`, `/build foo`, `/inspect extra`, `/send-job --bad`, and weaker-model `/build` blocked while equal/stronger-model `/build` and `/build --force` / `/build go --force` allowed.
-  - **Verify:** `node scripts/verify.js` + `biome check cli/ scripts/`.
-
 - [ ] 16. Consolidate to 11 skills, fix instruction contradictions & apply Architect-only lazy-ref token diet — Merge `/security` into `/audit`, move `/tdd` to `cli/refs/tdd.md`, trim skill bloat, and offload the 8 Architect-only skill bodies to `cli/refs/` for guaranteed 0-token startup in Builder.
   - **Suggested Model:** `Medium`
   - **Target files:** `AGENTS.md`, `agents/architect/agent.md`, `agents/builder/agent.md`, `skills/*/SKILL.md`, `cli/refs/*.md` (new), `install.ps1`, `install.sh`, `scripts/verify.js`; DELETE `skills/security/` and `skills/tdd/`
