@@ -525,30 +525,33 @@
       transform: rotateX(0deg) scaleY(1);
     }
 
-    .flow-tooltip.is-unfolding {
-      animation: paperUnfoldUp 500ms cubic-bezier(0.16, 1, 0.3, 1) 0ms forwards;
+.flow-tooltip.is-unfolding {
+      animation: tooltipSlideUp 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
     .flow-tooltip.is-below.is-unfolding {
-      animation: paperUnfoldDown 500ms cubic-bezier(0.16, 1, 0.3, 1) 0ms forwards;
+      animation: tooltipSlideDown 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
     }
 
-    @keyframes paperUnfoldUp {
-      0% {
-        opacity: 0.5;
-        transform: rotateX(-88deg) scaleY(0.72);
+    @keyframes tooltipSlideUp {
+      from {
+        opacity: 0;
+        transform: translateY(10px);
       }
-      35% {
+      to {
         opacity: 1;
-        transform: rotateX(-36deg) scaleY(0.92);
+        transform: translateY(0);
       }
-      72% {
-        opacity: 1;
-        transform: rotateX(-8deg) scaleY(0.99);
+    }
+
+    @keyframes tooltipSlideDown {
+      from {
+        opacity: 0;
+        transform: translateY(-10px);
       }
-      100% {
+      to {
         opacity: 1;
-        transform: rotateX(0deg) scaleY(1);
+        transform: translateY(0);
       }
     }
 
