@@ -41,14 +41,17 @@ Print this header first when valid:
    - **Match:** print `🟢 Thinking level match: <current> (recommended: <suggested>)` and proceed.
    - **Mismatch:** print `🟡 Thinking level mismatch: current is <current>, brief recommends <suggested> (run /model to switch, or reply 'ok' to proceed)` and pause for `/model` or `ok` (even on `/build go`).
    - **Unknown:** print `⚪ Thinking level unknown (recommended: <suggested>)` and proceed without blocking.
-3. If `.agent/LAST_RESULT.md` has `Status: PAUSED`, pick up from its recorded remaining steps; print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
-4. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, read `~/.gemini/skills/tdd/SKILL.md` and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
-5. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
-6. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
-7. Run the exact `## Verify` command from `.agent/NEXT_TASK.md`.
-8. Overwrite `.agent/LAST_RESULT.md` (strictly **`<= 12` lines**):
+3. If `.agent/LAST_RESULT.md` has `Status: PAUSED` AND its `Job:` matches `.agent/NEXT_TASK.md`, pick up from its recorded remaining steps (ignore a `PAUSED` receipt whose `Job:` mismatches); print a 3-bullet plan (`<= 6` lines) and wait for `ok` (skip waiting if invoked as `/build go`).
+4. **Acquire `RUNNING` lock:** After pre-flight checks and **BEFORE** the first edit, overwrite `.agent/LAST_RESULT.md` with `Status: RUNNING`, `Job: #<N>: <title>`, and `Base Commit:` (`git rev-parse --short HEAD`).
+5. If `.agent/NEXT_TASK.md` includes `## TDD Seams`, read `~/.gemini/skills/tdd/SKILL.md` and implement strictly in red -> green vertical slices at those locked seams (defer refactoring to `/inspect`).
+6. Otherwise implement the steps and guardrails in `.agent/NEXT_TASK.md` directly.
+7. Update `CODEBASE_MAP.md` (if present) only when files or public signatures change.
+8. Run the exact `## Verify` command from `.agent/NEXT_TASK.md`.
+9. Overwrite `.agent/LAST_RESULT.md` (strictly **`<= 12` lines**):
    - **Status:** `PASS`, `BLOCKED`, or `PAUSED`
+   - **Job:** `#<N>: <title>` (exact copy from `.agent/NEXT_TASK.md`)
    - **Base Commit:** current `git rev-parse --short HEAD`
+   - **Worktree Hash:** output of `node "$HOME/.gemini/antigravity-cli/brewjunk/worktree-hash.js"`
    - **Files Changed:** comma-separated short paths
    - **Verify Command & Result:** exact command + exit status
    - **Notes / Next:** 1–2 concise lines (exact error + file:line if `BLOCKED`, remaining steps if `PAUSED`)

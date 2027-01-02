@@ -226,11 +226,13 @@ function checkSkillsAndAgents() {
       'utf8',
     );
     for (const token of [
-      '- [x] ~~',
+      'COMPLETED-JOBS.md',
       'JOB-SHEET.md',
       'TASKS.md',
+      'Worktree Hash:',
+      '"$HOME/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
       'delete `.agent/NEXT_TASK.md`',
-      'JOB-SHEET.md updated',
+      'Archived #<N> -> COMPLETED-JOBS.md',
       '.agent/NEXT_TASK.md deleted',
     ]) {
       assert.ok(
@@ -241,7 +243,7 @@ function checkSkillsAndAgents() {
   });
 
   runCheck(
-    'Skill /build missing-brief, thinking-level & direct tdd contract',
+    'Skill /build missing-brief, thinking-level, lock & direct tdd contract',
     () => {
       const text = fs.readFileSync(
         path.join(skillsDir, 'build', 'SKILL.md'),
@@ -257,6 +259,17 @@ function checkSkillsAndAgents() {
         text.includes('~/.gemini/skills/tdd/SKILL.md'),
         'Missing direct tdd skill path in build',
       );
+      for (const token of [
+        'Status: RUNNING',
+        'Job:',
+        'Worktree Hash:',
+        '"$HOME/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
+      ]) {
+        assert.ok(
+          text.includes(token),
+          `Missing required contract token in build: ${token}`,
+        );
+      }
       for (const badge of ['🟢', '🟡', '⚪']) {
         assert.ok(
           text.includes(badge),

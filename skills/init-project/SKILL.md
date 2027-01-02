@@ -56,9 +56,9 @@ Wait for confirmation before installing or writing anything.
 
 ## Step 3: Install Approved Tools & Generate Lean Files
 - Install only approved tools and verify with `--version` (do not loop on failure).
-- Write:
+- Write (if `GEMINI.md` or `AGENTS.md` already exists, preserve custom rules and show a diff before replacing either file):
   1. `GEMINI.md` (1 line): `Read and follow AGENTS.md.` (preserve custom rules if already present).
-  2. `AGENTS.md` (`< 55` lines): stack guardrails, boundaries, `Follow ~/.gemini/MY_STYLE.md`, exact **Targeted test / Full verify / Zero-token static audit** commands, and `.agent/` relay contract.
+  2. `AGENTS.md` (`< 55` lines): stack guardrails, boundaries, `Follow ~/.gemini/MY_STYLE.md`, exact **Targeted test / Full verify / Zero-token static audit** commands, and `.agent/` relay contract (preserve custom rules if already present).
   3. `CODEBASE_MAP.md` (`< 120` lines): compact tree + public entry points/signatures only.
   4. `JOB-SHEET.md` (only if absent) and `.jscpd.json` (`minLines: 8`, `minTokens: 50`, `reporters: ["ai"]`, stack ignores).
 - Print a 5-line receipt and end with: `Next: run /spec brainstorm <topic> (in [think] mode) or /create-jobs (in [write] mode).`

@@ -27,13 +27,13 @@ Print this header first when valid:
 ==================================================
 ```
 
-Single-thread only. Read-only — **NEVER edit source code or run Git writes.** Keep findings concrete, `file:line`-anchored, and plain-English.
+Single-thread only. Run `/clear` before `/inspect` for strict blindness. Read-only — **NEVER edit source code or run Git writes.** Keep findings concrete, `file:line`-anchored, and plain-English.
 
 ## Step 1: Read Diff Once (Blind to Spec)
 - Read `.agent/LAST_RESULT.md` (if present).
 - Run `git status -sb`, `git diff --stat` (staged + unstaged), and `git ls-files --others --exclude-standard`.
 - If nothing changed and no untracked source files exist, stop and say so.
-- Read `git diff` (both `git diff --cached` and unstaged `git diff`) plus any untracked source files once. **Do NOT read `.agent/NEXT_TASK.md` or `SPEC.md` yet.**
+- Read `git diff -- . ':(exclude)SPEC.md' ':(exclude)JOB-SHEET.md' ':(exclude)COMPLETED-JOBS.md'` (both `--cached` and unstaged) plus any untracked source files once. **Do NOT read `.agent/NEXT_TASK.md` or `SPEC.md` yet.**
 
 ## Step 2: Pass 1 — `## Standards` (Blind — Before Reading Spec)
 Read `AGENTS.md`, `~/.gemini/MY_STYLE.md`, and `CODING_STANDARDS.md` (if present). Repo rules override everything; skip linter-enforced issues.

@@ -1,0 +1,14 @@
+# COMPLETED-JOBS.md — brewjunk-skills
+
+Archived completed jobs (never auto-read unless explicitly requested).
+
+- [x] #1: Linux/macOS installer parity (`install.sh`)
+- [x] #2: POSIX Bash/Zsh tab launcher helpers (`cli/profile-helpers.sh`)
+- [x] #3: Zero-dependency repository verification suite (`scripts/verify.js`)
+- [x] #4: Sync specs, maps, and field guide after parity
+- [x] #5: Launcher `BREWJUNK_MODEL` export & cleanup
+- [x] #6: 2-line mode+model persistence, backwards-compatible gate & verify tests
+- [x] #7: Live `/build` thinking-level match check & doc sync
+- [x] #8: Harden job closeout & missing-brief guardrails
+- [x] #9: Installer deduplication, CLI helper refactor & style cleanup
+- [x] #12 (2027-01-02): Harden relay job identity, `RUNNING` lock lifecycle, hash-verified `PASS` reuse & workflow recovery

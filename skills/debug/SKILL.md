@@ -66,4 +66,5 @@ Show the ranked list to the user before instrumenting.
 ## Phase 6: Teardown
 - [ ] `grep` confirms zero `[DEBUG-` logs remain and throwaway harnesses are deleted
 - [ ] Repo's full verify command (from `AGENTS.md`) passes
+- [ ] Overwrite `.agent/LAST_RESULT.md` (`<= 12` lines) with `Status: PASS`, `Job:` (if `.agent/NEXT_TASK.md` is active), `Base Commit:` (`git rev-parse --short HEAD`), and `Worktree Hash:` (from `node "$HOME/.gemini/antigravity-cli/brewjunk/worktree-hash.js"`)
 - [ ] Print a 2-line root-cause summary ready for `/finish-job`.

@@ -33,15 +33,18 @@ Print this header first when valid:
 - **NEVER edit source code, build configs, or run build/test commands.**
 - Write **ONLY** `.agent/NEXT_TASK.md` (strictly **`< 45` lines**).
 - Works for both numbered jobs from `JOB-SHEET.md` and targeted fix loops from `/inspect`, `/audit`, or `/security`.
-- **Token discipline:** Read `JOB-SHEET.md`, `AGENTS.md`, `CODEBASE_MAP.md`, `.agent/RESEARCH.md`, the relevant `SPEC.md` section, and `.agent/LAST_RESULT.md` (when present) first. Inspect live code selectively via `grep` or targeted line ranges — never bulk-read the codebase.
+- **Token discipline:** Read `JOB-SHEET.md`, `AGENTS.md`, `CODEBASE_MAP.md`, `.agent/RESEARCH.md`, the relevant `SPEC.md` section, and `.agent/LAST_RESULT.md` (when present) first; skip re-reading unchanged guides already read in this Architect session. Inspect live code selectively via `grep` or targeted line ranges — never bulk-read the codebase.
 
 ## Workflow (Use in `[write]` Mode)
-1. **Pick the target job (or fix loop):**
-   - If packaging a fix from `/inspect`, `/audit`, or `/security` (or re-scoping a `BLOCKED` receipt), use those exact findings.
+1. **Pick the target job (or fix loop) & safety checks:**
+   - If `.agent/NEXT_TASK.md` already exists, **stop and ask** before overwriting unless packaging a fix loop for the same `#<N>`.
+   - If `.agent/LAST_RESULT.md` has `Status: BLOCKED`, run `git status --short`; if dirty, **stop and ask** whether to keep partial edits or `git stash -u` before writing a new brief.
+   - If packaging a fix from `/inspect`, `/audit`, or `/security` (or re-scoping a `BLOCKED` receipt), use those exact findings and keep the active `#<N>` (never drop `#<N>`).
    - Otherwise read `JOB-SHEET.md` and pick the **next unchecked (`[ ]`) numbered job** — or the exact `<job#>` requested (e.g., `/send-job 132`).
 2. **Brief live code inspection:** Check only the relevant live code hunks needed to confirm exact file paths, public interfaces, edge cases, and TDD seams before writing the work order.
 3. **Write `.agent/NEXT_TASK.md`:** Ensure `.agent/` exists and overwrite `.agent/NEXT_TASK.md` strictly **`< 45` lines** with:
-   - `## Job` (exact job number & title from `JOB-SHEET.md`, e.g. `#12: <title>`, or `Fix loop: <source>`)
+   - `## Job` (exact `#<N>: <title>`; fix loops append `(fix <k>: inspect|audit|security)`, never drop `#<N>`)
+   - `Branch: <name>` *(optional — specify when work requires a non-default branch)*
    - `## Goal` (1–2 lines)
    - `## Suggested Model` (`Low` | `Medium` | `High`)
    - `## Read ONLY` (exact file paths Builder needs — nothing extra)
