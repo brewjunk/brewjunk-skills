@@ -13,3 +13,4 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #9: Installer deduplication, CLI helper refactor & style cleanup
 - [x] #12 (2027-01-02): Harden relay job identity, `RUNNING` lock lifecycle, hash-verified `PASS` reuse & workflow recovery
 - [x] #13 (2027-01-02): Atomic statusline.js IPC, thinking_level preservation, stale temp cleanup & delete unused shell statuslines
+- [x] #14 (2027-01-02): Build PreToolUse enforcement gate (`cli/tool-gate.js`) with Architect allowlist, `[think]` lockdown, Git/shell-mutator block & unbypassable secret scanner

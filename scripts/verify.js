@@ -304,10 +304,20 @@ function checkSyntaxAndLf() {
       );
       const src = buf.toString('utf8');
       for (const m of src.matchAll(/require\(\s*['"]([^'"]+)['"]\s*\)/g)) {
-        assert.ok(
-          BUILTINS.has(m[1]),
-          `Disallowed external dependency: ${m[1]}`,
-        );
+        const spec = m[1];
+        if (BUILTINS.has(spec)) continue;
+        if (spec.startsWith('./')) {
+          const resolved = path.resolve(
+            path.dirname(file),
+            spec.endsWith('.js') ? spec : `${spec}.js`,
+          );
+          assert.ok(
+            fs.existsSync(resolved),
+            `Missing local relative dependency: ${spec}`,
+          );
+          continue;
+        }
+        assert.fail(`Disallowed external dependency: ${spec}`);
       }
     });
   }
@@ -853,6 +863,396 @@ function checkRuntimeContracts() {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  const toolGateJs = path.join(ROOT, 'cli', 'tool-gate.js');
+  const otherCwd = os.tmpdir();
+  const runToolGate = (payload, envOverrides, cwd = otherCwd) =>
+    cp.spawnSync(process.execPath, [toolGateJs], {
+      cwd,
+      input: typeof payload === 'string' ? payload : JSON.stringify(payload),
+      encoding: 'utf8',
+      env: cleanChildEnv(envOverrides),
+    });
+  const parseDecision = (r) => {
+    assert.strictEqual(
+      r.status,
+      0,
+      `Expected exit 0, got ${r.status}: ${r.stderr}`,
+    );
+    return JSON.parse(r.stdout);
+  };
+
+  runCheck(
+    'tool-gate.js: vanilla and malformed stdin pass through allow',
+    () => {
+      const d1 = parseDecision(
+        runToolGate(
+          {
+            cwd: ROOT,
+            toolCall: {
+              name: 'write_file',
+              args: { Path: path.join(ROOT, 'x.js') },
+            },
+          },
+          { BREWJUNK_ROLE: undefined },
+        ),
+      );
+      assert.deepStrictEqual(d1, { decision: 'allow' });
+
+      const d2 = parseDecision(
+        runToolGate('{not-json', { BREWJUNK_ROLE: 'ARCHITECT' }),
+      );
+      assert.deepStrictEqual(d2, { decision: 'allow' });
+
+      const d3 = parseDecision(
+        runToolGate(
+          {
+            cwd: ROOT,
+            toolCall: {
+              name: 'write_file',
+              args: { Path: path.join(ROOT, 'x.js') },
+            },
+          },
+          { BREWJUNK_ROLE: 'UNKNOWN' },
+        ),
+      );
+      assert.deepStrictEqual(d3, { decision: 'allow' });
+    },
+  );
+
+  runCheck(
+    'tool-gate.js: Architect write/edit [think] lockdown, allowlist, and brain escape',
+    () => {
+      const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-tg-arch-'));
+      const tgTab = `tg-arch-${process.pid}-${Date.now()}`;
+      const tgModeFile = path.join(os.tmpdir(), `brewjunk-mode-${tgTab}.txt`);
+      const brainDir = path.join(
+        os.homedir(),
+        '.gemini',
+        'antigravity-cli',
+        'brain',
+      );
+      try {
+        const writeCall = (
+          toolName,
+          target,
+          modeEnv = { BREWJUNK_ROLE: 'ARCHITECT', BREWJUNK_TAB_ID: tgTab },
+        ) =>
+          parseDecision(
+            runToolGate(
+              {
+                cwd: repo,
+                toolCall: { name: toolName, args: { Path: target } },
+              },
+              modeEnv,
+            ),
+          );
+
+        // Missing mode file fails open on mode (falls through to allowlist)
+        if (fs.existsSync(tgModeFile)) fs.unlinkSync(tgModeFile);
+        assert.strictEqual(
+          writeCall('write_file', path.join(repo, '.agent', 'NEXT_TASK.md'))
+            .decision,
+          'allow',
+        );
+        assert.strictEqual(
+          writeCall('edit_file', path.join(repo, 'src', 'app.js')).decision,
+          'deny',
+        );
+
+        fs.writeFileSync(tgModeFile, 'plan\n', 'utf8');
+        assert.strictEqual(
+          writeCall('write_file', path.join(repo, '.agent', 'NEXT_TASK.md'))
+            .decision,
+          'deny',
+        );
+        assert.strictEqual(
+          writeCall('edit_file', path.join(repo, 'SPEC.md')).decision,
+          'deny',
+        );
+        assert.strictEqual(
+          writeCall('write_file', path.join(brainDir, 'sess', 'plan.md'))
+            .decision,
+          'allow',
+        );
+        assert.strictEqual(
+          writeCall('write_file', path.join(brainDir, '..', 'escape.txt'))
+            .decision,
+          'deny',
+        );
+
+        fs.writeFileSync(tgModeFile, 'default\n', 'utf8');
+        for (const allowed of [
+          'SPEC.md',
+          'JOB-SHEET.md',
+          'COMPLETED-JOBS.md',
+          'TASKS.md',
+          'AGENTS.md',
+          'GEMINI.md',
+          'CODEBASE_MAP.md',
+          '.jscpd.json',
+          path.join('.agent', 'NEXT_TASK.md'),
+        ]) {
+          assert.strictEqual(
+            writeCall('write_file', path.join(repo, allowed)).decision,
+            'allow',
+            `Expected Architect [write] to allow ${allowed}`,
+          );
+        }
+        for (const denied of [
+          path.join('src', 'app.js'),
+          path.join('sub', 'SPEC.md'),
+          path.join('.agent', '..', 'src', 'app.js'),
+          path.join('..', 'outside.md'),
+        ]) {
+          assert.strictEqual(
+            writeCall('edit_file', path.join(repo, denied)).decision,
+            'deny',
+            `Expected Architect [write] to deny ${denied}`,
+          );
+        }
+      } finally {
+        fs.rmSync(repo, { recursive: true, force: true });
+        if (fs.existsSync(tgModeFile)) fs.unlinkSync(tgModeFile);
+      }
+    },
+  );
+
+  runCheck(
+    'tool-gate.js: Architect run_command blocks Git/shell mutators and allows read-only commands',
+    () => {
+      const cmdCall = (cmdLine) =>
+        parseDecision(
+          runToolGate(
+            {
+              cwd: ROOT,
+              toolCall: { name: 'run_command', args: { CommandLine: cmdLine } },
+            },
+            { BREWJUNK_ROLE: 'ARCHITECT' },
+          ),
+        );
+
+      for (const denied of [
+        'git commit -m "x"',
+        'git -C . add a.txt',
+        'git -c core.autocrlf=false push',
+        'git --git-dir=.git reset --hard',
+        'git branch -D feature',
+        'git branch -m old new',
+        'echo hi > out.txt',
+        'echo hi >> out.txt',
+        'ls | tee out.txt',
+        'sed -i "s/a/b/" file.txt',
+        'set-content foo.txt "bar"',
+        'Out-File foo.txt',
+        'Add-Content foo.txt "x"',
+        'Clear-Content foo.txt',
+        'New-Item foo.txt',
+        'Remove-Item foo.txt',
+        'Move-Item a b',
+        'Copy-Item a b',
+        'Rename-Item a b',
+        'rm foo.txt',
+        'mv a.txt b.txt',
+        'cp a.txt b.txt',
+        'node -e "console.log(1)"',
+        'node --eval "console.log(1)"',
+        'python -c "print(1)"',
+        'python3 -c "print(1)"',
+        'ls | ForEach-Object { Remove-Item $_ }',
+      ]) {
+        assert.strictEqual(
+          cmdCall(denied).decision,
+          'deny',
+          `Expected Architect run_command to deny: ${denied}`,
+        );
+      }
+
+      for (const allowed of [
+        'git status',
+        'git -C . diff --stat',
+        'git branch -a',
+        'dir 2>$null',
+        'dir 2>NUL',
+        'ls 2>/dev/null',
+        'git status 2>&1',
+        'echo hi 1>&2',
+        'echo a -> b',
+        'echo a => b',
+        'echo format',
+        'echo dump',
+        'Get-Content README.md',
+        "git grep '< ARCHITECT >'",
+        "Select-String -Pattern 'Remove-Item' install.ps1",
+      ]) {
+        assert.strictEqual(
+          cmdCall(allowed).decision,
+          'allow',
+          `Expected Architect run_command to allow: ${allowed}`,
+        );
+      }
+    },
+  );
+
+  runCheck(
+    'tool-gate.js: Builder protects SPEC.md/.agent/STATE.md and blocks unsafe git flags',
+    () => {
+      if (!hasCommand('git')) return 'SKIP';
+      const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-tg-bld-flags-'));
+      try {
+        runGit(repo, ['init']);
+        const bldEnv = { BREWJUNK_ROLE: 'BUILDER' };
+        const writeCall = (target) =>
+          parseDecision(
+            runToolGate(
+              {
+                cwd: repo,
+                toolCall: { name: 'write_file', args: { Path: target } },
+              },
+              bldEnv,
+            ),
+          );
+        const cmdCall = (cmdLine) =>
+          parseDecision(
+            runToolGate(
+              {
+                cwd: repo,
+                toolCall: {
+                  name: 'run_command',
+                  args: { CommandLine: cmdLine },
+                },
+              },
+              bldEnv,
+            ),
+          );
+
+        assert.strictEqual(
+          writeCall(path.join(repo, 'SPEC.md')).decision,
+          'deny',
+        );
+        assert.strictEqual(
+          writeCall(path.join(repo, '.agent', 'STATE.md')).decision,
+          'deny',
+        );
+        assert.strictEqual(
+          writeCall(path.join(repo, 'src', 'app.js')).decision,
+          'allow',
+        );
+        assert.strictEqual(
+          writeCall(path.join(repo, '.agent', 'LAST_RESULT.md')).decision,
+          'allow',
+        );
+
+        for (const denied of [
+          'git push --force',
+          'git push -f origin main',
+          'git push --force-with-lease',
+          'git add . && git commit -m "x"',
+          'git add a.txt; git commit -m "x"',
+          'git add a.txt || git commit -m "x"',
+          'git add a.txt\ngit commit -m "x"',
+          'git commit -a -m "x"',
+          'git commit --all -m "x"',
+          'git commit -am "x"',
+        ]) {
+          assert.strictEqual(
+            cmdCall(denied).decision,
+            'deny',
+            `Expected Builder run_command to deny: ${denied}`,
+          );
+        }
+
+        fs.writeFileSync(path.join(repo, 'ok.js'), 'const a = 1;\n', 'utf8');
+        runGit(repo, ['add', 'ok.js']);
+        assert.strictEqual(
+          cmdCall('git commit -m "add clean file"').decision,
+          'allow',
+        );
+        assert.strictEqual(cmdCall('git commit -m -a').decision, 'allow');
+      } finally {
+        fs.rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
+  runCheck(
+    'tool-gate.js: Builder scans staged secrets across cwd and git -C forms',
+    () => {
+      if (!hasCommand('git')) return 'SKIP';
+      const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-tg-bld-sec-'));
+      try {
+        runGit(repo, ['init']);
+        const bldEnv = { BREWJUNK_ROLE: 'BUILDER' };
+        const cmdCall = (cmdLine, cwd = repo) =>
+          parseDecision(
+            runToolGate(
+              {
+                cwd,
+                toolCall: {
+                  name: 'run_command',
+                  args: { CommandLine: cmdLine },
+                },
+              },
+              bldEnv,
+            ),
+          );
+
+        const fakeAws = `AKIA${'IOSFODNN7EXAMPLE'}`;
+        fs.writeFileSync(
+          path.join(repo, 'cfg.js'),
+          `// header\nconst k = "${fakeAws}";\n`,
+          'utf8',
+        );
+        runGit(repo, ['add', 'cfg.js']);
+        const res = cmdCall('git commit -m "add config"');
+        assert.strictEqual(res.decision, 'deny');
+        assert.ok(
+          String(res.reason || '').includes('cfg.js:2'),
+          `Expected file:line in deny reason, got: ${res.reason}`,
+        );
+        assert.ok(
+          !String(res.reason || '').includes(fakeAws),
+          'Deny reason must never echo raw secret value',
+        );
+
+        // Split token literals to avoid self-tripping secret scanners
+        const ghToken = `ghp_${'1234567890abcdef1234567890abcdef1234'}`;
+        fs.writeFileSync(
+          path.join(repo, 'cfg.js'),
+          `const t = "${ghToken}";\n`,
+          'utf8',
+        );
+        runGit(repo, ['add', 'cfg.js']);
+        const resGh = cmdCall('git commit -m "gh"');
+        assert.strictEqual(resGh.decision, 'deny');
+        assert.ok(!String(resGh.reason || '').includes(ghToken));
+
+        const resDashC = cmdCall(
+          `git -C "${repo}" commit -m "leak"`,
+          os.tmpdir(),
+        );
+        assert.strictEqual(resDashC.decision, 'deny');
+        assert.ok(
+          String(resDashC.reason || '').includes('cfg.js:1'),
+          `Expected file:line in git -C deny reason, got: ${resDashC.reason}`,
+        );
+        assert.ok(!String(resDashC.reason || '').includes(ghToken));
+
+        const resAttachedDashC = cmdCall(
+          `git -C"${repo}" commit -m "leak"`,
+          os.tmpdir(),
+        );
+        assert.strictEqual(resAttachedDashC.decision, 'deny');
+        assert.ok(
+          String(resAttachedDashC.reason || '').includes('cfg.js:1'),
+          `Expected file:line in attached git -C deny reason, got: ${resAttachedDashC.reason}`,
+        );
+        assert.ok(!String(resAttachedDashC.reason || '').includes(ghToken));
+      } finally {
+        fs.rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
 }
 
 function checkInstallers() {
@@ -910,6 +1310,7 @@ function checkInstallers() {
         const stylePath = path.join(gem, 'MY_STYLE.md');
         assert.ok(fs.existsSync(path.join(brewjunkDir, 'statusline.js')));
         assert.ok(fs.existsSync(path.join(brewjunkDir, 'mode-gate.js')));
+        assert.ok(fs.existsSync(path.join(brewjunkDir, 'tool-gate.js')));
         assert.ok(fs.existsSync(path.join(brewjunkDir, 'worktree-hash.js')));
         for (const f of legacyFiles) {
           assert.ok(
@@ -950,6 +1351,27 @@ function checkInstallers() {
             !hooks1['brewjunk-mode-gate'].PreInvocation[0].command.includes(
               '~',
             ),
+        );
+        assert.strictEqual(hooks1['brewjunk-tool-gate'].PreToolUse.length, 1);
+        assert.strictEqual(
+          hooks1['brewjunk-tool-gate'].PreToolUse[0].matcher,
+          'write_file|edit_file|run_command',
+        );
+        assert.strictEqual(
+          hooks1['brewjunk-tool-gate'].PreToolUse[0].hooks.length,
+          1,
+        );
+        assert.strictEqual(
+          hooks1['brewjunk-tool-gate'].PreToolUse[0].hooks[0].timeout,
+          5,
+        );
+        assert.ok(
+          hooks1['brewjunk-tool-gate'].PreToolUse[0].hooks[0].command.includes(
+            path.join(brewjunkDir, 'tool-gate.js'),
+          ) &&
+            !hooks1[
+              'brewjunk-tool-gate'
+            ].PreToolUse[0].hooks[0].command.includes('~'),
         );
         assert.ok(
           fs
@@ -1008,6 +1430,11 @@ function checkInstallers() {
           hooks2['brewjunk-mode-gate'].PreInvocation.length,
           1,
           'Duplicate PreInvocation hook entry',
+        );
+        assert.strictEqual(
+          hooks2['brewjunk-tool-gate'].PreToolUse.length,
+          1,
+          'Duplicate PreToolUse hook entry',
         );
         assert.strictEqual(
           fs.readFileSync(stylePath, 'utf8'),
@@ -1098,6 +1525,7 @@ function checkInstallers() {
         'HOME="$TMP" SHELL="/bin/zsh" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
         'test -f "$TMP/.gemini/antigravity-cli/brewjunk/statusline.js"',
         'test -f "$TMP/.gemini/antigravity-cli/brewjunk/mode-gate.js"',
+        'test -f "$TMP/.gemini/antigravity-cli/brewjunk/tool-gate.js"',
         'test -f "$TMP/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
         'for f in statusline.js mode-gate.js statusline.ps1 statusline.sh; do test ! -e "$TMP/.gemini/antigravity-cli/$f"; done',
         'test -f "$TMP/.gemini/antigravity-cli/settings.json"',
@@ -1107,7 +1535,7 @@ function checkInstallers() {
         'grep -q "profile-helpers.sh" "$TMP/.zshrc"',
         'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/architect/agent.md"',
         'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/builder/agent.md"',
-        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const norm=s=>String(s||"").replace(/\\\\/g,"/");const home=norm(process.env.HOME);const s=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/antigravity-cli/settings.json"),"utf8"));const h=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/config/hooks.json"),"utf8"));const sc=norm(s.statusLine?.command);const hc=norm(h["brewjunk-mode-gate"]?.PreInvocation?.[0]?.command);if(!sc.includes(home+"/.gemini/antigravity-cli/brewjunk/statusline.js")||sc.includes("~/"))throw new Error("Bad statusLine.command: "+sc+" (expected "+home+")");if(!hc.includes(home+"/.gemini/antigravity-cli/brewjunk/mode-gate.js")||hc.includes("~/"))throw new Error("Bad PreInvocation[0].command: "+hc+" (expected "+home+")");\'',
+        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const norm=s=>String(s||"").replace(/\\\\/g,"/");const home=norm(process.env.HOME);const s=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/antigravity-cli/settings.json"),"utf8"));const h=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/config/hooks.json"),"utf8"));const sc=norm(s.statusLine?.command);const hc=norm(h["brewjunk-mode-gate"]?.PreInvocation?.[0]?.command);const tg=h["brewjunk-tool-gate"]?.PreToolUse?.[0];const tc=norm(tg?.hooks?.[0]?.command);if(!sc.includes(home+"/.gemini/antigravity-cli/brewjunk/statusline.js")||sc.includes("~/"))throw new Error("Bad statusLine.command: "+sc+" (expected "+home+")");if(!hc.includes(home+"/.gemini/antigravity-cli/brewjunk/mode-gate.js")||hc.includes("~/"))throw new Error("Bad PreInvocation[0].command: "+hc+" (expected "+home+")");if(tg?.matcher!=="write_file|edit_file|run_command"||tg?.hooks?.[0]?.timeout!==5||!tc.includes(home+"/.gemini/antigravity-cli/brewjunk/tool-gate.js")||tc.includes("~/"))throw new Error("Bad PreToolUse entry: "+JSON.stringify(tg));\'',
         'grep -q "^\\.agent/$" "$TMP/.gitignore_global"',
         'printf \'{"keepMe":123}\\n\' > "$TMP/.gemini/antigravity-cli/settings.json"',
         'printf \'{"keepHook":true}\\n\' > "$TMP/.gemini/config/hooks.json"',
@@ -1122,6 +1550,7 @@ function checkInstallers() {
         'grep -q \'# KEEP ZSH LINE\' "$TMP/.zshrc"',
         'test "$(grep -c "profile-helpers.sh" "$TMP/.zshrc")" -eq 1',
         'test "$(grep -c "mode-gate.js" "$TMP/.gemini/config/hooks.json")" -eq 1',
+        'test "$(grep -c "tool-gate.js" "$TMP/.gemini/config/hooks.json")" -eq 1',
         'mkdir -p "$TMP/excl"',
         'printf "[core]\\n\\texcludesfile = ~/custom-git/ignore\\n" > "$TMP/excl/.gitconfig"',
         'HOME="$TMP/excl" GIT_CONFIG_GLOBAL="$TMP/excl/.gitconfig" bash "$REPO/install.sh" copy --skip-status-line --skip-profile >/dev/null',

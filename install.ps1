@@ -111,6 +111,7 @@ if (-not $SkipStatusLine) {
 
     $statusJsDst  = Join-Path $brewjunkCliDir "statusline.js"
     $modeGateDst  = Join-Path $brewjunkCliDir "mode-gate.js"
+    $toolGateDst  = Join-Path $brewjunkCliDir "tool-gate.js"
 
     $settingsPath = Join-Path $agyCliDir "settings.json"
     $settingsObj = [ordered]@{}
@@ -156,8 +157,23 @@ if (-not $SkipStatusLine) {
     $hooksObj["brewjunk-mode-gate"] = [ordered]@{
         PreInvocation = $preInvList
     }
+    $preToolHookList = New-Object System.Collections.ArrayList
+    [void]$preToolHookList.Add([ordered]@{
+        type    = "command"
+        command = "node `"$toolGateDst`""
+        timeout = 5
+    })
+    $preToolList = New-Object System.Collections.ArrayList
+    [void]$preToolList.Add([ordered]@{
+        matcher = "write_file|edit_file|run_command"
+        hooks   = $preToolHookList
+    })
+    $hooksObj["brewjunk-tool-gate"] = [ordered]@{
+        PreToolUse = $preToolList
+    }
     [System.IO.File]::WriteAllText($hooksPath, ($hooksObj | ConvertTo-Json -Depth 10), $utf8NoBom)
     Write-Host "  [+] Configured brewjunk-mode-gate PreInvocation hook in $hooksPath" -ForegroundColor Green
+    Write-Host "  [+] Configured brewjunk-tool-gate PreToolUse hook in $hooksPath" -ForegroundColor Green
 }
 
 $styleDst = Join-Path $geminiDir "MY_STYLE.md"
