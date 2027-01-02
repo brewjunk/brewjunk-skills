@@ -732,6 +732,149 @@ function checkRuntimeContracts() {
   } finally {
     if (fs.existsSync(modeFile)) fs.unlinkSync(modeFile);
   }
+
+  const hashJs = path.join(ROOT, 'cli', 'worktree-hash.js');
+  const runGit = (cwd, args) => {
+    const r = cp.spawnSync('git', args, {
+      cwd,
+      encoding: 'utf8',
+      env: cleanChildEnv({
+        GIT_AUTHOR_NAME: 'Test',
+        GIT_AUTHOR_EMAIL: 'test@example.com',
+        GIT_COMMITTER_NAME: 'Test',
+        GIT_COMMITTER_EMAIL: 'test@example.com',
+      }),
+    });
+    assert.strictEqual(
+      r.status,
+      0,
+      `git ${args.join(' ')} failed: ${r.stderr || r.stdout}`,
+    );
+    return r.stdout;
+  };
+  const runHash = (cwd) =>
+    cp.spawnSync(process.execPath, [hashJs], {
+      cwd,
+      encoding: 'utf8',
+      env: cleanChildEnv(),
+    });
+
+  runCheck(
+    'worktree-hash.js: unborn NO_HEAD repo hashes staged+unstaged+untracked',
+    () => {
+      if (!hasCommand('git')) return 'SKIP';
+      const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-wh-'));
+      try {
+        runGit(repo, ['init']);
+        fs.writeFileSync(path.join(repo, 'a.txt'), 'staged\n');
+        runGit(repo, ['add', 'a.txt']);
+        const rStaged = runHash(repo);
+        assert.strictEqual(rStaged.status, 0, rStaged.stderr);
+        assert.match(rStaged.stdout, /^[0-9a-f]{16}\n$/);
+
+        fs.writeFileSync(path.join(repo, 'a.txt'), 'unstaged\n');
+        const rUnstaged = runHash(repo);
+        assert.strictEqual(rUnstaged.status, 0, rUnstaged.stderr);
+        assert.match(rUnstaged.stdout, /^[0-9a-f]{16}\n$/);
+        assert.notStrictEqual(
+          rUnstaged.stdout,
+          rStaged.stdout,
+          'Unstaged edit must change unborn hash',
+        );
+
+        fs.writeFileSync(path.join(repo, 'b.txt'), 'untracked\n');
+        const rUntracked = runHash(repo);
+        assert.strictEqual(rUntracked.status, 0, rUntracked.stderr);
+        assert.match(rUntracked.stdout, /^[0-9a-f]{16}\n$/);
+        assert.notStrictEqual(
+          rUntracked.stdout,
+          rUnstaged.stdout,
+          'Untracked file must change unborn hash',
+        );
+
+        fs.writeFileSync(path.join(repo, 'a.txt'), 'staged-v2\n');
+        runGit(repo, ['add', 'a.txt']);
+        const rStagedV2 = runHash(repo);
+        assert.strictEqual(rStagedV2.status, 0, rStagedV2.stderr);
+        assert.match(rStagedV2.stdout, /^[0-9a-f]{16}\n$/);
+        assert.notStrictEqual(
+          rStagedV2.stdout,
+          rUntracked.stdout,
+          'Staged edit must change unborn hash',
+        );
+      } finally {
+        fs.rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
+  runCheck(
+    'worktree-hash.js: deterministic, sensitive to source changes, excludes meta docs',
+    () => {
+      if (!hasCommand('git')) return 'SKIP';
+      const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-wh-'));
+      try {
+        runGit(repo, ['init']);
+        fs.writeFileSync(path.join(repo, 'src.js'), 'console.log(1);\n');
+        runGit(repo, ['add', 'src.js']);
+        runGit(repo, ['commit', '-m', 'init']);
+
+        const h1 = runHash(repo);
+        const h2 = runHash(repo);
+        assert.strictEqual(h1.status, 0, h1.stderr);
+        assert.match(h1.stdout, /^[0-9a-f]{16}\n$/);
+        assert.strictEqual(h2.stdout, h1.stdout, 'Repeat hash must match');
+
+        fs.mkdirSync(path.join(repo, '.agent'), { recursive: true });
+        fs.writeFileSync(
+          path.join(repo, '.agent', 'LAST_RESULT.md'),
+          'Status: PASS\n',
+        );
+        fs.writeFileSync(path.join(repo, 'JOB-SHEET.md'), '# Jobs\n');
+        fs.writeFileSync(path.join(repo, 'COMPLETED-JOBS.md'), '# Done\n');
+        fs.writeFileSync(path.join(repo, 'SPEC.md'), '# Spec\n');
+        const hMeta = runHash(repo);
+        assert.strictEqual(hMeta.status, 0, hMeta.stderr);
+        assert.strictEqual(
+          hMeta.stdout,
+          h1.stdout,
+          'Meta docs and .agent/ must be excluded from hash',
+        );
+
+        fs.writeFileSync(path.join(repo, 'extra.js'), 'export const x = 2;\n');
+        const hUntracked = runHash(repo);
+        assert.strictEqual(hUntracked.status, 0, hUntracked.stderr);
+        assert.notStrictEqual(
+          hUntracked.stdout,
+          h1.stdout,
+          'New untracked source file must change hash',
+        );
+
+        fs.writeFileSync(path.join(repo, 'src.js'), 'console.log(2);\n');
+        const hEdit = runHash(repo);
+        assert.strictEqual(hEdit.status, 0, hEdit.stderr);
+        assert.notStrictEqual(
+          hEdit.stdout,
+          hUntracked.stdout,
+          'Tracked edit must change hash',
+        );
+      } finally {
+        fs.rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
+
+  runCheck('worktree-hash.js: non-Git directory exits non-zero', () => {
+    if (!hasCommand('git')) return 'SKIP';
+    const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-nogit-'));
+    try {
+      const r = runHash(dir);
+      assert.notStrictEqual(r.status, 0, 'Expected non-zero exit outside git');
+      assert.ok(r.stderr.trim().length > 0, 'Expected stderr error message');
+    } finally {
+      fs.rmSync(dir, { recursive: true, force: true });
+    }
+  });
 }
 
 function checkInstallers() {
@@ -754,6 +897,18 @@ function checkInstallers() {
           USERPROFILE: tmp,
           GIT_CONFIG_GLOBAL: path.join(tmp, '.gitconfig'),
         });
+        const gem = path.join(tmp, '.gemini');
+        const agyCli = path.join(gem, 'antigravity-cli');
+        fs.mkdirSync(agyCli, { recursive: true });
+        const legacyFiles = [
+          'statusline.js',
+          'mode-gate.js',
+          'statusline.ps1',
+          'statusline.sh',
+        ];
+        for (const f of legacyFiles) {
+          fs.writeFileSync(path.join(agyCli, f), 'legacy\n', 'utf8');
+        }
         const script = path.join(ROOT, 'install.ps1');
         let r = cp.spawnSync(
           psExe,
@@ -771,10 +926,19 @@ function checkInstallers() {
           { env, encoding: 'utf8' },
         );
         assert.strictEqual(r.status, 0, r.stderr || r.stdout);
-        const gem = path.join(tmp, '.gemini');
-        const settingsPath = path.join(gem, 'antigravity-cli', 'settings.json');
+        const brewjunkDir = path.join(agyCli, 'brewjunk');
+        const settingsPath = path.join(agyCli, 'settings.json');
         const hooksPath = path.join(gem, 'config', 'hooks.json');
         const stylePath = path.join(gem, 'MY_STYLE.md');
+        assert.ok(fs.existsSync(path.join(brewjunkDir, 'statusline.js')));
+        assert.ok(fs.existsSync(path.join(brewjunkDir, 'mode-gate.js')));
+        assert.ok(fs.existsSync(path.join(brewjunkDir, 'worktree-hash.js')));
+        for (const f of legacyFiles) {
+          assert.ok(
+            !fs.existsSync(path.join(agyCli, f)),
+            `Expected legacy flat file removed: ${f}`,
+          );
+        }
         assert.ok(fs.existsSync(settingsPath));
         assert.ok(fs.existsSync(hooksPath));
         assert.ok(fs.existsSync(stylePath));
@@ -793,15 +957,18 @@ function checkInstallers() {
         const settings1 = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
         const hooks1 = JSON.parse(fs.readFileSync(hooksPath, 'utf8'));
         assert.ok(
-          settings1.statusLine.command.includes(tmp) &&
-            !settings1.statusLine.command.includes('~'),
+          settings1.statusLine.command.includes(
+            path.join(brewjunkDir, 'statusline.js'),
+          ) && !settings1.statusLine.command.includes('~'),
         );
         assert.strictEqual(
           hooks1['brewjunk-mode-gate'].PreInvocation.length,
           1,
         );
         assert.ok(
-          hooks1['brewjunk-mode-gate'].PreInvocation[0].command.includes(tmp) &&
+          hooks1['brewjunk-mode-gate'].PreInvocation[0].command.includes(
+            path.join(brewjunkDir, 'mode-gate.js'),
+          ) &&
             !hooks1['brewjunk-mode-gate'].PreInvocation[0].command.includes(
               '~',
             ),
@@ -914,6 +1081,18 @@ function checkInstallers() {
         );
         assert.ok(fs.readFileSync(expandedIgnore, 'utf8').includes('.agent/'));
         assert.ok(
+          fs.existsSync(
+            path.join(
+              tmpExcl,
+              '.gemini',
+              'antigravity-cli',
+              'brewjunk',
+              'worktree-hash.js',
+            ),
+          ),
+          'Expected brewjunk/worktree-hash.js even with -SkipStatusLine',
+        );
+        assert.ok(
           !fs.existsSync(
             path.join(tmpExcl, '.gemini', 'antigravity-cli', 'settings.json'),
           ),
@@ -936,7 +1115,13 @@ function checkInstallers() {
         'REPO="$(pwd)"',
         'TMP="$(mktemp -d /tmp/bj-sh-XXXXXX)"',
         'trap "rm -rf \\"$TMP\\"" EXIT',
+        'mkdir -p "$TMP/.gemini/antigravity-cli"',
+        'for f in statusline.js mode-gate.js statusline.ps1 statusline.sh; do printf "legacy\\n" > "$TMP/.gemini/antigravity-cli/$f"; done',
         'HOME="$TMP" SHELL="/bin/zsh" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
+        'test -f "$TMP/.gemini/antigravity-cli/brewjunk/statusline.js"',
+        'test -f "$TMP/.gemini/antigravity-cli/brewjunk/mode-gate.js"',
+        'test -f "$TMP/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
+        'for f in statusline.js mode-gate.js statusline.ps1 statusline.sh; do test ! -e "$TMP/.gemini/antigravity-cli/$f"; done',
         'test -f "$TMP/.gemini/antigravity-cli/settings.json"',
         'test -f "$TMP/.gemini/config/hooks.json"',
         'test -f "$TMP/.gemini/MY_STYLE.md"',
@@ -944,7 +1129,7 @@ function checkInstallers() {
         'grep -q "profile-helpers.sh" "$TMP/.zshrc"',
         'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/architect/agent.md"',
         'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/builder/agent.md"',
-        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const norm=s=>String(s||"").replace(/\\\\/g,"/");const home=norm(process.env.HOME);const s=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/antigravity-cli/settings.json"),"utf8"));const h=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/config/hooks.json"),"utf8"));const sc=norm(s.statusLine?.command);const hc=norm(h["brewjunk-mode-gate"]?.PreInvocation?.[0]?.command);if(!sc.includes(home+"/.gemini/antigravity-cli/statusline.js")||sc.includes("~/"))throw new Error("Bad statusLine.command: "+sc+" (expected "+home+")");if(!hc.includes(home+"/.gemini/antigravity-cli/mode-gate.js")||hc.includes("~/"))throw new Error("Bad PreInvocation[0].command: "+hc+" (expected "+home+")");\'',
+        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const norm=s=>String(s||"").replace(/\\\\/g,"/");const home=norm(process.env.HOME);const s=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/antigravity-cli/settings.json"),"utf8"));const h=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/config/hooks.json"),"utf8"));const sc=norm(s.statusLine?.command);const hc=norm(h["brewjunk-mode-gate"]?.PreInvocation?.[0]?.command);if(!sc.includes(home+"/.gemini/antigravity-cli/brewjunk/statusline.js")||sc.includes("~/"))throw new Error("Bad statusLine.command: "+sc+" (expected "+home+")");if(!hc.includes(home+"/.gemini/antigravity-cli/brewjunk/mode-gate.js")||hc.includes("~/"))throw new Error("Bad PreInvocation[0].command: "+hc+" (expected "+home+")");\'',
         'grep -q "^\\.agent/$" "$TMP/.gitignore_global"',
         'printf \'{"keepMe":123}\\n\' > "$TMP/.gemini/antigravity-cli/settings.json"',
         'printf \'{"keepHook":true}\\n\' > "$TMP/.gemini/config/hooks.json"',
@@ -964,6 +1149,7 @@ function checkInstallers() {
         'HOME="$TMP/excl" GIT_CONFIG_GLOBAL="$TMP/excl/.gitconfig" bash "$REPO/install.sh" copy --skip-status-line --skip-profile >/dev/null',
         'test -f "$TMP/excl/custom-git/ignore"',
         'grep -q "^\\.agent/$" "$TMP/excl/custom-git/ignore"',
+        'test -f "$TMP/excl/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
         'test ! -f "$TMP/excl/.gemini/antigravity-cli/settings.json"',
         'test ! -f "$TMP/excl/.gemini/config/hooks.json"',
       ].join('\n');

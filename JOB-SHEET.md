@@ -17,7 +17,7 @@ Ordered Builder-sized checklist (`[ ]` pending) derived from `SPEC.md` and `.age
   - **Guardrails:** Do NOT split `scripts/verify.js` into 50-line sub-functions; keep strict LF endings on all JS/JSON files; keep zero external dependencies.
   - **Verify:** `node scripts/verify.js` (also verify with `BREWJUNK_ROLE=BUILDER` set) + `biome check cli/ scripts/`.
 
-- [ ] 11. Add deterministic `cli/worktree-hash.js` & adopt canonical `~/.gemini/antigravity-cli/brewjunk/` install path — Close the stale `PASS` reuse hole and eliminate CLI script version skew upfront so all subsequent jobs use one stable path.
+- [x] ~~11. Add deterministic `cli/worktree-hash.js` & adopt canonical `~/.gemini/antigravity-cli/brewjunk/` install path — Close the stale `PASS` reuse hole and eliminate CLI script version skew upfront so all subsequent jobs use one stable path.~~
   - **Suggested Model:** `Medium`
   - **Target files:** `cli/worktree-hash.js` (new), `install.ps1`, `install.sh`, `scripts/verify.js`
   - **Requirements:**

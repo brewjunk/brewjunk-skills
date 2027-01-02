@@ -87,21 +87,30 @@ if ($CleanLegacy -and (Test-Path -LiteralPath $strayReadme)) {
 $skillCount = Install-DirectorySet -SourceDir $srcSkills -DestDir $dstSkills -Label "skill /" -InstallMode $Mode
 $agentCount = Install-DirectorySet -SourceDir $srcAgents -DestDir $dstAgents -Label "agent " -InstallMode $Mode
 
+$brewjunkCliDir = Join-Path $agyCliDir "brewjunk"
+Remove-TargetSafely $brewjunkCliDir
+if ($Mode -eq "Junction") {
+    New-Item -ItemType Junction -Path $brewjunkCliDir -Target $srcCli | Out-Null
+} else {
+    Copy-Item -LiteralPath $srcCli -Destination $brewjunkCliDir -Recurse -Force
+}
+Write-Host "  [+] Installed cli/ -> $brewjunkCliDir ($Mode)" -ForegroundColor Green
+
+foreach ($legacyFile in @("statusline.js", "mode-gate.js", "statusline.ps1", "statusline.sh")) {
+    $legacyPath = Join-Path $agyCliDir $legacyFile
+    if (Test-Path -LiteralPath $legacyPath) {
+        Remove-TargetSafely $legacyPath
+        Write-Host "  [-] Removed legacy flat file: $legacyPath" -ForegroundColor Yellow
+    }
+}
+
 if (-not $SkipStatusLine) {
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
         Write-Host "  [!] Warning: node not found on PATH; statusline.js and mode-gate.js require Node.js at runtime." -ForegroundColor Yellow
     }
 
-    $statusJsDst  = Join-Path $agyCliDir "statusline.js"
-    $modeGateDst  = Join-Path $agyCliDir "mode-gate.js"
-    $statusPs1Dst = Join-Path $agyCliDir "statusline.ps1"
-
-    Copy-Item -LiteralPath (Join-Path $srcCli "statusline.js")  -Destination $statusJsDst  -Force
-    Copy-Item -LiteralPath (Join-Path $srcCli "mode-gate.js")  -Destination $modeGateDst  -Force
-    Copy-Item -LiteralPath (Join-Path $srcCli "statusline.ps1") -Destination $statusPs1Dst -Force
-    Write-Host "  [+] Installed $statusJsDst" -ForegroundColor Green
-    Write-Host "  [+] Installed $modeGateDst" -ForegroundColor Green
-    Write-Host "  [+] Installed $statusPs1Dst" -ForegroundColor Green
+    $statusJsDst  = Join-Path $brewjunkCliDir "statusline.js"
+    $modeGateDst  = Join-Path $brewjunkCliDir "mode-gate.js"
 
     $settingsPath = Join-Path $agyCliDir "settings.json"
     $settingsObj = [ordered]@{}

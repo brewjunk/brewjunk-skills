@@ -75,18 +75,26 @@ fi
 install_dir_set "$REPO_ROOT/skills" "$DST_SKILLS" "skill /"
 install_dir_set "$REPO_ROOT/agents" "$DST_AGENTS" "agent "
 
-if (( SKIP_STATUS_LINE == 0 )); then
-  STATUS_JS_DST="$AGY_CLI_DIR/statusline.js"
-  MODE_GATE_DST="$AGY_CLI_DIR/mode-gate.js"
-  STATUS_SH_DST="$AGY_CLI_DIR/statusline.sh"
+BREWJUNK_CLI_DIR="$AGY_CLI_DIR/brewjunk"
+if [[ -L "$BREWJUNK_CLI_DIR" ]]; then rm -f "$BREWJUNK_CLI_DIR"; else rm -rf "$BREWJUNK_CLI_DIR"; fi
+if [[ "$MODE" == "copy" ]]; then
+  cp -R "$REPO_ROOT/cli" "$BREWJUNK_CLI_DIR"
+  chmod +x "$BREWJUNK_CLI_DIR"/*.js "$BREWJUNK_CLI_DIR"/*.sh
+else
+  ln -s "$REPO_ROOT/cli" "$BREWJUNK_CLI_DIR"
+fi
+echo "  [+] Installed cli/ -> $BREWJUNK_CLI_DIR ($MODE)"
 
-  cp "$REPO_ROOT/cli/statusline.js" "$STATUS_JS_DST"
-  cp "$REPO_ROOT/cli/mode-gate.js" "$MODE_GATE_DST"
-  cp "$REPO_ROOT/cli/statusline.sh" "$STATUS_SH_DST"
-  chmod +x "$STATUS_JS_DST" "$MODE_GATE_DST" "$STATUS_SH_DST"
-  echo "  [+] Installed $STATUS_JS_DST"
-  echo "  [+] Installed $MODE_GATE_DST"
-  echo "  [+] Installed $STATUS_SH_DST"
+for legacy_file in statusline.js mode-gate.js statusline.ps1 statusline.sh; do
+  if [[ -e "$AGY_CLI_DIR/$legacy_file" || -L "$AGY_CLI_DIR/$legacy_file" ]]; then
+    rm -f "$AGY_CLI_DIR/$legacy_file"
+    echo "  [-] Removed legacy flat file: $AGY_CLI_DIR/$legacy_file"
+  fi
+done
+
+if (( SKIP_STATUS_LINE == 0 )); then
+  STATUS_JS_DST="$BREWJUNK_CLI_DIR/statusline.js"
+  MODE_GATE_DST="$BREWJUNK_CLI_DIR/mode-gate.js"
 
   CONFIG_DIR="$GEMINI_DIR/config"
   mkdir -p "$CONFIG_DIR"
