@@ -1218,7 +1218,7 @@
               </tr>
               <tr>
                 <td>[working]</td>
-                <td>Builder&rsquo;s single everyday mode (maps <span class="mono">accept-edits</span> or <span class="mono">auto</span>) for <span class="mono">/build</span> (auto-reads <span class="mono">cli/refs/tdd.md</span> when <span class="mono">## TDD Seams</span> exists) and <span class="mono">/finish-job</span>. If you press <span class="mono">Shift+Tab</span> by mistake, the status line nudges <span class="mono">[! switch to working]</span>.</td>
+                <td>Builder&rsquo;s single everyday mode (maps <span class="mono">accept-edits</span> or <span class="mono">auto</span>) for <span class="mono">/build [go] [--force] [--no-inspect]</span> (auto-reads <span class="mono">cli/refs/tdd.md</span> when <span class="mono">## TDD Seams</span> exists; runs bounded 2-pass auto-inspect) and <span class="mono">/finish-job</span>. If you press <span class="mono">Shift+Tab</span> by mistake, the status line nudges <span class="mono">[! switch to working]</span>.</td>
               </tr>
               <tr>
                 <td>Mode &amp; Tool Gates</td>
@@ -1240,7 +1240,15 @@
               </tr>
               <tr>
                 <td>.agent/LAST_RESULT.md</td>
-                <td>Tiny pass, blocked, or paused receipt left by Builder after <span class="mono">/build</span>.</td>
+                <td>Tiny pass, blocked, or paused receipt left by Builder after <span class="mono">/build</span> (includes <span class="mono">Worktree Hash:</span> and <span class="mono">Inspect:</span>).</td>
+              </tr>
+              <tr>
+                <td>.agent/LAST_INSPECT.md</td>
+                <td>Latest bounded 2-pass auto-inspect report (<span class="mono">PASS</span>, <span class="mono">FIX</span>, <span class="mono">CAP</span>, <span class="mono">STALL</span>, <span class="mono">ERROR</span>) from <span class="mono">cli/run-inspect.js</span> via the blind read-only <span class="mono">inspector</span> agent (3rd agent alongside <span class="mono">architect</span> &amp; <span class="mono">builder</span>).</td>
+              </tr>
+              <tr>
+                <td>.agent/INSPECT_STATE.json</td>
+                <td>Deterministic 2-pass auto-inspect counter (<span class="mono">job</span>, <span class="mono">baseCommit</span>, <span class="mono">attempts</span>, <span class="mono">lastHash</span>); reset on fresh <span class="mono">/build</span> and deleted post-commit by <span class="mono">/finish-job</span>.</td>
               </tr>
               <tr>
                 <td>.agent/STATE.md</td>
@@ -1264,7 +1272,7 @@
             <tbody>
               <tr>
                 <td>Inspect Fix Loop</td>
-                <td>If <span class="mono">/inspect</span> flags issues, tap <span class="mono">Shift+Tab</span> to <span class="mono">[write]</span> &rarr; <span class="mono">/send-job</span> in Tab 1 &rarr; <span class="mono">/build go</span> in Tab 2 &rarr; re-run <span class="mono">/inspect</span> until clean, then <span class="mono">/finish-job</span> and <span class="mono">/clear</span> in Builder.</td>
+                <td><span class="mono">/build</span> runs bounded 2-pass auto-inspect (<span class="mono">0=PASS</span>, <span class="mono">1=FIX</span> auto-fixes once, <span class="mono">3=CAP/STALL</span> or <span class="mono">2=ERROR</span> stops for review). For manual <span class="mono">/inspect</span> issues, tap <span class="mono">Shift+Tab</span> to <span class="mono">[write]</span> &rarr; <span class="mono">/send-job</span> in Tab 1 &rarr; <span class="mono">/build go</span> in Tab 2 &rarr; re-run <span class="mono">/inspect</span> until clean, then <span class="mono">/finish-job</span> and <span class="mono">/clear</span>.</td>
               </tr>
               <tr>
                 <td>2-Strike Stop</td>
@@ -1628,20 +1636,22 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         name: '/build',
         role: 'BUILDER',
         model: 'Gemini-Helium (Medium default) · agy-build in [working] mode',
-        syntax: '/build [go] [--force]',
+        syntax: '/build [go] [--force] [--no-inspect]',
         example: '/build go',
         flowScenario: 'normal',
         flowNode: 'build',
-        desc: 'Reads the work order, edits only the listed files, runs your tests, writes a short receipt with a worktree hash, and suggests letting Architect inspect (/inspect) or running /finish-job to skip inspection. Auto-reads cli/refs/tdd.md when ## TDD Seams exists.',
+        desc: 'Reads the work order, edits only the listed files, runs verification, then runs bounded 2-pass blind auto-inspect (cli/run-inspect.js, 3rd agent: inspector, default claude-opus-5-5-medium) unless --no-inspect is passed. Writes .agent/LAST_RESULT.md with Worktree Hash and Inspect status. Auto-reads cli/refs/tdd.md when ## TDD Seams exists.',
         when: 'Run in agy-build in [working] mode right after Architect sends .agent/NEXT_TASK.md (for a new job or a fix loop).',
-        touches: 'Edits only the files listed in NEXT_TASK.md and writes .agent/LAST_RESULT.md (with Worktree Hash). Auto-reads ~/.gemini/antigravity-cli/brewjunk/refs/tdd.md for test-first seams. Stops automatically on 2 failed tries or "pause".',
+        touches: 'Edits only the files listed in NEXT_TASK.md, resets .agent/INSPECT_STATE.json on a fresh run, writes .agent/LAST_RESULT.md (with Worktree Hash & Inspect) and .agent/LAST_INSPECT.md. Auto-reads ~/.gemini/antigravity-cli/brewjunk/refs/tdd.md for test-first seams. Stops on 2 failed tries, "pause", or CAP/STALL/ERROR.',
         usages: [
           { cmd: '/build', note: 'Shows a 3-bullet plan and waits for your ok.' },
-          { cmd: '/build go', note: 'Starts building right away without asking.' }
+          { cmd: '/build go', note: 'Starts building right away without asking.' },
+          { cmd: '/build --force', note: 'Overrides a lower-tier model mismatch check.' },
+          { cmd: '/build --no-inspect', note: 'Skips bounded auto-inspect after verification.' }
         ],
         quiz: {
-          q: 'What does Builder suggest right after /build finishes with Status: PASS?',
-          options: ['Let Architect inspect (/inspect), or run /finish-job to skip inspection', 'Builder immediately pushes without asking', 'Builder runs /state save'],
+          q: 'What does /build do right after ## Verify passes (without --no-inspect)?',
+          options: ['Runs bounded 2-pass auto-inspect (cli/run-inspect.js) and branches on exit code (0=PASS, 1=FIX once, 3=CAP/STALL, 2=ERROR)', 'Immediately pushes without asking', 'Runs /state save'],
           correct: 0
         }
       },
@@ -1679,11 +1689,11 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         example: '/inspect',
         flowScenario: 'fixloop',
         flowNode: 'inspect',
-        desc: 'Zero-argument pre-commit inspection. Automatically reads Builder’s .agent/LAST_RESULT.md and uncommitted diff, checking Standards blind first and then checking against your Spec.',
-        when: 'Run bare /inspect in agy-arch ([think] or [write] mode) right after Builder finishes a job (no commit hashes or flags needed).',
+        desc: 'Optional manual zero-argument pre-commit inspection. Reads Builder’s .agent/LAST_RESULT.md and uncommitted diff, checking Standards blind first and then checking against your Spec. Use as a second opinion or fallback after --no-inspect, CAP, STALL, or ERROR.',
+        when: 'Run bare /inspect in agy-arch ([think] or [write] mode) when you skipped auto-inspect, auto-inspect stopped on CAP/STALL/ERROR, or you want a manual second opinion.',
         touches: '100% read-only: inspects uncommitted changes, LAST_RESULT.md, NEXT_TASK.md, and SPEC.md. Never edits files.',
         usages: [
-          { cmd: '/inspect', note: 'Inspect the uncommitted job Builder just finished (zero arguments).' }
+          { cmd: '/inspect', note: 'Optional manual blind 2-axis inspection of uncommitted work (zero arguments).' }
         ],
         quiz: {
           q: 'What do you do in Architect if /inspect finds issues in Builder’s uncommitted work?',
@@ -1725,9 +1735,9 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         example: '/finish-job',
         flowScenario: 'normal',
         flowNode: 'finish',
-        desc: 'Builder-owned Git finish on your cue. Checks for leaked secrets, reuses Builder’s fresh PASS receipt if the worktree hash matches, archives the completed job from JOB-SHEET.md to COMPLETED-JOBS.md (keeping Next Job #: accurate), commits cleanly, deletes .agent/NEXT_TASK.md, pushes, and reminds you to /clear Builder.',
-        when: 'Run in agy-build in [working] mode once /inspect is clean (or right after /build PASS if you want to skip inspection), then run /clear.',
-        touches: 'Removes the finished job from JOB-SHEET.md, appends it to COMPLETED-JOBS.md (archive-only, never auto-read unless requested), commits, deletes .agent/NEXT_TASK.md post-commit, and pushes.',
+        desc: 'Builder-owned Git finish on your cue. Checks for leaked secrets, reuses Builder’s fresh PASS receipt when the worktree hash matches, gates on matching .agent/LAST_INSPECT.md (stops to ask on FIX/ERROR or open CAP/STALL findings), archives the completed job from JOB-SHEET.md to COMPLETED-JOBS.md, commits cleanly, deletes .agent/NEXT_TASK.md and .agent/INSPECT_STATE.json post-commit, pushes, and reminds you to /clear Builder.',
+        when: 'Run in agy-build in [working] mode once auto-inspect (or manual /inspect) is clean, then run /clear.',
+        touches: 'Checks .agent/LAST_INSPECT.md, removes the finished job from JOB-SHEET.md, appends it to COMPLETED-JOBS.md (archive-only, never auto-read unless requested), commits, deletes .agent/NEXT_TASK.md and .agent/INSPECT_STATE.json post-commit (keeps LAST_RESULT.md & LAST_INSPECT.md), and pushes.',
         usages: [
           { cmd: '/finish-job', note: 'Verify, commit, and push your finished job.' },
           { cmd: '/finish-job check', note: 'Read-only dry-run to preview diff and secret scan.' },
@@ -1812,10 +1822,10 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       {
         id: 'inspect', type: 'rect', role: 'ARCHITECT', modeKind: 'think',
         x: 844, y: 232, w: 228, h: 96,
-        title: '3. INSPECT WORK', sub: '/inspect', mode: '[think] / [write] · agy-arch',
+        title: '3. INSPECT (OPT)', sub: '/inspect', mode: '[think] / [write] · agy-arch',
         roleTag: 'Architect · agy-arch in [think] or [write] mode',
-        stepTitle: 'Zero-argument pre-commit inspection',
-        stepBody: 'In agy-arch ([think] or [write] mode), run bare /inspect to read Builder’s uncommitted diff and LAST_RESULT.md (Standards blind first, then Spec). If issues turn up, ensure [write] mode and run /send-job to fix.',
+        stepTitle: 'Optional manual pre-commit inspection',
+        stepBody: 'Manual second opinion or fallback when --no-inspect was used or auto-inspect stopped on CAP/STALL/ERROR. Run bare /inspect to review Builder’s uncommitted diff and LAST_RESULT.md (Standards blind first, then Spec). If issues turn up, ensure [write] mode and run /send-job to fix.',
         typeText: '/inspect'
       },
 
@@ -1843,28 +1853,28 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       {
         id: 'build', type: 'rect', role: 'BUILDER', modeKind: 'working',
         x: 412, y: 656, w: 220, h: 96,
-        title: '2. BUILD JOB', sub: '/build  or  /build go', mode: '[working] · agy-build',
+        title: '2. BUILD JOB', sub: '/build [go] [--no-inspect]', mode: '[working] · agy-build',
         roleTag: 'Builder · agy-build in [working] mode',
-        stepTitle: 'Build & verify the work order',
-        stepBody: 'Builder reads only the files listed in NEXT_TASK.md (auto-reading cli/refs/tdd.md when ## TDD Seams exists), builds the change, runs verification, writes LAST_RESULT.md with a worktree hash, and nudges you: "I suggest letting the Architect inspect this work (/inspect). If you want to skip inspection, just run /finish-job."',
+        stepTitle: 'Build, verify & auto-inspect (max 2 passes)',
+        stepBody: 'Builder resets .agent/INSPECT_STATE.json on a fresh run, reads only NEXT_TASK.md and its allowlist (auto-reading cli/refs/tdd.md when ## TDD Seams exists), builds and verifies, then runs bounded 2-pass auto-inspect (cli/run-inspect.js, 3rd agent: inspector) unless --no-inspect is passed. Writes LAST_RESULT.md with Worktree Hash and Inspect status.',
         typeText: '/build go'
       },
       {
         id: 'verify', type: 'diamond', role: 'BUILDER',
         cx: 720, cy: 704, rx: 62, ry: 48,
-        title: 'Tests pass?', sub: '', mode: '',
-        roleTag: 'Builder · Tab 2 · 2-Strike Guard',
-        stepTitle: 'Verify build and tests',
-        stepBody: 'On PASS, Builder writes LAST_RESULT.md and suggests letting Architect run /inspect, or running /finish-job right away to skip inspection. On 2 failures of the same error, Builder stops and writes a BLOCKED note.',
-        typeText: 'Runs ## Verify automatically'
+        title: 'Pass + Insp?', sub: '', mode: '',
+        roleTag: 'Builder · Tab 2 · 2-Strike & 2-Pass Guard',
+        stepTitle: 'Verify build and bounded auto-inspect',
+        stepBody: 'After ## Verify passes, run-inspect.js branches on exit code: 0=PASS proceeds to /finish-job; 1=FIX (pass 1) fixes reported findings and re-runs once; 3=CAP/STALL or 2=ERROR stops and surfaces .agent/LAST_INSPECT.md for human review. On 2 failures of the same error, Builder writes BLOCKED.',
+        typeText: 'Runs ## Verify + run-inspect.js'
       },
       {
         id: 'finish', type: 'rect', role: 'BUILDER', modeKind: 'working',
         x: 844, y: 656, w: 228, h: 96,
         title: '4. FINISH & CLEAR', sub: '/finish-job → /clear', mode: '[working] · agy-build',
         roleTag: 'Builder · agy-build in [working] mode',
-        stepTitle: 'Archive to COMPLETED-JOBS.md, commit & clear',
-        stepBody: 'Once /inspect looks clean (or right after /build PASS if you skip inspection), run /finish-job in Builder to guard secrets, remove the finished job from JOB-SHEET.md, append it to COMPLETED-JOBS.md (archive-only, never auto-read unless requested), commit, delete .agent/NEXT_TASK.md post-commit, and push, then run /clear in Builder. When ready for the next job, run /send-job in Tab 1.',
+        stepTitle: 'Gate LAST_INSPECT, archive, commit & clear',
+        stepBody: 'Once auto-inspect (or manual /inspect) is clean, run /finish-job in Builder to guard secrets, check matching .agent/LAST_INSPECT.md, archive the job to COMPLETED-JOBS.md, commit, delete .agent/NEXT_TASK.md and .agent/INSPECT_STATE.json post-commit, and push, then run /clear in Builder.',
         typeText: '/finish-job  →  /clear'
       },
 
@@ -1891,7 +1901,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       { id: 'e_verify_debug', d: 'M 720 656 L 720 490', lx: 720, ly: 564, pw: 132, ph: 26, label: '↑ BLOCKED (2x)' },
       { id: 'e_debug_send', d: 'M 620 444 L 588 444 L 588 328', lx: 588, ly: 368, pw: 66, ph: 24, label: 'Repack' },
       { id: 'e_verify_inspect', d: 'M 782 704 L 812 704 L 812 630 L 904 630 L 904 328', lx: 904, ly: 564, pw: 152, ph: 26, label: '↑ LAST_RESULT.md' },
-      { id: 'e_verify_finish', d: 'M 720 752 L 720 806 L 912 806 L 912 752', lx: 816, ly: 806, pw: 162, ph: 24, label: 'PASS (skip /inspect)' },
+      { id: 'e_verify_finish', d: 'M 720 752 L 720 806 L 912 806 L 912 752', lx: 816, ly: 806, pw: 162, ph: 24, label: 'Auto-inspect PASS' },
       { id: 'e_inspect_send', d: 'M 844 280 L 632 280', lx: 738, ly: 280, pw: 112, ph: 24, label: 'Issues → Fix' },
       { id: 'e_inspect_finish', d: 'M 1028 328 L 1028 656', lx: 1028, ly: 444, pw: 74, ph: 26, label: 'Clean ↓' },
       { id: 'e_build_pause', d: 'M 412 718 L 348 718 L 348 850 L 296 850', lx: 348, ly: 782, pw: 74, ph: 24, label: '"pause"' },
@@ -1983,7 +1993,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       ];
 
       const buildChips = [
-        { label: '/build [go] [--force] (auto TDD ref)', id: 'build' },
+        { label: '/build [go] [--force] [--no-inspect]', id: 'build' },
         { label: '/finish-job', id: 'finish-job' },
         { label: '/clear (every job)', id: 'finish-job' }
       ];
@@ -2326,7 +2336,10 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       { title: 'COMPLETED-JOBS.md', meta: 'ARCHIVE', desc: 'Archived completed jobs appended by /finish-job. Never auto-read unless requested.', target: '#cheatsheet' },
       { title: '.agent/RESEARCH.md', meta: 'HANDOFF', desc: 'Compact (<60-line) pre-planning research brief written by /spike.', target: '#cheatsheet' },
       { title: '.agent/NEXT_TASK.md', meta: 'HANDOFF', desc: 'Short work order written by Architect (/send-job) for Builder.', target: '#cheatsheet' },
-      { title: '.agent/LAST_RESULT.md', meta: 'HANDOFF', desc: 'Compact pass, blocked, or paused receipt from Builder.', target: '#cheatsheet' },
+      { title: '.agent/LAST_RESULT.md', meta: 'HANDOFF', desc: 'Compact pass, blocked, or paused receipt from Builder (includes Worktree Hash and Inspect status).', target: '#cheatsheet' },
+      { title: '.agent/LAST_INSPECT.md', meta: 'HANDOFF', desc: 'Latest bounded 2-pass auto-inspect report (PASS/FIX/CAP/STALL/ERROR) from cli/run-inspect.js and the blind read-only inspector agent.', target: '#cheatsheet' },
+      { title: '.agent/INSPECT_STATE.json', meta: 'HANDOFF', desc: 'Deterministic 2-pass auto-inspect counter reset on fresh /build and deleted post-commit by /finish-job.', target: '#cheatsheet' },
+      { title: '3 agents (architect, builder, inspector)', meta: 'AGENTS', desc: 'Architect (Tab 1), Builder (Tab 2), and blind read-only Inspector invoked by cli/run-inspect.js during /build.', target: '#cheatsheet' },
       { title: '.agent/STATE.md', meta: 'HANDOFF', desc: 'Architect’s saved memory across a /clear reset.', target: '#cheatsheet' }
     ];
 

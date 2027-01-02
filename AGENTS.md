@@ -3,7 +3,7 @@
 Follow `~/.gemini/MY_STYLE.md`.
 
 ## Stack & Guardrails
-- **Stack:** Pure Markdown skills/agents, zero-dependency Node.js (`cli/statusline.js`, `cli/mode-gate.js`, `cli/tool-gate.js`, `cli/worktree-hash.js`, `scripts/verify.js` — built-ins only), Windows PowerShell 5.1+ (`install.ps1`, `cli/profile-helpers.ps1`), POSIX Bash (`install.sh`, `cli/profile-helpers.sh`, LF line endings), static docs (`docs/`).
+- **Stack:** Pure Markdown skills/agents, zero-dependency Node.js (`cli/statusline.js`, `cli/mode-gate.js`, `cli/tool-gate.js`, `cli/tool-gate-policy.js`, `cli/worktree-hash.js`, `cli/run-inspect.js`, `scripts/verify.js` — built-ins only), Windows PowerShell 5.1+ (`install.ps1`, `cli/profile-helpers.ps1`), POSIX Bash (`install.sh`, `cli/profile-helpers.sh`, LF line endings), static docs (`docs/`).
 - **Zero heavy dependencies:** Never introduce npm runtime packages, bundlers, or background daemons.
 - **Vanilla `agy` isolation:** When `BREWJUNK_ROLE` is unset, `statusline.*` and `mode-gate.js` must exit silently with zero side effects.
 - **Uniform skill contract:** Every `skills/<name>/SKILL.md` keeps YAML frontmatter (`name`, `description`, `argument-hint` except `/inspect`, `disable-model-invocation: true`), one canonical 50-char ASCII banner (`=` borders, `-`-padded subtitle), and a compact fallback arg guard (`Args:`, `[ERROR]`, `Usage:`).
@@ -27,5 +27,7 @@ Follow `~/.gemini/MY_STYLE.md`.
 - `.agent/RESEARCH.md` (`< 60` lines): `/spike` brief
 - `.agent/NEXT_TASK.md` (`< 45` lines): Architect -> Builder work order + `## Read ONLY` allowlist
 - `.agent/LAST_RESULT.md` (`<= 12` lines): Builder receipt (`RUNNING`, `PASS`, `BLOCKED`, `PAUSED`)
+- `.agent/LAST_INSPECT.md`: bounded auto-inspect report (`PASS`, `FIX`, `CAP`, `STALL`, `ERROR`)
+- `.agent/INSPECT_STATE.json`: deterministic 2-pass counter (`{ job, baseCommit, attempts, lastHash }`)
 - `.agent/STATE.md` (`< 40` lines): Architect-only session checkpoint across `/clear`
 - `.agent/AUDIT_REPORT.md` & `.agent/SECURITY_AUDIT.md`: zero-token audit outputs

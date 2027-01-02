@@ -23,3 +23,4 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #19 (2027-01-02): Harden `cli/tool-gate.js`
 - [x] #20 (2027-01-02): Installer safety, relay contract fixes & doc sync
 - [x] #21 (2027-01-02): Bounded auto-inspect inside `/build` (`cli/run-inspect.js`)
+- [x] #22 (2027-01-02): Sync documentation and guides with Job #21 auto-inspect
