@@ -381,11 +381,162 @@
       color: var(--ink-muted);
     }
 
+    .flow-stage {
+      position: relative;
+      overflow: visible;
+      perspective: 760px;
+    }
+
     .flow-frame {
       border: 1px solid var(--rule);
       background: var(--paper);
       overflow-x: auto;
       -webkit-overflow-scrolling: touch;
+    }
+
+    /* Unfolding-paper speech-bubble tooltip (bound to the 13 .fc-node states) */
+    .flow-tooltip {
+      position: absolute;
+      top: 0;
+      left: 0;
+      z-index: 30;
+      width: max-content;
+      max-width: 310px;
+      padding: 12px 14px 13px;
+      border-radius: 0;
+      border: 2px solid #141311;
+      background:
+        linear-gradient(180deg, rgba(20, 19, 17, 0) 49%, rgba(20, 19, 17, 0.08) 50%, rgba(255, 255, 255, 0.35) 51%, rgba(20, 19, 17, 0) 53%),
+        #F7F3EA;
+      color: #141311;
+      box-shadow:
+        inset 0 0 0 1px rgba(20, 19, 17, 0.24),
+        inset 0 0 12px rgba(20, 19, 17, 0.08),
+        4px 4px 0 #141311;
+      pointer-events: none;
+      opacity: 0;
+      visibility: hidden;
+      transform-origin: var(--tail-x, 50%) bottom;
+      transform: rotateX(-76deg) scaleY(0.82);
+      --tail-x: 50%;
+    }
+
+    .flow-tooltip.is-below {
+      transform-origin: var(--tail-x, 50%) top;
+      transform: rotateX(76deg) scaleY(0.82);
+    }
+
+    .flow-tooltip.is-open {
+      opacity: 1;
+      visibility: visible;
+      transform: rotateX(0deg) scaleY(1);
+    }
+
+    .flow-tooltip.is-unfolding {
+      animation: paperUnfoldUp 200ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards;
+    }
+
+    .flow-tooltip.is-below.is-unfolding {
+      animation: paperUnfoldDown 200ms cubic-bezier(0.22, 1, 0.36, 1) 0ms forwards;
+    }
+
+    @keyframes paperUnfoldUp {
+      from {
+        opacity: 0.4;
+        transform: rotateX(-76deg) scaleY(0.82);
+      }
+      to {
+        opacity: 1;
+        transform: rotateX(0deg) scaleY(1);
+      }
+    }
+
+    @keyframes paperUnfoldDown {
+      from {
+        opacity: 0.4;
+        transform: rotateX(76deg) scaleY(0.82);
+      }
+      to {
+        opacity: 1;
+        transform: rotateX(0deg) scaleY(1);
+      }
+    }
+
+    .flow-tooltip::before,
+    .flow-tooltip::after {
+      content: "";
+      position: absolute;
+      left: var(--tail-x, 50%);
+      transform: translateX(-50%);
+      width: 0;
+      height: 0;
+      border-style: solid;
+      pointer-events: none;
+    }
+
+    .flow-tooltip::before {
+      bottom: -10px;
+      border-width: 10px 9px 0 9px;
+      border-color: #141311 transparent transparent transparent;
+    }
+
+    .flow-tooltip::after {
+      bottom: -7px;
+      border-width: 8px 7px 0 7px;
+      border-color: #F7F3EA transparent transparent transparent;
+    }
+
+    .flow-tooltip.is-below::before {
+      bottom: auto;
+      top: -10px;
+      border-width: 0 9px 10px 9px;
+      border-color: transparent transparent #141311 transparent;
+    }
+
+    .flow-tooltip.is-below::after {
+      bottom: auto;
+      top: -7px;
+      border-width: 0 7px 8px 7px;
+      border-color: transparent transparent #F7F3EA transparent;
+    }
+
+    .flow-tooltip-role {
+      font-family: var(--font-mono);
+      font-size: 10px;
+      font-weight: 700;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+      color: #5C5852;
+      margin-bottom: 4px;
+    }
+
+    .flow-tooltip-title {
+      font-family: var(--font-mono);
+      font-size: 12.5px;
+      font-weight: 700;
+      line-height: 1.25;
+      color: #141311;
+      margin: 0 0 6px;
+    }
+
+    .flow-tooltip-body {
+      font-size: 14.5px;
+      line-height: 1.4;
+      color: #1F1E1B;
+      margin: 0;
+    }
+
+    @media (prefers-reduced-motion: reduce) {
+      .flow-tooltip,
+      .flow-tooltip.is-below {
+        transform: none;
+      }
+      .flow-tooltip.is-unfolding,
+      .flow-tooltip.is-below.is-unfolding {
+        animation: none;
+        transform: none;
+        opacity: 1;
+      }
     }
 
     .flow-svg {
@@ -399,6 +550,12 @@
     .fc-node {
       cursor: pointer;
       transition: opacity 0.18s ease;
+      outline: none;
+    }
+
+    .fc-node:focus-visible .fc-box {
+      stroke-width: 2.6;
+      stroke-dasharray: 4 2;
     }
 
     .fc-node.is-dim { opacity: 0.56; }
@@ -544,46 +701,6 @@
 
     .fc-edge-label.is-dim { opacity: 0.56; }
 
-    /* Compact Live Step Card beneath Flowchart */
-    .step-card {
-      border: 1px solid var(--rule);
-      border-top: none;
-      background: var(--paper-alt);
-      display: grid;
-      grid-template-columns: 1fr;
-    }
-
-    @media (min-width: 860px) {
-      .step-card {
-        grid-template-columns: 260px 1fr;
-      }
-    }
-
-    .step-cell {
-      padding: 16px 18px;
-      display: flex;
-      flex-direction: column;
-      justify-content: center;
-      overflow-wrap: break-word;
-    }
-
-    .step-cell + .step-cell {
-      border-top: 1px solid var(--rule-muted);
-    }
-
-    @media (min-width: 860px) {
-      .step-cell + .step-cell {
-        border-top: none;
-        border-left: 1px solid var(--rule-muted);
-      }
-    }
-
-    .step-role-row {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-    }
-
     .mini-bust-box {
       width: 40px;
       height: 40px;
@@ -593,29 +710,6 @@
       display: inline-flex;
       align-items: center;
       justify-content: center;
-    }
-
-    .step-role-text {
-      font-family: var(--font-mono);
-      font-size: 11px;
-      font-weight: 600;
-      letter-spacing: 0.06em;
-      text-transform: uppercase;
-      line-height: 1.35;
-    }
-
-    .step-title {
-      margin: 0 0 4px;
-      font-size: 20px;
-      font-weight: 600;
-      line-height: 1.25;
-    }
-
-    .step-body {
-      margin: 0;
-      font-size: 17.5px;
-      line-height: 1.48;
-      color: var(--ink-muted);
     }
 
     /* =========================================================================
@@ -1040,15 +1134,16 @@
         </div>
         <div class="flow-meta-right">
           <span id="step-counter" style="font-weight:600; color:var(--ink);">Step 1 of 10</span>
-          <span>Click any box or use <span class="keycap">&larr;</span> <span class="keycap">&rarr;</span></span>
+          <span>Hover any stage &middot; Click or <span class="keycap">&larr;</span> <span class="keycap">&rarr;</span> to step</span>
         </div>
       </div>
 
-      <div class="flow-frame">
-        <svg id="flow-svg" class="flow-svg" viewBox="0 0 1100 950" role="img" aria-label="Interactive Architect and Builder state flowchart"></svg>
+      <div class="flow-stage" id="flow-stage">
+        <div class="flow-frame" id="flow-frame">
+          <svg id="flow-svg" class="flow-svg" viewBox="0 0 1100 950" role="group" aria-label="Interactive Architect and Builder state flowchart"></svg>
+        </div>
+        <div id="flow-tooltip" class="flow-tooltip" role="tooltip" aria-hidden="true"></div>
       </div>
-
-      <div class="step-card" id="step-card"></div>
     </section>
 
     <hr class="rule-full" />
@@ -1072,7 +1167,7 @@
 
     <footer>
       <span>BREWJUNK SKILLS v1.1</span>
-      <span>&larr; &rarr; TO STEP FLOWCHART</span>
+      <span>HOVER ANY STAGE &middot; &larr; &rarr; TO STEP FLOWCHART</span>
     </footer>
   </div>
 
@@ -1523,45 +1618,40 @@
         id: 'init', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
         x: 28, y: 58, w: 168, h: 96,
         title: 'INIT PROJECT', sub: '/init-project', mode: '[write] · agy-arch',
-        roleTag: 'Architect · agy-arch in [write] mode',
-        stepTitle: 'Bootstrap repo guides & local analyzers once',
-        stepBody: 'Step 1 on any project. Auto-detects your stack on existing repos — or asks follow-up questions on an empty folder (what you are building, stack, tests) instead of guessing — then optionally installs local checkers and writes AGENTS.md, GEMINI.md, CODEBASE_MAP.md, JOB-SHEET.md, and .jscpd.json.',
+        roleTag: 'Architect · [write]',
+        tip: 'Detects your repo stack (or asks a few setup questions on an empty folder) and writes AGENTS.md, CODEBASE_MAP.md, and JOB-SHEET.md once.',
         typeText: '/init-project'
       },
       {
         id: 'spike', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
         x: 236, y: 58, w: 172, h: 96,
         title: 'SPIKE (OPTIONAL)', sub: '/spike <topic>', mode: '[write] · agy-arch',
-        roleTag: 'Architect · agy-arch in [write] mode',
-        stepTitle: 'Verify live docs & options before planning',
-        stepBody: 'Optional pre-planning research spike. Checks local manifests if present, verifies current versions, limits, and trade-offs online, and writes a <60-line .agent/RESEARCH.md. Run /clear, then switch to [think] mode for /spec brainstorm.',
+        roleTag: 'Architect · [write]',
+        tip: 'Optional research pass that verifies current versions, limits, and trade-offs into a short .agent/RESEARCH.md before you plan.',
         typeText: '/spike <topic or question> → /clear'
       },
       {
         id: 'spec', type: 'rect', role: 'ARCHITECT', modeKind: 'think',
         x: 448, y: 58, w: 208, h: 96,
         title: 'SPEC WORKSHOP', sub: '/spec brainstorm|update', mode: '[think] · agy-arch',
-        roleTag: 'Architect · agy-arch in [think] mode',
-        stepTitle: 'Brainstorm goals & edge cases in read-only mode',
-        stepBody: 'Stay in [think] mode for /spec brainstorm <topic> (or /spec update) and chat back and forth with zero files written. Reads .agent/RESEARCH.md automatically if present.',
+        roleTag: 'Architect · [think]',
+        tip: 'Read-only brainstorming to pin down goals and edge cases with zero files touched. Reads .agent/RESEARCH.md if you ran /spike.',
         typeText: '/spec brainstorm <topic>'
       },
       {
         id: 'spec_write', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
         x: 696, y: 58, w: 168, h: 96,
         title: 'WRITE SPEC', sub: '/spec write', mode: '[write] · agy-arch',
-        roleTag: 'Architect · agy-arch in [write] mode',
-        stepTitle: 'Lock in SPEC.md',
-        stepBody: 'Tap Shift+Tab to [write] mode and run /spec write to distill the workshop into SPEC.md, then run /create-jobs (staying in [write], or after /clear).',
+        roleTag: 'Architect · [write]',
+        tip: 'Switch to [write] mode to turn the brainstorm into a locked SPEC.md you can build jobs from.',
         typeText: '/spec write'
       },
       {
         id: 'create_jobs', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
         x: 904, y: 58, w: 168, h: 96,
         title: 'CREATE JOBS', sub: '/create-jobs', mode: '[write] · agy-arch',
-        roleTag: 'Architect · agy-arch in [write] mode',
-        stepTitle: 'Generate clearly numbered JOB-SHEET.md',
-        stepBody: 'In agy-arch [write] mode, /create-jobs reads SPEC.md (plus .agent/RESEARCH.md, AGENTS.md, and CODEBASE_MAP.md if present) and writes a clearly numbered (1, 2, 3, …) [ ] checklist with Next Job #: in JOB-SHEET.md.',
+        roleTag: 'Architect · [write]',
+        tip: 'Turns SPEC.md into a numbered checklist inside JOB-SHEET.md, ready to send one small job at a time.',
         typeText: '/create-jobs'
       },
 
@@ -1570,18 +1660,16 @@
         id: 'send', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
         x: 412, y: 232, w: 220, h: 96,
         title: '1. SEND JOB', sub: '/send-job', mode: '[write] · agy-arch',
-        roleTag: 'Architect · agy-arch in [write] mode',
-        stepTitle: 'Send next job (or /send-job <job#>), inspect hunks',
-        stepBody: 'In agy-arch [write] mode, bare /send-job sends the next undone ([ ]) numbered job from JOB-SHEET.md (or pass a specific number like /send-job 132, or package an /inspect fix loop). Briefly checks live relevant code hunks and writes the <45-line .agent/NEXT_TASK.md work order.',
+        roleTag: 'Architect · [write]',
+        tip: 'Picks the next undone job from JOB-SHEET.md (or an /inspect fix), checks the relevant code, and writes the focused .agent/NEXT_TASK.md brief.',
         typeText: '/send-job'
       },
       {
         id: 'inspect', type: 'rect', role: 'ARCHITECT', modeKind: 'think',
         x: 844, y: 232, w: 228, h: 96,
         title: '3. INSPECT (OPT)', sub: '/inspect', mode: '[think] / [write] · agy-arch',
-        roleTag: 'Architect · agy-arch in [think] or [write] mode',
-        stepTitle: 'Optional manual pre-commit inspection',
-        stepBody: 'Manual second opinion or fallback when --no-inspect was used or auto-inspect stopped on CAP/STALL/ERROR. Run bare /inspect to review Builder’s uncommitted diff and LAST_RESULT.md (Standards blind first, then Spec). If issues turn up, ensure [write] mode and run /send-job to fix.',
+        roleTag: 'Architect · [think]/[write]',
+        tip: 'Manual second opinion when you passed --no-inspect or cli/run-inspect.js stopped on CAP, STALL, or ERROR. Reviews the diff blind first, then against the job brief.',
         typeText: '/inspect'
       },
 
@@ -1590,18 +1678,16 @@
         id: 'state', type: 'rect', role: 'ARCHITECT', modeKind: 'write',
         x: 60, y: 394, w: 268, h: 88,
         title: 'RESET MEMORY (~140k)', sub: '/state save → /clear → resume', mode: '[write] save · any mode resume',
-        roleTag: 'Architect · Any State · ~140k Tokens',
-        stepTitle: 'Reset Architect memory from any stage',
-        stepBody: 'Whenever Architect nears ~140k tokens — even mid-brainstorm during /spec, or during /create-jobs, /send-job, or /inspect — flip Shift+Tab to [write], run /state save -> /clear, then run /state resume in either [write] or [think] mode and pick up right where you left off.',
+        roleTag: 'Architect · Anytime',
+        tip: 'Saves a compact checkpoint when Architect nears ~140k tokens so you can /clear and resume in any mode right where you left off.',
         typeText: '/state save → /clear → /state resume'
       },
       {
         id: 'debug', type: 'rect', role: 'RESCUE', modeKind: 'rescue',
         x: 620, y: 398, w: 200, h: 92,
         title: 'RESCUE BUG', sub: '/debug last', mode: 'Fresh High tab',
-        roleTag: 'Fresh High Tab · Rescue Only',
-        stepTitle: 'Hunt the root cause from scratch',
-        stepBody: 'When Builder hits its 2-strike wall, /clear Builder and open a fresh High tab to run /debug last. Reproduce first and prove the real cause before sending the next job.',
+        roleTag: 'Rescue · Fresh High tab',
+        tip: 'When Builder hits its 2-strike wall, /clear Builder and open a fresh High tab to reproduce and prove the root cause before repacking.',
         typeText: '/debug last'
       },
 
@@ -1610,27 +1696,24 @@
         id: 'build', type: 'rect', role: 'BUILDER', modeKind: 'working',
         x: 412, y: 656, w: 220, h: 96,
         title: '2. BUILD JOB', sub: '/build [go] [--no-inspect]', mode: '[working] · agy-build',
-        roleTag: 'Builder · agy-build in [working] mode',
-        stepTitle: 'Build, verify & auto-inspect (max 2 passes)',
-        stepBody: 'Builder resets .agent/INSPECT_STATE.json on a fresh run, reads only NEXT_TASK.md and its allowlist (auto-reading cli/refs/tdd.md when ## TDD Seams exists), builds and verifies, then runs bounded 2-pass auto-inspect (cli/run-inspect.js, 3rd agent: inspector) unless --no-inspect is passed. Writes LAST_RESULT.md with Worktree Hash and Inspect status.',
+        roleTag: 'Builder · [working]',
+        tip: 'Edits only the NEXT_TASK.md allowlist, runs ## Verify, then invokes cli/run-inspect.js to run the blind read-only inspector agent (unless --no-inspect is set).',
         typeText: '/build go'
       },
       {
         id: 'verify', type: 'diamond', role: 'BUILDER',
         cx: 720, cy: 704, rx: 62, ry: 48,
-        title: 'Pass + Insp?', sub: '', mode: '',
-        roleTag: 'Builder · Tab 2 · 2-Strike & 2-Pass Guard',
-        stepTitle: 'Verify build and bounded auto-inspect',
-        stepBody: 'After ## Verify passes, run-inspect.js branches on exit code: 0=PASS proceeds to /finish-job; 1=FIX (pass 1) fixes reported findings and re-runs once; 3=CAP/STALL or 2=ERROR stops and surfaces .agent/LAST_INSPECT.md for human review. On 2 failures of the same error, Builder writes BLOCKED.',
+        title: 'Verify + run-inspect?', sub: '', mode: '',
+        roleTag: 'Builder · Gate',
+        tip: 'After ## Verify passes, cli/run-inspect.js calls the blind read-only inspector (max 2 passes): 0=PASS advances, 1=FIX loops once, 2/3=ERROR/CAP/STALL pauses for review.',
         typeText: 'Runs ## Verify + run-inspect.js'
       },
       {
         id: 'finish', type: 'rect', role: 'BUILDER', modeKind: 'working',
         x: 844, y: 656, w: 228, h: 96,
         title: '4. FINISH & CLEAR', sub: '/finish-job → /clear', mode: '[working] · agy-build',
-        roleTag: 'Builder · agy-build in [working] mode',
-        stepTitle: 'Gate LAST_INSPECT, archive, commit & clear',
-        stepBody: 'Once auto-inspect (or manual /inspect) is clean, run /finish-job in Builder to guard secrets, check matching .agent/LAST_INSPECT.md, archive the job to COMPLETED-JOBS.md, commit, delete .agent/NEXT_TASK.md and .agent/INSPECT_STATE.json post-commit, and push, then run /clear in Builder.',
+        roleTag: 'Builder · [working]',
+        tip: 'Checks the matching LAST_INSPECT.md result from cli/run-inspect.js (or manual /inspect), archives the job, commits, deletes .agent/NEXT_TASK.md, pushes, and waits for /clear.',
         typeText: '/finish-job  →  /clear'
       },
 
@@ -1639,9 +1722,8 @@
         id: 'pause', type: 'rect', role: 'BUILDER', modeKind: 'working',
         x: 72, y: 806, w: 224, h: 88,
         title: 'PAUSE MID-JOB', sub: 'Type "pause" → /clear', mode: '[working] · agy-build',
-        roleTag: 'Builder · agy-build in [working] mode',
-        stepTitle: 'Stop cleanly halfway through',
-        stepBody: 'Type "pause" anytime you need to stop early. Builder saves what is left into LAST_RESULT.md, you /clear Builder, and whenever you are ready you resume directly with /build (or /build go) in Builder.',
+        roleTag: 'Builder · [working]',
+        tip: 'Type "pause" anytime to stop cleanly. Remaining steps are saved to LAST_RESULT.md so a fresh /build picks up after /clear.',
         typeText: 'pause'
       }
     ];
@@ -1731,6 +1813,9 @@
     let activeStepIdx = 0;
     let playTimer = null;
     let roleFilter = 'ALL';
+    let hoveredNodeId = null;
+    let pinnedNodeId = null;
+    let shownTooltipNodeId = null;
 
     /* =========================================================================
        RENDER: ROLE CHIPS
@@ -1774,12 +1859,15 @@
       stopPlay();
       activeScenarioId = id;
       activeStepIdx = stepIdx;
+      const sc = getScenario();
+      pinnedNodeId = sc.steps[activeStepIdx] ? sc.steps[activeStepIdx].node : null;
       renderFlowchart();
     }
 
     function stepFlow(delta) {
       const sc = getScenario();
       activeStepIdx = (activeStepIdx + delta + sc.steps.length) % sc.steps.length;
+      pinnedNodeId = sc.steps[activeStepIdx] ? sc.steps[activeStepIdx].node : null;
       renderFlowchart();
     }
 
@@ -1789,6 +1877,7 @@
       const idx = sc.steps.findIndex(st => st.node === nodeId);
       if (idx >= 0) {
         activeStepIdx = idx;
+        pinnedNodeId = nodeId;
         renderFlowchart();
         return;
       }
@@ -1796,6 +1885,7 @@
       if (other) {
         activeScenarioId = other.id;
         activeStepIdx = other.steps.findIndex(st => st.node === nodeId);
+        pinnedNodeId = nodeId;
         renderFlowchart();
       }
     }
@@ -1804,9 +1894,12 @@
       if (playTimer) {
         stopPlay();
       } else {
+        const sc = getScenario();
+        pinnedNodeId = sc.steps[activeStepIdx] ? sc.steps[activeStepIdx].node : null;
         const btn = document.getElementById('btn-play');
         btn.classList.add('playing');
         btn.textContent = 'Pause';
+        syncFlowTooltip();
         playTimer = setInterval(() => stepFlow(1), 2400);
       }
     }
@@ -1824,6 +1917,12 @@
     }
 
     function renderFlowchart() {
+      const svgEl = document.getElementById('flow-svg');
+      const activeEl = document.activeElement;
+      const focusedNodeEl = (svgEl && activeEl && svgEl.contains(activeEl) && activeEl.closest)
+        ? activeEl.closest('.fc-node[data-node-id]')
+        : null;
+      const prevFocusedNodeId = focusedNodeEl ? focusedNodeEl.getAttribute('data-node-id') : null;
       const sc = getScenario();
       const cur = sc.steps[activeStepIdx];
       const pathNodes = new Set(sc.steps.map(s => s.node));
@@ -1870,9 +1969,10 @@
         if (n.type === 'diamond') {
           const pts = `${n.cx},${n.cy - n.ry} ${n.cx + n.rx},${n.cy} ${n.cx},${n.cy + n.ry} ${n.cx - n.rx},${n.cy}`;
           return `
-            <g class="fc-node ${stateCls}" onclick="clickFlowNode('${n.id}')">
+            <g class="fc-node ${stateCls}" data-node-id="${n.id}" tabindex="0" role="button" aria-label="${escapeHtml(n.title)}">
               <polygon class="fc-box" points="${pts}" />
-              <text class="fc-title" x="${n.cx}" y="${n.cy + 5}" text-anchor="middle">${escapeHtml(n.title)}</text>
+              <text class="fc-title" x="${n.cx}" y="${n.cy - 4}" text-anchor="middle" style="font-size:12.5px;">Verify +</text>
+              <text class="fc-title" x="${n.cx}" y="${n.cy + 13}" text-anchor="middle" style="font-size:11.5px;">run-inspect?</text>
             </g>
           `;
         }
@@ -1881,7 +1981,7 @@
         const badgeH = 20;
         const badgeY = n.y + n.h - 28;
         return `
-          <g class="fc-node ${stateCls} ${modeCls}" onclick="clickFlowNode('${n.id}')">
+          <g class="fc-node ${stateCls} ${modeCls}" data-node-id="${n.id}" tabindex="0" role="button" aria-label="${escapeHtml(n.title)}">
             <rect class="fc-box" x="${n.x}" y="${n.y}" width="${n.w}" height="${n.h}" />
             <text class="fc-title" x="${cx}" y="${n.y + 27}" text-anchor="middle">${escapeHtml(n.title)}</text>
             <text class="fc-sub" x="${cx}" y="${n.y + 50}" text-anchor="middle">${escapeHtml(n.sub)}</text>
@@ -1925,20 +2025,149 @@
         ${nodesLayer}
       `;
 
-      // Compact Live Step Card
-      const activeNode = FLOW_NODES.find(n => n.id === cur.node);
-      document.getElementById('step-card').innerHTML = `
-        <div class="step-cell">
-          <div class="step-role-row">
-            <span class="mini-bust-box">${miniBustSvg(activeNode.role, 30)}</span>
-            <span class="step-role-text">${escapeHtml(activeNode.roleTag)}</span>
-          </div>
-        </div>
-        <div class="step-cell">
-          <h3 class="step-title">${escapeHtml(activeNode.stepTitle)}</h3>
-          <p class="step-body">${escapeHtml(activeNode.stepBody)}</p>
-        </div>
-      `;
+      hoveredNodeId = null;
+      if (prevFocusedNodeId) {
+        const nextFocus = svgEl.querySelector(`.fc-node[data-node-id="${cur.node}"]`)
+          || svgEl.querySelector(`.fc-node[data-node-id="${prevFocusedNodeId}"]`);
+        if (nextFocus) nextFocus.focus({ preventScroll: true });
+      }
+      syncFlowTooltip();
+    }
+
+    function positionFlowTooltip(nodeId) {
+      const stage = document.getElementById('flow-stage');
+      const tip = document.getElementById('flow-tooltip');
+      const svg = document.getElementById('flow-svg');
+      if (!stage || !tip || !svg || !nodeId) return;
+      const nodeEl = svg.querySelector(`.fc-node[data-node-id="${nodeId}"]`);
+      if (!nodeEl) return;
+
+      const stageRect = stage.getBoundingClientRect();
+      const nodeRect = nodeEl.getBoundingClientRect();
+      const tipW = tip.offsetWidth || 280;
+      const tipH = tip.offsetHeight || 110;
+      const gap = 14;
+      const pad = 8;
+
+      const nodeCenterX = nodeRect.left - stageRect.left + nodeRect.width / 2;
+      const spaceAbove = nodeRect.top - stageRect.top;
+      const placeBelow = spaceAbove < tipH + gap + 4;
+
+      let left = nodeCenterX - tipW / 2;
+      const maxLeft = Math.max(pad, stageRect.width - tipW - pad);
+      left = Math.max(pad, Math.min(left, maxLeft));
+
+      const top = placeBelow
+        ? (nodeRect.bottom - stageRect.top + gap)
+        : (nodeRect.top - stageRect.top - tipH - gap);
+
+      const tailX = Math.max(18, Math.min(tipW - 18, nodeCenterX - left));
+      tip.classList.toggle('is-below', placeBelow);
+      tip.style.left = `${Math.round(left)}px`;
+      tip.style.top = `${Math.round(top)}px`;
+      tip.style.setProperty('--tail-x', `${Math.round(tailX)}px`);
+    }
+
+    function syncFlowTooltip() {
+      const tip = document.getElementById('flow-tooltip');
+      if (!tip) return;
+      const targetId = hoveredNodeId || pinnedNodeId;
+      if (!targetId) {
+        shownTooltipNodeId = null;
+        tip.classList.remove('is-open', 'is-unfolding');
+        tip.setAttribute('aria-hidden', 'true');
+        return;
+      }
+      const node = FLOW_NODES.find(n => n.id === targetId);
+      if (!node) return;
+
+      const changed = shownTooltipNodeId !== targetId;
+      if (changed) {
+        tip.innerHTML = `
+          <div class="flow-tooltip-role">${escapeHtml(node.roleTag)}</div>
+          <h3 class="flow-tooltip-title">${escapeHtml(node.title)}</h3>
+          <p class="flow-tooltip-body">${escapeHtml(node.tip)}</p>
+        `;
+        shownTooltipNodeId = targetId;
+      }
+
+      tip.classList.add('is-open');
+      tip.setAttribute('aria-hidden', 'false');
+      positionFlowTooltip(targetId);
+
+      if (changed) {
+        tip.classList.remove('is-unfolding');
+        void tip.offsetWidth;
+        tip.classList.add('is-unfolding');
+      }
+    }
+
+    function bindFlowTooltipEvents() {
+      const svg = document.getElementById('flow-svg');
+      const frame = document.getElementById('flow-frame');
+      if (!svg) return;
+
+      svg.addEventListener('mouseover', (e) => {
+        const nodeEl = e.target.closest('.fc-node[data-node-id]');
+        if (!nodeEl) return;
+        if (e.relatedTarget && nodeEl.contains(e.relatedTarget)) return;
+        hoveredNodeId = nodeEl.getAttribute('data-node-id');
+        syncFlowTooltip();
+      });
+
+      svg.addEventListener('mouseout', (e) => {
+        const nodeEl = e.target.closest('.fc-node[data-node-id]');
+        if (!nodeEl) return;
+        if (e.relatedTarget && nodeEl.contains(e.relatedTarget)) return;
+        hoveredNodeId = null;
+        syncFlowTooltip();
+      });
+
+      svg.addEventListener('focusin', (e) => {
+        const nodeEl = e.target.closest('.fc-node[data-node-id]');
+        if (!nodeEl) return;
+        hoveredNodeId = nodeEl.getAttribute('data-node-id');
+        syncFlowTooltip();
+      });
+
+      svg.addEventListener('focusout', (e) => {
+        const nodeEl = e.target.closest('.fc-node[data-node-id]');
+        if (!nodeEl) return;
+        if (e.relatedTarget && nodeEl.contains(e.relatedTarget)) return;
+        hoveredNodeId = null;
+        syncFlowTooltip();
+      });
+
+      svg.addEventListener('click', (e) => {
+        const nodeEl = e.target.closest('.fc-node[data-node-id]');
+        if (nodeEl) {
+          clickFlowNode(nodeEl.getAttribute('data-node-id'));
+          return;
+        }
+        pinnedNodeId = null;
+        syncFlowTooltip();
+      });
+
+      svg.addEventListener('keydown', (e) => {
+        const nodeEl = e.target.closest('.fc-node[data-node-id]');
+        if (!nodeEl) return;
+        if (e.key === 'Enter' || e.key === ' ') {
+          e.preventDefault();
+          clickFlowNode(nodeEl.getAttribute('data-node-id'));
+        }
+      });
+
+      if (frame) {
+        frame.addEventListener('scroll', () => {
+          const targetId = hoveredNodeId || pinnedNodeId;
+          if (targetId) positionFlowTooltip(targetId);
+        }, { passive: true });
+      }
+
+      window.addEventListener('resize', () => {
+        const targetId = hoveredNodeId || pinnedNodeId;
+        if (targetId) positionFlowTooltip(targetId);
+      });
     }
 
     /* =========================================================================
@@ -2104,6 +2333,9 @@
 
       if (e.key === 'Escape') {
         closeModals();
+        hoveredNodeId = null;
+        pinnedNodeId = null;
+        syncFlowTooltip();
         return;
       }
 
@@ -2128,6 +2360,7 @@
     document.getElementById('portrait-arch').innerHTML = architectPortraitSvg(138);
     document.getElementById('portrait-build').innerHTML = builderPortraitSvg(138);
     renderRoleChips();
+    bindFlowTooltipEvents();
     renderFlowchart();
     renderCommands();
   </script>

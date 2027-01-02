@@ -25,3 +25,4 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #21 (2027-01-02): Bounded auto-inspect inside `/build` (`cli/run-inspect.js`)
 - [x] #22 (2027-01-02): Sync documentation and guides with Job #21 auto-inspect
 - [x] #23 (2027-01-02): Streamline explorer page (remove Cheat Sheet, Search & Field Guide branding)
+- [x] #24 (2027-01-02): Flowchart 13-node unfolding-paper tooltips & clear `run-inspect.js`
