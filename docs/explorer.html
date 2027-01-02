@@ -473,10 +473,9 @@
       color: var(--ink-muted);
     }
 
-    .flow-stage {
+.flow-stage {
       position: relative;
       overflow: visible;
-      perspective: 760px;
     }
 
     .flow-frame {
@@ -486,7 +485,7 @@
       -webkit-overflow-scrolling: touch;
     }
 
-    /* Unfolding-paper speech-bubble tooltip (bound to the 13 .fc-node states) */
+    /* Fast projector-screen drop-down tooltip (bound to the 13 .fc-node states) */
     .flow-tooltip {
       position: absolute;
       top: 0;
@@ -499,7 +498,6 @@
       border: 2px solid #141311;
       background:
         linear-gradient(225deg, #E6DFCE 0 8px, #141311 8px 9.5px, transparent 9.5px) top right / 14px 14px no-repeat,
-        linear-gradient(180deg, rgba(20, 19, 17, 0) 49%, rgba(20, 19, 17, 0.08) 50%, rgba(255, 255, 255, 0.35) 51%, rgba(20, 19, 17, 0) 53%),
         #F7F3EA;
       color: #141311;
       box-shadow:
@@ -509,71 +507,27 @@
       pointer-events: none;
       opacity: 0;
       visibility: hidden;
-      transform-origin: var(--tail-x, 50%) bottom;
-      transform: rotateX(-88deg) scaleY(0.72);
       --tail-x: 50%;
-    }
-
-    .flow-tooltip.is-below {
-      transform-origin: var(--tail-x, 50%) top;
-      transform: rotateX(88deg) scaleY(0.72);
     }
 
     .flow-tooltip.is-open {
       opacity: 1;
       visibility: visible;
-      transform: rotateX(0deg) scaleY(1);
     }
 
-.flow-tooltip.is-unfolding {
-      animation: tooltipSlideUp 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
-    }
-
+    .flow-tooltip.is-unfolding,
     .flow-tooltip.is-below.is-unfolding {
-      animation: tooltipSlideDown 180ms cubic-bezier(0.22, 1, 0.36, 1) forwards;
+      animation: screenDrop 140ms cubic-bezier(0.16, 1, 0.3, 1) forwards;
     }
 
-    @keyframes tooltipSlideUp {
+    @keyframes screenDrop {
       from {
-        opacity: 0;
-        transform: translateY(10px);
+        clip-path: inset(-14px -24px 100% -24px);
       }
       to {
-        opacity: 1;
-        transform: translateY(0);
+        clip-path: inset(-14px -24px -25% -24px);
       }
     }
-
-    @keyframes tooltipSlideDown {
-      from {
-        opacity: 0;
-        transform: translateY(-10px);
-      }
-      to {
-        opacity: 1;
-        transform: translateY(0);
-      }
-    }
-
-    @keyframes paperUnfoldDown {
-      0% {
-        opacity: 0.5;
-        transform: rotateX(88deg) scaleY(0.72);
-      }
-      35% {
-        opacity: 1;
-        transform: rotateX(36deg) scaleY(0.92);
-      }
-      72% {
-        opacity: 1;
-        transform: rotateX(8deg) scaleY(0.99);
-      }
-      100% {
-        opacity: 1;
-        transform: rotateX(0deg) scaleY(1);
-      }
-    }
-
     .flow-tooltip::before,
     .flow-tooltip::after {
       content: "";
