@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>BREWJUNK SKILLS · Field Guide</title>
+  <title>BREWJUNK SKILLS</title>
   <style>
     /* =========================================================================
        MONOCHROME BROADSHEET TOKENS
@@ -119,21 +119,6 @@
 
     .utility-links a:hover { border-bottom-color: var(--ink); }
     .utility-sep { color: var(--rule-muted); }
-
-    .search-trigger {
-      display: inline-flex;
-      align-items: center;
-      gap: 6px;
-      border: 1px solid var(--rule);
-      padding: 4px 10px;
-      font-size: 10.5px;
-      letter-spacing: 0.12em;
-      text-transform: uppercase;
-      background: var(--paper);
-    }
-
-    .search-trigger:hover { background: var(--inv-bg); color: var(--inv-ink); }
-    .search-trigger:hover .keycap { border-color: var(--inv-ink); }
 
     .keycap {
       display: inline-block;
@@ -786,81 +771,6 @@
       text-decoration: underline;
     }
 
-    /* =========================================================================
-       6. QUICK CHEAT SHEET
-       ========================================================================= */
-    .cheat-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 32px;
-    }
-
-    @media (min-width: 840px) {
-      .cheat-grid {
-        grid-template-columns: 1fr 1fr;
-        gap: 0;
-      }
-      .cheat-col:first-child {
-        padding-right: 32px;
-        border-right: 1px solid var(--rule-muted);
-      }
-      .cheat-col:last-child {
-        padding-left: 32px;
-      }
-    }
-
-    .sub-kicker {
-      margin: 0 0 14px;
-      padding-bottom: 7px;
-      border-bottom: 1px solid var(--rule);
-      font-family: var(--font-mono);
-      font-size: 11.5px;
-      letter-spacing: 0.14em;
-      text-transform: uppercase;
-    }
-
-    .ledger-table {
-      width: 100%;
-      border-collapse: collapse;
-      font-size: 17.5px;
-    }
-
-    .ledger-table td {
-      padding: 10px 8px 10px 0;
-      border-bottom: 1px solid var(--rule-muted);
-      vertical-align: top;
-      overflow-wrap: break-word;
-    }
-
-    .ledger-table td:first-child {
-      width: 34%;
-      font-family: var(--font-mono);
-      font-size: 12.5px;
-      font-weight: 600;
-      padding-right: 14px;
-    }
-
-    .launcher-box {
-      margin-top: 22px;
-      border: 1px solid var(--rule);
-      background: var(--paper-alt);
-      padding: 12px 14px;
-      display: flex;
-      flex-wrap: wrap;
-      align-items: flex-start;
-      justify-content: space-between;
-      gap: 12px;
-    }
-
-    .launcher-box pre {
-      margin: 0;
-      font-family: var(--font-mono);
-      font-size: 12px;
-      line-height: 1.55;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-
     footer {
       margin-top: 48px;
       padding-top: 14px;
@@ -875,7 +785,7 @@
     }
 
     /* =========================================================================
-       7. MODALS (DETAIL & SEARCH)
+       5. MODAL (SKILL DETAIL)
        ========================================================================= */
     .modal-backdrop {
       position: fixed;
@@ -1016,33 +926,6 @@
     }
 
     .btn-solid:hover { background: var(--paper); color: var(--ink); }
-
-    .search-input {
-      width: 100%;
-      border: 1px solid var(--rule);
-      background: var(--paper-alt);
-      color: var(--ink);
-      padding: 10px 12px;
-      font-family: var(--font-mono);
-      font-size: 13px;
-      outline: none;
-      margin-bottom: 12px;
-    }
-
-    .search-result {
-      width: 100%;
-      text-align: left;
-      padding: 10px 8px;
-      border-bottom: 1px solid var(--rule-muted);
-      display: flex;
-      flex-wrap: wrap;
-      justify-content: space-between;
-      align-items: baseline;
-      gap: 8px 14px;
-    }
-
-    .search-result:hover { background: var(--inv-bg); color: var(--inv-ink); }
-    .search-result:hover .muted { color: var(--inv-ink); opacity: 0.85; }
   </style>
 </head>
 <body>
@@ -1072,7 +955,7 @@
       <div class="double-rule-top" aria-hidden="true"></div>
 
       <div class="utility-bar">
-        <div class="utility-left">BREWJUNK SKILLS v1.1 &middot; FIELD GUIDE</div>
+        <div class="utility-left">BREWJUNK SKILLS v1.1</div>
         <div class="utility-right">
           <nav class="utility-links" aria-label="Primary navigation">
             <a href="#roles">THE TWO ROLES</a>
@@ -1080,13 +963,7 @@
             <a href="#flowchart">FLOWCHART</a>
             <span class="utility-sep">|</span>
             <a href="#commands">COMMANDS</a>
-            <span class="utility-sep">|</span>
-            <a href="#cheatsheet">CHEAT SHEET</a>
           </nav>
-          <button type="button" class="search-trigger" onclick="openSearchModal()" aria-label="Open search">
-            <span>SEARCH</span>
-            <span class="keycap">/</span>
-          </button>
         </div>
       </div>
 
@@ -1193,116 +1070,9 @@
       <div id="commands-container"></div>
     </section>
 
-    <hr class="rule-full" />
-
-    <!-- =====================================================================
-         6. QUICK CHEAT SHEET
-         ===================================================================== -->
-    <section id="cheatsheet" class="section-block">
-      <div class="section-head-row">
-        <h2 class="section-title">QUICK CHEAT SHEET</h2>
-      </div>
-
-      <div class="cheat-grid">
-        <div class="cheat-col">
-          <h3 class="sub-kicker">BrewJunk Modes (Shift+Tab) &amp; Mode Gate</h3>
-          <table class="ledger-table">
-            <tbody>
-              <tr>
-                <td>[think]</td>
-                <td>Architect&rsquo;s read-only mode (maps Antigravity <span class="mono">plan</span>). Stay here while running <span class="mono">/spec brainstorm</span>, <span class="mono">/spec update</span>, <span class="mono">/inspect</span>, or <span class="mono">/state resume</span>.</td>
-              </tr>
-              <tr>
-                <td>[write]</td>
-                <td>Architect&rsquo;s doc &amp; relay write mode (maps <span class="mono">default</span>, <span class="mono">accept-edits</span>, or <span class="mono">auto</span> &mdash; no wrong-mode warnings). Tap <span class="mono">Shift+Tab</span> here for <span class="mono">/spike</span>, <span class="mono">/spec write</span>, <span class="mono">/create-jobs</span>, <span class="mono">/send-job</span>, <span class="mono">/inspect</span>, <span class="mono">/state save</span>, <span class="mono">/init-project</span>, or <span class="mono">/audit</span>.</td>
-              </tr>
-              <tr>
-                <td>[working]</td>
-                <td>Builder&rsquo;s single everyday mode (maps <span class="mono">accept-edits</span> or <span class="mono">auto</span>) for <span class="mono">/build [go] [--force] [--no-inspect]</span> (auto-reads <span class="mono">cli/refs/tdd.md</span> when <span class="mono">## TDD Seams</span> exists; runs bounded 2-pass auto-inspect) and <span class="mono">/finish-job</span>. If you press <span class="mono">Shift+Tab</span> by mistake, the status line nudges <span class="mono">[! switch to working]</span>.</td>
-              </tr>
-              <tr>
-                <td>Mode &amp; Tool Gates</td>
-                <td>Wrong-tab/wrong-mode commands and unsafe tool writes are blocked automatically via <span class="mono">PreInvocation</span> and <span class="mono">PreToolUse</span> hooks. <span class="mono">/debug</span> works in any tab or mode; plain <span class="mono">agy</span> stays untouched (lightweight ~95 ms no-op hook check).</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <h3 class="sub-kicker" style="margin-top:26px;">The .agent/ Handoff Folder</h3>
-          <table class="ledger-table">
-            <tbody>
-              <tr>
-                <td>.agent/RESEARCH.md</td>
-                <td>Compact (&lt;60-line) research brief written by <span class="mono">/spike</span>; read automatically by <span class="mono">/spec</span>, <span class="mono">/create-jobs</span>, and <span class="mono">/send-job</span> when present.</td>
-              </tr>
-              <tr>
-                <td>.agent/NEXT_TASK.md</td>
-                <td>Short (&lt;45-line) work order and file list sent by Architect via <span class="mono">/send-job</span>.</td>
-              </tr>
-              <tr>
-                <td>.agent/LAST_RESULT.md</td>
-                <td>Tiny pass, blocked, or paused receipt left by Builder after <span class="mono">/build</span> (includes <span class="mono">Worktree Hash:</span> and <span class="mono">Inspect:</span>).</td>
-              </tr>
-              <tr>
-                <td>.agent/LAST_INSPECT.md</td>
-                <td>Latest bounded 2-pass auto-inspect report (<span class="mono">PASS</span>, <span class="mono">FIX</span>, <span class="mono">CAP</span>, <span class="mono">STALL</span>, <span class="mono">ERROR</span>) from <span class="mono">cli/run-inspect.js</span> via the blind read-only <span class="mono">inspector</span> agent (3rd agent alongside <span class="mono">architect</span> &amp; <span class="mono">builder</span>).</td>
-              </tr>
-              <tr>
-                <td>.agent/INSPECT_STATE.json</td>
-                <td>Deterministic 2-pass auto-inspect counter (<span class="mono">job</span>, <span class="mono">baseCommit</span>, <span class="mono">attempts</span>, <span class="mono">lastHash</span>); reset on fresh <span class="mono">/build</span> and deleted post-commit by <span class="mono">/finish-job</span>.</td>
-              </tr>
-              <tr>
-                <td>.agent/STATE.md</td>
-                <td>Architect&rsquo;s saved memory checkpoint across a <span class="mono">/clear</span> reset.</td>
-              </tr>
-              <tr>
-                <td>.agent/AUDIT_REPORT.md</td>
-                <td>Ranked local cleanup findings from <span class="mono">/audit</span> (plus <span class="mono">SECURITY_AUDIT.md</span> from <span class="mono">/audit security</span>).</td>
-              </tr>
-              <tr>
-                <td>JOB-SHEET.md &amp; COMPLETED-JOBS.md</td>
-                <td>Active checklist with <span class="mono">Next Job #:</span>. Completed jobs are archived to <span class="mono">COMPLETED-JOBS.md</span> (never auto-read unless requested).</td>
-              </tr>
-            </tbody>
-          </table>
-        </div>
-
-        <div class="cheat-col">
-          <h3 class="sub-kicker">Loops &amp; When Things Go Sideways</h3>
-          <table class="ledger-table">
-            <tbody>
-              <tr>
-                <td>Inspect Fix Loop</td>
-                <td><span class="mono">/build</span> runs bounded 2-pass auto-inspect (<span class="mono">0=PASS</span>, <span class="mono">1=FIX</span> auto-fixes once, <span class="mono">3=CAP/STALL</span> or <span class="mono">2=ERROR</span> stops for review). For manual <span class="mono">/inspect</span> issues, tap <span class="mono">Shift+Tab</span> to <span class="mono">[write]</span> &rarr; <span class="mono">/send-job</span> in Tab 1 &rarr; <span class="mono">/build go</span> in Tab 2 &rarr; re-run <span class="mono">/inspect</span> until clean, then <span class="mono">/finish-job</span> and <span class="mono">/clear</span>.</td>
-              </tr>
-              <tr>
-                <td>2-Strike Stop</td>
-                <td>If the same error fails twice, Builder writes a blocked note and stops. Run <span class="mono">/clear</span> in Builder, then <span class="mono">/send-job</span> in Architect or <span class="mono">/debug last</span> in a fresh High tab.</td>
-              </tr>
-              <tr>
-                <td>~140k Memory Reset</td>
-                <td>Anytime Architect&rsquo;s chat nears ~140k tokens (even mid-brainstorm), tap <span class="mono">Shift+Tab</span> to <span class="mono">[write]</span> &rarr; <span class="mono">/state save</span> &rarr; <span class="mono">/clear</span>, then <span class="mono">/state resume</span> in <span class="mono">[write]</span> or <span class="mono">[think]</span>.</td>
-              </tr>
-              <tr>
-                <td>Mid-Job Pause</td>
-                <td>Type <span class="mono">pause</span> in Builder. It saves what is left to <span class="mono">.agent/LAST_RESULT.md</span>, you <span class="mono">/clear</span> Builder, and resume directly with <span class="mono">/build</span> (or <span class="mono">/build go</span>) in Builder.</td>
-              </tr>
-            </tbody>
-          </table>
-
-          <div class="launcher-box">
-            <pre>agy-arch   # Tab 1: &lt; ARCHITECT &gt; · gemini-4-neon-high · [think] ↔ [write]
-agy-build  # Tab 2: &lt; BUILDER &gt;   · gemini-helium-medium · [working]
-agy        # Plain CLI untouched (no badge/gate) · pass --model to override
-# Windows/Linux/macOS parity: cli/profile-helpers.ps1 &amp; cli/profile-helpers.sh
-node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, installers)</pre>
-          </div>
-        </div>
-      </div>
-    </section>
-
     <footer>
-      <span>BREWJUNK SKILLS v1.1 &middot; FIELD GUIDE</span>
-      <span>PRESS / TO SEARCH &middot; &larr; &rarr; TO STEP FLOWCHART</span>
+      <span>BREWJUNK SKILLS v1.1</span>
+      <span>&larr; &rarr; TO STEP FLOWCHART</span>
     </footer>
   </div>
 
@@ -1311,20 +1081,6 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
        ======================================================================= -->
   <div id="skill-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-labelledby="modal-title" onclick="if(event.target===this) closeModals()">
     <div class="modal-sheet" id="skill-modal-body"></div>
-  </div>
-
-  <!-- =======================================================================
-       QUICK SEARCH MODAL ('/')
-       ======================================================================= -->
-  <div id="search-modal" class="modal-backdrop" role="dialog" aria-modal="true" aria-label="Search Field Guide" onclick="if(event.target===this) closeModals()">
-    <div class="modal-sheet">
-      <div class="modal-top">
-        <h3 style="margin:0; font-weight:500; font-size:24px;">Quick Search</h3>
-        <button type="button" class="modal-close" onclick="closeModals()">ESC</button>
-      </div>
-      <input id="search-input" class="search-input" type="text" placeholder="Search commands, modes, or handoff files..." oninput="renderSearchResults()" />
-      <div id="search-results"></div>
-    </div>
   </div>
 
   <script>
@@ -2327,59 +2083,8 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       document.getElementById('flowchart').scrollIntoView({ behavior: 'smooth' });
     }
 
-    const EXTRA_SEARCH_ITEMS = [
-      { title: '[think] mode', meta: 'MODE', desc: 'Architect’s read-only mode (maps plan) for /spec brainstorm, /spec update, /inspect, and /state resume.', target: '#cheatsheet' },
-      { title: '[write] mode', meta: 'MODE', desc: 'Architect’s doc/relay write mode (maps default, accept-edits, or auto) for /spike, /spec write, /create-jobs, /send-job, /inspect, /state save, /init-project, and /audit.', target: '#cheatsheet' },
-      { title: '[working] mode', meta: 'MODE', desc: 'Builder’s single mode (maps accept-edits or auto) for /build (auto-reads cli/refs/tdd.md when ## TDD Seams exists) and /finish-job. Nudges [! switch to working] if switched away.', target: '#cheatsheet' },
-      { title: 'Mode & Tool Gates & plain agy', meta: 'GUARD', desc: 'Blocks wrong-tab/wrong-mode commands and unsafe writes automatically; /debug works anywhere and plain agy stays untouched (lightweight ~95 ms no-op hook).', target: '#cheatsheet' },
-      { title: 'JOB-SHEET.md', meta: 'PLAN', desc: 'Active numbered Builder-sized job checklist (1, 2, 3, …) with Next Job #: counter written by /create-jobs and read by /send-job.', target: '#cheatsheet' },
-      { title: 'COMPLETED-JOBS.md', meta: 'ARCHIVE', desc: 'Archived completed jobs appended by /finish-job. Never auto-read unless requested.', target: '#cheatsheet' },
-      { title: '.agent/RESEARCH.md', meta: 'HANDOFF', desc: 'Compact (<60-line) pre-planning research brief written by /spike.', target: '#cheatsheet' },
-      { title: '.agent/NEXT_TASK.md', meta: 'HANDOFF', desc: 'Short work order written by Architect (/send-job) for Builder.', target: '#cheatsheet' },
-      { title: '.agent/LAST_RESULT.md', meta: 'HANDOFF', desc: 'Compact pass, blocked, or paused receipt from Builder (includes Worktree Hash and Inspect status).', target: '#cheatsheet' },
-      { title: '.agent/LAST_INSPECT.md', meta: 'HANDOFF', desc: 'Latest bounded 2-pass auto-inspect report (PASS/FIX/CAP/STALL/ERROR) from cli/run-inspect.js and the blind read-only inspector agent.', target: '#cheatsheet' },
-      { title: '.agent/INSPECT_STATE.json', meta: 'HANDOFF', desc: 'Deterministic 2-pass auto-inspect counter reset on fresh /build and deleted post-commit by /finish-job.', target: '#cheatsheet' },
-      { title: '3 agents (architect, builder, inspector)', meta: 'AGENTS', desc: 'Architect (Tab 1), Builder (Tab 2), and blind read-only Inspector invoked by cli/run-inspect.js during /build.', target: '#cheatsheet' },
-      { title: '.agent/STATE.md', meta: 'HANDOFF', desc: 'Architect’s saved memory across a /clear reset.', target: '#cheatsheet' }
-    ];
-
-    function openSearchModal() {
-      document.getElementById('search-modal').classList.add('open');
-      const input = document.getElementById('search-input');
-      input.value = '';
-      renderSearchResults();
-      setTimeout(() => input.focus(), 30);
-    }
-
-    function renderSearchResults() {
-      const q = document.getElementById('search-input').value.trim().toLowerCase();
-      const wrap = document.getElementById('search-results');
-
-      const cmdHits = COMMANDS.filter(c =>
-        !q || c.name.toLowerCase().includes(q) || c.desc.toLowerCase().includes(q) || c.role.toLowerCase().includes(q)
-      ).map(c => `
-        <button type="button" class="search-result" onclick="closeModals(); openSkillModal('${c.id}')">
-          <span><strong class="mono">${escapeHtml(c.name)}</strong> <span class="muted" style="font-size:16px;">: ${escapeHtml(c.desc.split('.')[0])}.</span></span>
-          <span class="mono muted" style="font-size:10px;">${escapeHtml(c.role)}</span>
-        </button>
-      `);
-
-      const extraHits = EXTRA_SEARCH_ITEMS.filter(x =>
-        !q || x.title.toLowerCase().includes(q) || x.desc.toLowerCase().includes(q) || x.meta.toLowerCase().includes(q)
-      ).map(x => `
-        <button type="button" class="search-result" onclick="closeModals(); document.querySelector('${x.target}').scrollIntoView({behavior:'smooth'});">
-          <span><strong class="mono">${escapeHtml(x.title)}</strong> <span class="muted" style="font-size:16px;">: ${escapeHtml(x.desc)}</span></span>
-          <span class="mono muted" style="font-size:10px;">${escapeHtml(x.meta)}</span>
-        </button>
-      `);
-
-      const all = [...cmdHits, ...extraHits];
-      wrap.innerHTML = all.length ? all.join('') : `<p class="muted" style="padding:12px 0;">No matches found.</p>`;
-    }
-
     function closeModals() {
       document.getElementById('skill-modal').classList.remove('open');
-      document.getElementById('search-modal').classList.remove('open');
     }
 
     /* =========================================================================
@@ -2402,14 +2107,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         return;
       }
 
-      if (e.key === '/' && !isTyping) {
-        e.preventDefault();
-        openSearchModal();
-        return;
-      }
-
-      const modalOpen = document.getElementById('skill-modal').classList.contains('open') ||
-                        document.getElementById('search-modal').classList.contains('open');
+      const modalOpen = document.getElementById('skill-modal').classList.contains('open');
 
       if (!isTyping && !modalOpen) {
         if (e.key === 'ArrowRight') {
