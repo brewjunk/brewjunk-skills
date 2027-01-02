@@ -29,27 +29,40 @@ echo "=================================================="
 echo "  >> BREWJUNK SKILLS  |  Installer ($MODE)"
 echo "=================================================="
 
+backup_unmanaged_dir() {
+  local target="$1"
+  local label="$2"
+  local dst_dir name stamp bak_name bak_path suffix
+  if [[ -d "$target" && ! -L "$target" && ! -e "$target/.brewjunk-managed" ]]; then
+    dst_dir="$(dirname "$target")"
+    name="$(basename "$target")"
+    stamp="$(date +%Y%m%d-%H%M%S)"
+    bak_name="${name}.bak-${stamp}"
+    bak_path="${dst_dir}/${bak_name}"
+    suffix=2
+    while [[ -e "$bak_path" || -L "$bak_path" ]]; do
+      bak_name="${name}.bak-${stamp}-${suffix}"
+      bak_path="${dst_dir}/${bak_name}"
+      suffix=$((suffix + 1))
+    done
+    mv "$target" "$bak_path"
+    echo "  [!] Existing unmanaged ${label}${name} backed up -> ${bak_name}"
+    return 0
+  fi
+  return 1
+}
+
 install_dir_set() {
   local src_dir="$1"
   local dst_dir="$2"
   local label="$3"
-  local dir name target stamp bak_name bak_path suffix
+  local dir name target
   for dir in "$src_dir"/*/; do
     dir="${dir%/}"
     name="$(basename "$dir")"
     target="$dst_dir/$name"
-    if [[ -d "$target" && ! -L "$target" && ! -e "$target/.brewjunk-managed" ]]; then
-      stamp="$(date +%Y%m%d-%H%M%S)"
-      bak_name="${name}.bak-${stamp}"
-      bak_path="${dst_dir}/${bak_name}"
-      suffix=2
-      while [[ -e "$bak_path" || -L "$bak_path" ]]; do
-        bak_name="${name}.bak-${stamp}-${suffix}"
-        bak_path="${dst_dir}/${bak_name}"
-        suffix=$((suffix + 1))
-      done
-      mv "$target" "$bak_path"
-      echo "  [!] Existing unmanaged ${label}${name} backed up -> ${bak_name}"
+    if backup_unmanaged_dir "$target" "$label"; then
+      :
     elif [[ -L "$target" ]]; then
       rm -f "$target"
     else
@@ -79,8 +92,10 @@ if (( ${#FOUND_LEGACY[@]} > 0 )); then
   if (( CLEAN_LEGACY == 1 )); then
     for name in "${FOUND_LEGACY[@]}"; do
       target="$DST_SKILLS/$name"
-      if [[ -L "$target" ]]; then rm -f "$target"; else rm -rf "$target"; fi
-      echo "  [-] Removed legacy skill: $name"
+      if ! backup_unmanaged_dir "$target" "legacy skill "; then
+        if [[ -L "$target" ]]; then rm -f "$target"; else rm -rf "$target"; fi
+        echo "  [-] Removed legacy skill: $name"
+      fi
     done
   else
     echo "  [!] Legacy skills detected: ${FOUND_LEGACY[*]}"
@@ -159,7 +174,7 @@ const hooks = loadJson(hooksPath);
 let previousStatusLine = null;
 if (settings.statusLine && typeof settings.statusLine === "object" && !Array.isArray(settings.statusLine)) {
   const existingCmd = typeof settings.statusLine.command === "string" ? settings.statusLine.command : "";
-  if (!/brewjunk|statusline\.(js|ps1|sh)/i.test(existingCmd)) {
+  if (!/brewjunk|antigravity-cli[/\\]statusline\.(js|ps1|sh)/i.test(existingCmd)) {
     previousStatusLine = settings.statusLine;
     console.log("  [!] Existing custom statusLine saved to statusLine.previous");
   } else if (settings.statusLine.previous !== undefined && settings.statusLine.previous !== null) {
@@ -207,7 +222,7 @@ saveJson(hooksPath, hooks);
     echo "  [+] Configured brewjunk-mode-gate PreInvocation hook in $HOOKS_PATH"
     echo "  [+] Configured brewjunk-tool-gate PreToolUse hook in $HOOKS_PATH"
   else
-    echo "  [!] Warning: node not found on PATH; statusline.js and mode-gate.js require Node.js (skipped merging $SETTINGS_PATH and $HOOKS_PATH)"
+    echo "  [!] Warning: node not found on PATH; statusline.js, mode-gate.js, tool-gate.js, and worktree-hash.js require Node.js (skipped merging $SETTINGS_PATH and $HOOKS_PATH)"
   fi
 fi
 
@@ -292,7 +307,7 @@ if (( SKIP_PROFILE == 0 )); then
       tmp_rc="$(mktemp)"
       updated=0
       while IFS= read -r line || [[ -n "$line" ]]; do
-        if [[ "$line" == *"profile-helpers.sh"* && "$line" != "$SOURCE_LINE" ]]; then
+        if [[ ! "$line" =~ ^[[:space:]]*# && "$line" == *"profile-helpers.sh"* && "$line" != "$SOURCE_LINE" ]]; then
           printf '%s\n' "$SOURCE_LINE" >> "$tmp_rc"
           updated=1
         else

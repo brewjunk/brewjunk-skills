@@ -27,7 +27,7 @@ brewjunk-skills/
 │   └── verify.js               # Zero-dep 4-group verification suite (skills, syntax/LF, contracts, installers)
 ├── skills/
 │   ├── audit/SKILL.md          # /audit [dupes | lint | style | security]
-│   ├── build/SKILL.md          # /build [go] (auto-reads cli/refs/tdd.md when ## TDD Seams exists)
+│   ├── build/SKILL.md          # /build [go] [--force] (auto-reads cli/refs/tdd.md when ## TDD Seams exists)
 │   ├── create-jobs/SKILL.md    # /create-jobs [topic]
 │   ├── debug/SKILL.md          # /debug <last | <symptom>>
 │   ├── finish-job/SKILL.md     # /finish-job [check | release]
@@ -37,8 +37,8 @@ brewjunk-skills/
 │   ├── spec/SKILL.md           # /spec <brainstorm | update | write> [topic]
 │   ├── spike/SKILL.md          # /spike <topic or question>
 │   └── state/SKILL.md          # /state <save | resume>
-├── install.ps1                 # Windows installer (Junction|Copy, -CleanLegacy, -SkipStatusLine)
-├── install.sh                  # Linux/macOS installer (symlink|copy, --clean-legacy, --skip-status-line)
+├── install.ps1                 # Windows installer (Junction|Copy, -CleanLegacy, -SkipStatusLine, -SkipProfile, -ProfilePath)
+├── install.sh                  # Linux/macOS installer (symlink|copy, --clean-legacy, --skip-status-line, --skip-profile)
 ├── MY_STYLE.example.md         # Default template for ~/.gemini/MY_STYLE.md
 ├── SPEC.md                     # As-built v1.1 system specification
 ├── AGENTS.md                   # Repo guardrails & verification commands
@@ -49,10 +49,10 @@ brewjunk-skills/
 
 ## Public Entry Points & Contracts
 
-- **`install.ps1`**: `param([ValidateSet("Junction","Copy")] $Mode = "Junction", [switch]$CleanLegacy, [switch]$SkipStatusLine)`
+- **`install.ps1`**: `param([ValidateSet("Junction","Copy")] $Mode = "Junction", [switch]$CleanLegacy, [switch]$SkipStatusLine, [switch]$SkipProfile, [string]$ProfilePath = "")`
   - `Remove-TargetSafely($Path)`: reparse-point-safe removal for NTFS junctions/symlinks (including dangling junctions via `Get-Item -Force`).
   - Installs 11 skills & 2 agents (`~/.gemini/`), links/copies runtime scripts + `refs/` (Junction/Copy) to `~/.gemini/antigravity-cli/brewjunk/`, merges `settings.json` & `hooks.json` (`PreInvocation` + `PreToolUse`, preserving `statusLine.previous` and immutable `.bak`), migrates/creates `MY_STYLE.md`, ensures `.agent/` in `~/.gitignore_global` or `~/.config/git/ignore`.
-- **`install.sh`**: `./install.sh [symlink|copy] [--clean-legacy] [--skip-status-line]`
+- **`install.sh`**: `./install.sh [symlink|copy] [--clean-legacy] [--skip-status-line] [--skip-profile]`
   - Full Linux/macOS parity with `install.ps1`: links/copies 11 skills & 2 agents, links/copies runtime scripts + `refs/` (symlink/copy) to `~/.gemini/antigravity-cli/brewjunk/`, Node-merges `settings.json` & `hooks.json` (`PreInvocation` + `PreToolUse`, immutable `.bak`, unless `--skip-status-line`), removes stray `skills/README.md` with `--clean-legacy`, preserves `MY_STYLE.md`, ensures `.agent/` in global gitignore.
 - **`cli/profile-helpers.ps1`** & **`cli/profile-helpers.sh`**:
   - `agy-arch [args...]`: sets `BREWJUNK_ROLE=ARCHITECT`, `BREWJUNK_TAB_ID`, `BREWJUNK_INIT_MODE=plan`, `BREWJUNK_MODEL` (captures `--model`/`-m` or defaults to `gemini-4-neon-high`), launches `agy --agent=architect --mode=plan --model=gemini-4-neon-high` (clears all `BREWJUNK_*` on exit).

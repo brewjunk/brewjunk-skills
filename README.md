@@ -47,7 +47,7 @@ Every skill validates its arguments before reading files or running shell comman
 | `/inspect` | `/inspect` | Tab 1 (`[think]` or `[write]`) | Pre-commit blind 2-axis inspection (Standards first, then Spec) of Builder's uncommitted work + `.agent/LAST_RESULT.md`. |
 | `/state` | `/state <save \| resume>` | Tab 1 (`[write]` save; `[think]`/`[write]` resume) | Architect-only session checkpoint (`.agent/STATE.md`) usable from any stage (~140k tokens, including brainstorming) with git drift check. |
 | `/audit` | `/audit [dupes \| lint \| style \| security]` | Tab 1 (`[write]`) | Zero-token hygiene & security pre-scan (`jscpd`, native linters, secret/config triage) -> `.agent/AUDIT_REPORT.md` / `.agent/SECURITY_AUDIT.md`. |
-| `/build` | `/build [go]` | Tab 2 (`[working]`) | Stateless allowlist executor. Auto-reads `cli/refs/tdd.md` when `## TDD Seams` exists. Stops on 2 strikes or `pause`. Writes `.agent/LAST_RESULT.md` with `Worktree Hash:`. |
+| `/build` | `/build [go] [--force]` | Tab 2 (`[working]`) | Stateless allowlist executor. Auto-reads `cli/refs/tdd.md` when `## TDD Seams` exists. Stops on 2 strikes or `pause`. Writes `.agent/LAST_RESULT.md` with `Worktree Hash:`. |
 | `/finish-job` | `/finish-job [check \| release]` | Tab 2 (`[working]`) | Secret guard, smart verify (reuses fresh `PASS` receipt when hash matches), archives job from `JOB-SHEET.md` to `COMPLETED-JOBS.md` (never auto-read unless requested), Conventional Commit, push, deletes `.agent/NEXT_TASK.md`, and `/clear` reminder. |
 | `/debug` | `/debug <last \| <symptom>>` | Rescue Tab (Fresh High) | Repro-first root-cause rescue when Builder hits its 2-strike wall (`last` pulls `BLOCKED` error from `LAST_RESULT.md`). |
 

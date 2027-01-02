@@ -168,10 +168,11 @@ function parseTier(value) {
   if (typeof value !== 'string') return 0;
   const s = value.trim().toLowerCase();
   if (!s) return 0;
-  if (/(?:^|[^a-z])(xhigh|high)(?:$|[^a-z])/.test(s)) return 3;
-  if (/(?:^|[^a-z])medium(?:$|[^a-z])/.test(s)) return 2;
-  if (/(?:^|[^a-z])(low|lite)(?:$|[^a-z])/.test(s)) return 1;
-  return 0;
+  const m = s.match(/(?:^|[^a-z])(xhigh|high|medium|low|lite)(?:$|[^a-z])/);
+  if (!m) return 0;
+  if (m[1] === 'xhigh' || m[1] === 'high') return 3;
+  if (m[1] === 'medium') return 2;
+  return 1;
 }
 
 function readSuggestedModelTier(ev) {

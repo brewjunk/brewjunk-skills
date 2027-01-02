@@ -1055,6 +1055,23 @@ function checkRuntimeContracts() {
             }),
             {},
           );
+          fs.writeFileSync(
+            nextTask,
+            '## Job\n#99: test\n\n## Suggested Model\nMedium (High if tests fail)\n',
+            'utf8',
+          );
+          assert.deepStrictEqual(
+            checkBuild('accept-edits\ngemini-helium-medium\n', {
+              lastUserInput: '/build',
+            }),
+            {},
+          );
+          assert.strictEqual(
+            checkBuild('accept-edits\ngemini-helium-low\n', {
+              lastUserInput: '/build',
+            }).terminationBehavior,
+            'terminate',
+          );
         },
       );
     } finally {
@@ -1206,6 +1223,61 @@ function checkRuntimeContracts() {
       fs.rmSync(dir, { recursive: true, force: true });
     }
   });
+
+  runCheck(
+    'worktree-hash.js: honors --no-ext-diff and exports helpers without CLI output',
+    () => {
+      if (!hasCommand('git')) return 'SKIP';
+      const reqCheck = cp.spawnSync(
+        process.execPath,
+        [
+          '-e',
+          `const m = require(${JSON.stringify(hashJs)}); console.log(JSON.stringify({ docs: m.EXCLUDED_DOCS instanceof Set, specs: Array.isArray(m.EXCLUDE_PATHSPECS), fn: typeof m.isExcludedPath, spec: m.isExcludedPath('SPEC.md'), src: m.isExcludedPath('src/a.js') }));`,
+        ],
+        {
+          cwd: os.tmpdir(),
+          encoding: 'utf8',
+          env: cleanChildEnv(),
+        },
+      );
+      assert.strictEqual(
+        reqCheck.status,
+        0,
+        reqCheck.stderr || reqCheck.stdout,
+      );
+      const meta = JSON.parse(reqCheck.stdout.trim());
+      assert.deepStrictEqual(meta, {
+        docs: true,
+        specs: true,
+        fn: 'function',
+        spec: true,
+        src: false,
+      });
+
+      const repo = fs.mkdtempSync(path.join(os.tmpdir(), 'bj-wh-ext-'));
+      try {
+        runGit(repo, ['init']);
+        fs.writeFileSync(path.join(repo, 'a.txt'), 'one\n');
+        runGit(repo, ['add', 'a.txt']);
+        runGit(repo, ['commit', '-m', 'init']);
+        const hClean = runHash(repo);
+        assert.strictEqual(hClean.status, 0, hClean.stderr);
+        fs.writeFileSync(path.join(repo, 'a.txt'), 'two\n');
+        const hNormal = runHash(repo);
+        assert.strictEqual(hNormal.status, 0, hNormal.stderr);
+        runGit(repo, ['config', 'diff.external', 'nonexistent-ext-diff-tool']);
+        const hExt = runHash(repo);
+        assert.strictEqual(hExt.status, 0, hExt.stderr);
+        assert.strictEqual(
+          hExt.stdout,
+          hNormal.stdout,
+          'Expected --no-ext-diff to ignore diff.external',
+        );
+      } finally {
+        fs.rmSync(repo, { recursive: true, force: true });
+      }
+    },
+  );
 
   const toolGateJs = path.join(ROOT, 'cli', 'tool-gate.js');
   const otherCwd = os.tmpdir();
@@ -2336,10 +2408,17 @@ function checkInstallers() {
       try {
         const dstSkills = path.join(tmp, '.gemini', 'skills');
         const customDir = path.join(dstSkills, 'build');
+        const unmanagedLegacy = path.join(dstSkills, 'review');
         fs.mkdirSync(customDir, { recursive: true });
+        fs.mkdirSync(unmanagedLegacy, { recursive: true });
         fs.writeFileSync(
           path.join(customDir, 'custom.txt'),
           'user-owned\n',
+          'utf8',
+        );
+        fs.writeFileSync(
+          path.join(unmanagedLegacy, 'notes.txt'),
+          'keep-review\n',
           'utf8',
         );
         const env = cleanChildEnv({
@@ -2358,12 +2437,28 @@ function checkInstallers() {
             script,
             '-Mode',
             'Copy',
+            '-CleanLegacy',
             '-SkipStatusLine',
             '-SkipProfile',
           ],
           { env, encoding: 'utf8' },
         );
         assert.strictEqual(r.status, 0, r.stderr || r.stdout);
+        const reviewBaks = fs
+          .readdirSync(dstSkills)
+          .filter((n) => /^review\.bak-\d{8}-\d{6}(-\d+)?$/.test(n));
+        assert.strictEqual(
+          reviewBaks.length,
+          1,
+          `Expected 1 backup dir for unmanaged review/, got: ${reviewBaks.join(', ')}`,
+        );
+        assert.strictEqual(
+          fs.readFileSync(
+            path.join(dstSkills, reviewBaks[0], 'notes.txt'),
+            'utf8',
+          ),
+          'keep-review\n',
+        );
         const baks = fs
           .readdirSync(dstSkills)
           .filter((n) => /^build\.bak-\d{8}-\d{6}(-\d+)?$/.test(n));
@@ -2439,7 +2534,10 @@ function checkInstallers() {
           settingsPath,
           JSON.stringify({
             orig: 1,
-            statusLine: { type: 'command', command: 'my-custom-bar' },
+            statusLine: {
+              type: 'command',
+              command: 'bash ~/dotfiles/statusline.sh',
+            },
           }),
           'utf8',
         );
@@ -2447,7 +2545,7 @@ function checkInstallers() {
         fs.writeFileSync(xdgIgnore, '*.log\n', 'utf8');
         const utf16Bom = Buffer.from([0xff, 0xfe]);
         const utf16Body = Buffer.from(
-          '# USER UTF16 LINE\r\n. "C:\\old-location\\cli\\profile-helpers.ps1"\r\n',
+          '# USER UTF16 LINE\r\n# . "C:\\commented-out\\cli\\profile-helpers.ps1"\r\n. "C:\\old-location\\cli\\profile-helpers.ps1"\r\n',
           'utf16le',
         );
         fs.writeFileSync(profilePath, Buffer.concat([utf16Bom, utf16Body]));
@@ -2478,7 +2576,7 @@ function checkInstallers() {
         const settings1 = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
         assert.strictEqual(
           settings1.statusLine.previous?.command,
-          'my-custom-bar',
+          'bash ~/dotfiles/statusline.sh',
           'Expected custom statusLine saved to statusLine.previous',
         );
         assert.strictEqual(
@@ -2520,6 +2618,12 @@ function checkInstallers() {
         assert.ok(
           profText.includes('# USER UTF16 LINE'),
           'Expected UTF-16 user line preserved intact',
+        );
+        assert.ok(
+          profText.includes(
+            '# . "C:\\commented-out\\cli\\profile-helpers.ps1"',
+          ),
+          'Expected commented-out profile-helpers.ps1 line untouched',
         );
         assert.ok(
           !profText.includes('old-location'),
@@ -2568,7 +2672,7 @@ function checkInstallers() {
         const settings2 = JSON.parse(fs.readFileSync(settingsPath, 'utf8'));
         assert.strictEqual(
           settings2.statusLine.previous?.command,
-          'my-custom-bar',
+          'bash ~/dotfiles/statusline.sh',
           'Expected statusLine.previous preserved across reinstall',
         );
       } finally {
@@ -2645,13 +2749,18 @@ function checkInstallers() {
         'REPO="$(pwd)"',
         'TMP="$(mktemp -d /tmp/bj-sh-hm-XXXXXX)"',
         'trap "rm -rf \\"$TMP\\"" EXIT',
-        'mkdir -p "$TMP/.gemini/skills/build" "$TMP/.gemini/antigravity-cli" "$TMP/.gemini/config" "$TMP/.config/git"',
+        'mkdir -p "$TMP/.gemini/skills/build" "$TMP/.gemini/skills/review" "$TMP/.gemini/antigravity-cli" "$TMP/.gemini/config" "$TMP/.config/git"',
         'printf "user-owned\\n" > "$TMP/.gemini/skills/build/custom.txt"',
-        'printf \'{"orig":1,"statusLine":{"type":"command","command":"my-custom-bar"}}\\n\' > "$TMP/.gemini/antigravity-cli/settings.json"',
+        'printf "keep-review\\n" > "$TMP/.gemini/skills/review/notes.txt"',
+        'printf \'{"orig":1,"statusLine":{"type":"command","command":"bash ~/dotfiles/statusline.sh"}}\\n\' > "$TMP/.gemini/antigravity-cli/settings.json"',
         'printf \'{"origHook":1}\\n\' > "$TMP/.gemini/config/hooks.json"',
         'printf "*.log\\n" > "$TMP/.config/git/ignore"',
-        'printf "# USER RC LINE\\nsource \\"/old-location/cli/profile-helpers.sh\\"\\n" > "$TMP/.bashrc"',
-        'HOME="$TMP" SHELL="/bin/bash" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
+        'printf "# USER RC LINE\\n# source \\"/commented-out/cli/profile-helpers.sh\\"\\nsource \\"/old-location/cli/profile-helpers.sh\\"\\n" > "$TMP/.bashrc"',
+        'HOME="$TMP" SHELL="/bin/bash" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy --clean-legacy >/dev/null',
+        'REVIEW_BAK_COUNT="$(find "$TMP/.gemini/skills" -maxdepth 1 -type d -name "review.bak-*" | wc -l | tr -d " ")"',
+        'test "$REVIEW_BAK_COUNT" -eq 1',
+        'REVIEW_BAK_DIR="$(find "$TMP/.gemini/skills" -maxdepth 1 -type d -name "review.bak-*" | head -n 1)"',
+        'grep -q "keep-review" "$REVIEW_BAK_DIR/notes.txt"',
         'BAK_COUNT="$(find "$TMP/.gemini/skills" -maxdepth 1 -type d -name "build.bak-*" | wc -l | tr -d " ")"',
         'test "$BAK_COUNT" -eq 1',
         'BAK_DIR="$(find "$TMP/.gemini/skills" -maxdepth 1 -type d -name "build.bak-*" | head -n 1)"',
@@ -2662,13 +2771,14 @@ function checkInstallers() {
         'test ! -e "$TMP/.gitignore_global"',
         'test -z "$(GIT_CONFIG_GLOBAL="$TMP/.gitconfig" git config --global core.excludesfile 2>/dev/null || true)"',
         'grep -q "# USER RC LINE" "$TMP/.bashrc"',
+        'grep -q "# source \\"/commented-out/cli/profile-helpers.sh\\"" "$TMP/.bashrc"',
         '! grep -q "old-location" "$TMP/.bashrc"',
         'grep -q "cli/profile-helpers.sh" "$TMP/.bashrc"',
-        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const t=process.env.HOME;const s=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),"utf8"));const sb=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json.bak"),"utf8"));const hb=JSON.parse(fs.readFileSync(p.join(t,".gemini/config/hooks.json.bak"),"utf8"));if(s.statusLine?.previous?.command!=="my-custom-bar")throw new Error("Missing statusLine.previous");if(sb.orig!==1)throw new Error("Bad settings.json.bak");if(hb.origHook!==1)throw new Error("Bad hooks.json.bak");s.second=2;fs.writeFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),JSON.stringify(s),"utf8");fs.writeFileSync(p.join(t,".gemini/config/hooks.json"),JSON.stringify({origHook:2}),"utf8");\'',
+        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const t=process.env.HOME;const s=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),"utf8"));const sb=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json.bak"),"utf8"));const hb=JSON.parse(fs.readFileSync(p.join(t,".gemini/config/hooks.json.bak"),"utf8"));if(s.statusLine?.previous?.command!=="bash ~/dotfiles/statusline.sh")throw new Error("Missing statusLine.previous");if(sb.orig!==1)throw new Error("Bad settings.json.bak");if(hb.origHook!==1)throw new Error("Bad hooks.json.bak");s.second=2;fs.writeFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),JSON.stringify(s),"utf8");fs.writeFileSync(p.join(t,".gemini/config/hooks.json"),JSON.stringify({origHook:2}),"utf8");\'',
         'HOME="$TMP" SHELL="/bin/bash" GIT_CONFIG_GLOBAL="$TMP/.gitconfig" bash "$REPO/install.sh" copy >/dev/null',
         'BAK_COUNT2="$(find "$TMP/.gemini/skills" -maxdepth 1 -type d -name "build.bak-*" | wc -l | tr -d " ")"',
         'test "$BAK_COUNT2" -eq 1',
-        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const t=process.env.HOME;const s=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),"utf8"));const sb=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json.bak"),"utf8"));const hb=JSON.parse(fs.readFileSync(p.join(t,".gemini/config/hooks.json.bak"),"utf8"));if(s.statusLine?.previous?.command!=="my-custom-bar")throw new Error("Lost statusLine.previous");if(sb.orig!==1||sb.second!==undefined)throw new Error("settings.json.bak overwritten");if(hb.origHook!==1)throw new Error("hooks.json.bak overwritten");\'',
+        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const t=process.env.HOME;const s=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json"),"utf8"));const sb=JSON.parse(fs.readFileSync(p.join(t,".gemini/antigravity-cli/settings.json.bak"),"utf8"));const hb=JSON.parse(fs.readFileSync(p.join(t,".gemini/config/hooks.json.bak"),"utf8"));if(s.statusLine?.previous?.command!=="bash ~/dotfiles/statusline.sh")throw new Error("Lost statusLine.previous");if(sb.orig!==1||sb.second!==undefined)throw new Error("settings.json.bak overwritten");if(hb.origHook!==1)throw new Error("hooks.json.bak overwritten");\'',
       ].join('\n');
       const r = cp.spawnSync('bash', ['-s'], {
         cwd: ROOT,

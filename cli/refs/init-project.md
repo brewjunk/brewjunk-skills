@@ -19,12 +19,12 @@
   1. **What are you building?** (e.g., website/web app, Android/iOS app, backend API, CLI, library)
   2. **Target stack & tools:** Preferred language, framework, and package manager — or if undecided yet, offer to run `/spike <topic>` and `/spec brainstorm <topic>` first (and run `/init-project refresh` once scaffolded).
   3. **Test, build & analyzers:** Preferred test/verify commands, TDD preference, and whether to install recommended zero-token analyzers (`jscpd` + stack-native linter).
-  4. **Starter files:** Confirm writing `AGENTS.md`, `GEMINI.md`, `CODEBASE_MAP.md`, `JOB-SHEET.md` (if absent), `.jscpd.json`, and global gitignore for `.agent/` (if missing).
+  4. **Starter files:** Confirm writing `AGENTS.md`, `GEMINI.md`, `CODEBASE_MAP.md`, `JOB-SHEET.md` (if absent), and `.jscpd.json`. If `.agent/` is not globally ignored, warn the user to add `.agent/` to their global gitignore (Architect does not write outside the workspace).
 - **If existing project detected:** Present a compact **4-question summary** with detected defaults so the user can reply `ok` or override numbers:
   1. **Stack & Guardrails:** Language/framework, pinned versions, and architectural boundaries.
   2. **Test & Build Commands:** Quiet targeted single-test command + full verify command (and default TDD policy).
   3. **Zero-Token Analyzers:** Installed vs. recommended missing tools (`jscpd` + stack-native linter). Ask `Install missing tools? [Y/n]`.
-  4. **Files to Create/Update:** Confirm `AGENTS.md`, `GEMINI.md`, `CODEBASE_MAP.md`, `JOB-SHEET.md` (if absent), `.jscpd.json`, and global gitignore for `.agent/` (if missing).
+  4. **Files to Create/Update:** Confirm `AGENTS.md`, `GEMINI.md`, `CODEBASE_MAP.md`, `JOB-SHEET.md` (if absent), and `.jscpd.json`. If `.agent/` is not globally ignored, warn the user to add `.agent/` to their global gitignore (Architect does not write outside the workspace).
 
 Wait for confirmation before installing or writing anything.
 

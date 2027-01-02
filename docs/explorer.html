@@ -1628,7 +1628,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
         name: '/build',
         role: 'BUILDER',
         model: 'Gemini-Helium (Medium default) · agy-build in [working] mode',
-        syntax: '/build [go]',
+        syntax: '/build [go] [--force]',
         example: '/build go',
         flowScenario: 'normal',
         flowNode: 'build',
@@ -1983,7 +1983,7 @@ node scripts/verify.js  # zero-dep self-check (skills, syntax/LF, contracts, ins
       ];
 
       const buildChips = [
-        { label: '/build [go] (auto TDD ref)', id: 'build' },
+        { label: '/build [go] [--force] (auto TDD ref)', id: 'build' },
         { label: '/finish-job', id: 'finish-job' },
         { label: '/clear (every job)', id: 'finish-job' }
       ];

@@ -2,16 +2,6 @@
 
 Next Job #: 22
 
-- [ ] 20. Installer safety, relay contract fixes & doc sync — Stop `-CleanLegacy` deleting user skills, preserve custom `statusline.*`, fix gate/ref contradictions, and clear post-Wave-3 doc drift.
-  - **Suggested Model:** `Medium`
-  - **Target files:** `install.ps1`, `install.sh`, `cli/worktree-hash.js`, `cli/mode-gate.js`, `cli/refs/{state,send-job,init-project,inspect,create-jobs}.md`, `skills/finish-job/SKILL.md`, `agents/builder/agent.md`, `AGENTS.md`, `README.md`, `CODEBASE_MAP.md`, `docs/WORKFLOW.md`, `docs/explorer.html`, `COMPLETED-JOBS.md`, `scripts/verify.js`
-  - **Requirements:**
-    - **Installers:** Back up unmanaged real folders via `Backup-UnmanagedDir` / Bash equivalent before `-CleanLegacy` / `--clean-legacy` deletes them; tighten `statusLine` detection to match only `brewjunk` or legacy flat `antigravity-cli/statusline.(js|ps1|sh)` (preserving user `statusline.sh` in `previous`); skip commented-out lines when updating profile paths; update missing-Node warning copy to include `tool-gate.js` and `worktree-hash.js`.
-    - **CLI edge cases:** Add `--no-ext-diff --no-textconv` to `cli/worktree-hash.js` (and export exclusion constants behind a `require.main === module` guard for Job #21); pick the *first* tier keyword in `cli/mode-gate.js` `parseTier`.
-    - **Relay & ref fixes:** Remove `(Architect: also follow SPEC.md.)` from `AGENTS.md:3`; update `AGENTS.md:6,8,22` to drop deleted `statusline.{ps1,sh}` and list `tool-gate.js`/`worktree-hash.js`/`biome check cli/ scripts/`/`cli/profile-helpers.sh`; state in `send-job.md` that Architect edits `SPEC.md` itself (never delegates to Builder) and remove `git stash -u` from Architect; exclude `TASKS.md` and remove stale `Shift+Tab to [write]` in `inspect.md`; preserve `Next Job #:` in `finish-job` / `builder/agent.md` and let `create-jobs.md` fall back to `COMPLETED-JOBS.md` only if `Next Job #:` is absent; reconcile `git diff --cached --name-only` in `finish-job`; backfill `#10` and `#11` in `COMPLETED-JOBS.md`; fix remaining doc drift from `.agent/OPUS_PASS2_REVIEW.md` section 1.3. (Architect edits `SPEC.md` directly.)
-  - **TDD Seams:** Isolated installer tests proving an unmanaged `review` skill survives `-CleanLegacy` / `--clean-legacy` as a `.bak-*` backup and a custom `bash ~/dotfiles/statusline.sh` lands in `statusLine.previous`; `worktree-hash.js` `--no-ext-diff`; `mode-gate.js` `Medium (High if ...)` allows Medium.
-  - **Verify:** `node scripts/verify.js` + `biome check cli/ scripts/`.
-
 - [ ] 21. Bounded auto-inspect inside `/build` (`cli/run-inspect.js`) — Automatic blind inspection and max-2-pass fix loop inside Tab 2 (`/build`), stopping for human `/finish-job`.
   - **Prerequisite (Human):** Run the live probe in `.agent/OPUS_PASS2_REVIEW.md` section 4 PLUS one 45-second `run_command` wait check inside `agy-build`, and record results in `.agent/RESEARCH.md`.
   - **Suggested Model:** `High`

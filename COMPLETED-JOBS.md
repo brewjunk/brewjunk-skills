@@ -11,6 +11,8 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #7: Live `/build` thinking-level match check & doc sync
 - [x] #8: Harden job closeout & missing-brief guardrails
 - [x] #9: Installer deduplication, CLI helper refactor & style cleanup
+- [x] #10 (2027-01-02): Isolate `verify.js` env, fix Git Bash path check, use `node:` imports, add `biome.json` (`deabb54`)
+- [x] #11 (2027-01-02): Add `cli/worktree-hash.js` and canonical `brewjunk/` install path (`b241327`)
 - [x] #12 (2027-01-02): Harden relay job identity, `RUNNING` lock lifecycle, hash-verified `PASS` reuse & workflow recovery
 - [x] #13 (2027-01-02): Atomic statusline.js IPC, thinking_level preservation, stale temp cleanup & delete unused shell statuslines
 - [x] #14 (2027-01-02): Build PreToolUse enforcement gate (`cli/tool-gate.js`) with Architect allowlist, `[think]` lockdown, Git/shell-mutator block & unbypassable secret scanner
@@ -19,3 +21,4 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #17 (2027-01-02): Harden install.ps1 & install.sh and add Junction/symlink/-CleanLegacy tests to scripts/verify.js
 - [x] #18 (2027-01-02): Sync SPEC.md, CODEBASE_MAP.md, README.md, docs/WORKFLOW.md & docs/explorer.html
 - [x] #19 (2027-01-02): Harden `cli/tool-gate.js`
+- [x] #20 (2027-01-02): Installer safety, relay contract fixes & doc sync

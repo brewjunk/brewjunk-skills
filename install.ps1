@@ -99,8 +99,11 @@ $foundLegacy = $legacy | Where-Object { $null -ne (Get-Item -LiteralPath (Join-P
 if ($foundLegacy) {
     if ($CleanLegacy) {
         foreach ($name in $foundLegacy) {
-            Remove-TargetSafely (Join-Path $dstSkills $name)
-            Write-Host "  [-] Removed legacy skill: $name" -ForegroundColor Yellow
+            $legacySkillPath = Join-Path $dstSkills $name
+            if (-not (Backup-UnmanagedDir -Path $legacySkillPath -Label "legacy skill ")) {
+                Remove-TargetSafely $legacySkillPath
+                Write-Host "  [-] Removed legacy skill: $name" -ForegroundColor Yellow
+            }
         }
     } else {
         Write-Host "  [!] Legacy skills detected: $($foundLegacy -join ', ')" -ForegroundColor Yellow
@@ -136,7 +139,7 @@ foreach ($legacyFile in @("statusline.js", "mode-gate.js", "statusline.ps1", "st
 
 if (-not $SkipStatusLine) {
     if (-not (Get-Command node -ErrorAction SilentlyContinue)) {
-        Write-Host "  [!] Warning: node not found on PATH; statusline.js and mode-gate.js require Node.js at runtime." -ForegroundColor Yellow
+        Write-Host "  [!] Warning: node not found on PATH; statusline.js, mode-gate.js, tool-gate.js, and worktree-hash.js require Node.js at runtime." -ForegroundColor Yellow
     }
 
     $statusJsDst  = Join-Path $brewjunkCliDir "statusline.js"
@@ -163,7 +166,7 @@ if (-not $SkipStatusLine) {
         $isObj = ($existingSL -is [PSCustomObject]) -or ($existingSL -is [System.Collections.IDictionary])
         if ($isObj) {
             $existingCmd = if ($existingSL -is [System.Collections.IDictionary]) { [string]$existingSL["command"] } else { [string]$existingSL.command }
-            if ($existingCmd -notmatch 'brewjunk|statusline\.(js|ps1|sh)') {
+            if ($existingCmd -notmatch 'brewjunk|antigravity-cli[/\\]statusline\.(js|ps1|sh)') {
                 $prevStatusLine = $existingSL
                 Write-Host "  [!] Existing custom statusLine saved to statusLine.previous" -ForegroundColor Yellow
             } elseif ($existingSL -is [System.Collections.IDictionary] -and $existingSL.Contains("previous") -and $null -ne $existingSL["previous"]) {
@@ -335,7 +338,7 @@ if (-not $SkipProfile) {
             $parts = [regex]::Split($profileContent, '(\r?\n)')
             $updated = $false
             for ($i = 0; $i -lt $parts.Length; $i += 2) {
-                if ($parts[$i] -match 'profile-helpers\.ps1' -and $parts[$i].Trim() -ne $dotSourceLine) {
+                if ($parts[$i].TrimStart() -notmatch '^#' -and $parts[$i] -match 'profile-helpers\.ps1' -and $parts[$i].Trim() -ne $dotSourceLine) {
                     $parts[$i] = $dotSourceLine
                     $updated = $true
                 }

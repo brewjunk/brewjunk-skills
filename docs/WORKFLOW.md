@@ -20,7 +20,7 @@
 
 - `.agent/RESEARCH.md` (`< 60` lines): Optional pre-planning research brief from `/spike` (auto-read by `/spec`, `/create-jobs`, and `/send-job`).
 - `.agent/NEXT_TASK.md` (`< 45` lines): Architect -> Builder work order + strict `Read ONLY` allowlist.
-- `.agent/LAST_RESULT.md` (`<= 12` lines): Builder -> Architect status receipt (`PASS`, `BLOCKED`, `PAUSED`).
+- `.agent/LAST_RESULT.md` (`<= 12` lines): Builder -> Architect status receipt (`RUNNING`, `PASS`, `BLOCKED`, `PAUSED`).
 - `.agent/STATE.md` (`< 40` lines): Architect-only session checkpoint across `/clear`.
 - `.agent/AUDIT_REPORT.md`: Tiered zero-token hygiene findings from `/audit`.
 - `.agent/SECURITY_AUDIT.md`: Severity-ranked redacted findings from `/audit security`.
@@ -38,7 +38,7 @@
 5. **Send Job** *(in `agy-arch in [write] mode`)*:
    Run `/send-job` to send the next undone (`[ ]`) job from `JOB-SHEET.md` (or `/send-job <job#>` such as `/send-job 132` for a specific numbered job), briefly inspect only live relevant code hunks, and write the `< 45`-line `.agent/NEXT_TASK.md` work order.
 6. **Build** *(run `agy-build in [working] mode`)*:
-   Run `/build` (or `/build go`). Builder checks for an active `.agent/NEXT_TASK.md` (missing-brief guard) and verifies thinking-level match (`🟢`/`🟡`/`⚪`), auto-reads `~/.gemini/antigravity-cli/brewjunk/refs/tdd.md` when `## TDD Seams` exists, then implements, verifies, writes `.agent/LAST_RESULT.md` with `Worktree Hash:`, and suggests running `/inspect` in Architect (or `/finish-job` if you want to skip inspection).
+   Run `/build` (or `/build go`; add `--force` to override a model-tier mismatch). `cli/mode-gate.js` checks role, mode, args, and `Suggested Model` vs. active tier before execution. Builder checks for an active `.agent/NEXT_TASK.md` (missing-brief guard), auto-reads `~/.gemini/antigravity-cli/brewjunk/refs/tdd.md` when `## TDD Seams` exists, then implements, verifies, writes `.agent/LAST_RESULT.md` with `Worktree Hash:`, and suggests running `/inspect` in Architect (or `/finish-job` if you want to skip inspection).
 7. **Pre-Commit Inspect** *(optional, in `agy-arch in [think]` or `[write]` mode)*:
    Run `/inspect` to inspect Builder's uncommitted changes and `.agent/LAST_RESULT.md` blind (Standards first, then Spec).
    - **If issues found:** Ensure `agy-arch` is in `[write]` mode, run `/send-job`, run `/build go` in Builder, and re-run `/inspect`.

@@ -7,7 +7,7 @@ Single-thread only. Run `/clear` before `/inspect` for strict blindness. Read-on
 - Read `.agent/LAST_RESULT.md` (if present).
 - Run `git status -sb`, `git diff --stat` (staged + unstaged), and `git ls-files --others --exclude-standard`.
 - If nothing changed and no untracked source files exist, stop and say so.
-- Read `git diff -- . ':(exclude)SPEC.md' ':(exclude)JOB-SHEET.md' ':(exclude)COMPLETED-JOBS.md'` (both `--cached` and unstaged) plus any untracked source files once. **Do NOT read `.agent/NEXT_TASK.md` or `SPEC.md` yet.**
+- Read `git diff -- . ':(exclude)SPEC.md' ':(exclude)JOB-SHEET.md' ':(exclude)COMPLETED-JOBS.md' ':(exclude)TASKS.md'` (both `--cached` and unstaged) plus any untracked source files once. **Do NOT read `.agent/NEXT_TASK.md` or `SPEC.md` yet.**
 
 ## Step 2: Pass 1 — `## Standards` (Blind — Before Reading Spec)
 
@@ -30,4 +30,4 @@ Never merge or cross-rank axes. End with:
 - **Spec:** `<count>` findings (worst: `<item or none>`)
 - **Decision:**
   - If clean: `Looks solid -- run /finish-job in Builder, then /clear.`
-  - If issues found: `Issues found -- Shift+Tab to [write] and run /send-job to send a fix to Builder.`
+  - If issues found: `Issues found -- run /send-job (in [write] mode) to send a fix to Builder.`
