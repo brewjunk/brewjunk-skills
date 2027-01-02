@@ -18,3 +18,4 @@ Archived completed jobs (never auto-read unless explicitly requested).
 - [x] #16 (2027-01-02): Consolidate to 11 skills, fix instruction contradictions & apply Architect-only lazy-ref token diet
 - [x] #17 (2027-01-02): Harden install.ps1 & install.sh and add Junction/symlink/-CleanLegacy tests to scripts/verify.js
 - [x] #18 (2027-01-02): Sync SPEC.md, CODEBASE_MAP.md, README.md, docs/WORKFLOW.md & docs/explorer.html
+- [x] #19 (2027-01-02): Harden `cli/tool-gate.js`

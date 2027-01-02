@@ -1362,6 +1362,84 @@ function checkRuntimeContracts() {
   );
 
   runCheck(
+    'tool-gate-shell.js: splitSegments, parseCommandTokens envVars, parseGitInvocation globalFlags',
+    () => {
+      const shell = require(path.join(ROOT, 'cli', 'tool-gate-shell.js'));
+      assert.deepStrictEqual(
+        shell.splitSegments('git status & git restore .'),
+        ['git status', 'git restore .'],
+      );
+      assert.deepStrictEqual(
+        shell.splitSegments('if ($true) { git commit -m x }'),
+        ['if', '$true', 'git commit -m x'],
+      );
+      assert.deepStrictEqual(
+        shell.splitSegments('git status 2>&1; cmd &>/dev/null && echo ok'),
+        ['git status 2>&1', 'cmd &>/dev/null', 'echo ok'],
+      );
+      const tok = shell.parseCommandTokens(
+        'GIT_PAGER=cat PAGER=less EDITOR=vi git diff',
+      );
+      assert.strictEqual(tok.cmd, 'git');
+      assert.deepStrictEqual(tok.envVars, [
+        'GIT_PAGER=cat',
+        'PAGER=less',
+        'EDITOR=vi',
+      ]);
+      const gitInv = shell.parseGitInvocation([
+        '-C',
+        'repo',
+        '--no-pager',
+        '--git-dir=.git',
+        'status',
+      ]);
+      assert.strictEqual(gitInv.subcmd, 'status');
+      assert.deepStrictEqual(gitInv.gitDirs, ['repo']);
+      assert.deepStrictEqual(gitInv.globalFlags, [
+        '-C',
+        '--no-pager',
+        '--git-dir=.git',
+      ]);
+    },
+  );
+
+  runCheck(
+    'tool-gate.js: manage_task send_input denied for Architect & Builder, allowed for status/vanilla',
+    () => {
+      const taskCall = (args, role) =>
+        parseDecision(
+          runToolGate(
+            { cwd: ROOT, toolCall: { name: 'manage_task', args } },
+            { BREWJUNK_ROLE: role },
+          ),
+        );
+      assert.strictEqual(
+        taskCall({ Action: 'send_input', TaskId: '1', Input: 'x' }, 'ARCHITECT')
+          .decision,
+        'deny',
+      );
+      assert.strictEqual(
+        taskCall({ action: 'send_input', TaskId: '1', Input: 'x' }, 'BUILDER')
+          .decision,
+        'deny',
+      );
+      assert.strictEqual(
+        taskCall({ Action: 'status', TaskId: '1' }, 'ARCHITECT').decision,
+        'allow',
+      );
+      assert.strictEqual(
+        taskCall({ Action: 'list' }, 'BUILDER').decision,
+        'allow',
+      );
+      assert.strictEqual(
+        taskCall({ Action: 'send_input', TaskId: '1', Input: 'x' }, undefined)
+          .decision,
+        'allow',
+      );
+    },
+  );
+
+  runCheck(
     'tool-gate.js: Architect run_command blocks Git/shell mutators and allows read-only commands',
     () => {
       const cmdCall = (cmdLine) =>
@@ -1379,9 +1457,31 @@ function checkRuntimeContracts() {
         'git commit -m "x"',
         'git -C . add a.txt',
         'git -c core.autocrlf=false push',
+        'git -c core.pager=sh log',
         'git --git-dir=.git reset --hard',
+        'git --git-dir=.git status',
+        'git restore .',
+        'git apply patch.diff',
+        'git pull',
         'git branch -D feature',
         'git branch -m old new',
+        'git branch -f main HEAD',
+        'git branch new-branch',
+        'git tag v1.0',
+        'git stash pop',
+        'git worktree add ../wt',
+        'git reflog expire --all',
+        'git remote add origin https://example.com/r.git',
+        'git config user.name evil',
+        'git config --global core.excludesfile ~/.gitignore_global',
+        'git diff --output=cli/x.js',
+        'git diff --ext-diff',
+        'git diff -O orderfile',
+        'git grep --open-files-in-pager=sh foo',
+        'GIT_PAGER=sh git diff',
+        'PAGER=sh git log',
+        'EDITOR=sh git status',
+        'git status & git restore .',
         'echo hi > out.txt',
         'echo hi >> out.txt',
         'ls | tee out.txt',
@@ -1391,17 +1491,48 @@ function checkRuntimeContracts() {
         'Add-Content foo.txt "x"',
         'Clear-Content foo.txt',
         'New-Item foo.txt',
+        'New-Item -Path . -Name SPEC.md',
         'Remove-Item foo.txt',
+        'Remove-Item .agent/../SPEC.md',
+        'rm .agent/STATE.md foo.txt',
         'Move-Item a b',
         'Copy-Item a b',
         'Rename-Item a b',
         'rm foo.txt',
+        'del foo.txt',
+        'copy a.txt b.txt',
+        'mkdir foo',
         'mv a.txt b.txt',
         'cp a.txt b.txt',
+        'bash -c "echo 1"',
+        'powershell -Command "ls"',
+        'cmd /c dir',
+        'iex "ls"',
+        'xargs rm',
+        'Start-Process notepad',
+        'Start-Job { ls }',
+        'nohup ls',
+        'time ls',
+        '[IO.File]::WriteAllText("a.txt", "b")',
+        '[System.IO.File]::Delete("a.txt")',
+        'curl -o out.txt https://example.com',
+        'find . -delete',
+        'find . -exec rm {} +',
+        'npx biome check --write cli/',
+        'eslint --fix .',
+        'biome check --apply .',
+        'biome check --unsafe .',
+        'Invoke-WebRequest https://example.com -OutFile a.txt',
+        'node evil.js',
         'node -e "console.log(1)"',
         'node --eval "console.log(1)"',
+        'npx tsx evil.ts',
+        'npm audit fix',
+        'npm install lodash',
         'python -c "print(1)"',
         'python3 -c "print(1)"',
+        'python script.py',
+        'gh pr merge 1',
         'ls | ForEach-Object { Remove-Item $_ }',
       ]) {
         assert.strictEqual(
@@ -1413,8 +1544,44 @@ function checkRuntimeContracts() {
 
       for (const allowed of [
         'git status',
-        'git -C . diff --stat',
+        'git -C . --no-pager --no-optional-locks diff --stat',
+        'git -C. log -n 5',
         'git branch -a',
+        'git branch --list "feat/*"',
+        'git tag --sort=-creatordate',
+        'git tag -l "v*"',
+        'git stash list',
+        'git stash show -p',
+        'git worktree list',
+        'git reflog show -n 5',
+        'git remote -v',
+        'git remote get-url origin',
+        'git config --get user.name',
+        'git config --list',
+        'git config --global core.excludesfile',
+        'git --version',
+        'Remove-Item .agent/STATE.md',
+        'Remove-Item -Force -LiteralPath .agent/STATE.md',
+        'rm -f .agent/STATE.md',
+        'mkdir .agent',
+        'New-Item -ItemType Directory -Force -Path .agent',
+        'New-Item -Path . -Name .agent',
+        'node "$HOME/.gemini/antigravity-cli/brewjunk/worktree-hash.js"',
+        'node --check cli/tool-gate.js',
+        'node --version',
+        'npx jscpd .',
+        'npx biome check cli/',
+        'npx @biomejs/biome check cli/',
+        'npx knip',
+        'npx eslint .',
+        'npx oxlint .',
+        'npm audit',
+        'npm audit --json',
+        'npm install -g jscpd',
+        'ruff check .',
+        'cargo clippy',
+        './gradlew lintDebug',
+        'gh pr view 1',
         'dir 2>$null',
         'dir 2>NUL',
         'ls 2>/dev/null',
@@ -1428,10 +1595,11 @@ function checkRuntimeContracts() {
         "git grep '< ARCHITECT >'",
         "Select-String -Pattern 'Remove-Item' install.ps1",
       ]) {
+        const res = cmdCall(allowed);
         assert.strictEqual(
-          cmdCall(allowed).decision,
+          res.decision,
           'allow',
-          `Expected Architect run_command to allow: ${allowed}`,
+          `Expected Architect run_command to allow: ${allowed} (got: ${res.reason})`,
         );
       }
     },
@@ -1490,13 +1658,54 @@ function checkRuntimeContracts() {
           'git push --force',
           'git push -f origin main',
           'git push --force-with-lease',
+          'git push origin +main',
+          'git push origin +HEAD:main',
+          'git push origin :feature',
+          'git push --mirror',
+          'git push --delete origin feat',
+          'git push -d origin feat',
+          'git push --prune origin',
+          'git --git-dir=.git push origin main',
           'git add . && git commit -m "x"',
           'git add a.txt; git commit -m "x"',
           'git add a.txt || git commit -m "x"',
           'git add a.txt\ngit commit -m "x"',
+          'git stage a.txt && git commit -m "x"',
+          'git add a.txt & git commit -m "x"',
+          'if ($true) { git commit -am x }',
+          'if ($true) { git commit -m x }',
+          'cd other; git commit -m "x"',
+          'bash -c "git add .; git commit -m x"',
+          'powershell -Command "git commit -m x"',
+          'cmd /c "git push --force"',
+          'xargs -I{} git commit -m {}',
+          'git --git-dir=.git commit -m "x"',
+          'git -c user.name=x commit -m "x"',
+          'GIT_DIR=/tmp/.git git commit -m "x"',
           'git commit -a -m "x"',
           'git commit --all -m "x"',
           'git commit -am "x"',
+          'git commit ok.js -m "x"',
+          'git commit -m "x" ok.js',
+          'git commit -m "x" -- ok.js',
+          'git commit -o ok.js -m "x"',
+          'git commit -i ok.js -m "x"',
+          'git commit -p -m "x"',
+          'git commit --pathspec-from-file=list.txt -m "x"',
+          'git commit --no-verify -m "x"',
+          'echo hi > SPEC.md',
+          'echo hi >> .agent/STATE.md',
+          'Set-Content SPEC.md "x"',
+          'Set-Content -Path .agent/STATE.md -Value "x"',
+          'echo x | Out-File SPEC.md',
+          'Add-Content SPEC.md "x"',
+          'echo x | tee .agent/STATE.md',
+          'mv tmp.md SPEC.md',
+          'mv SPEC.md tmp.md',
+          'cp tmp.md SPEC.md',
+          'rm SPEC.md',
+          'rm .agent/STATE.md',
+          'Remove-Item .agent/STATE.md',
         ]) {
           assert.strictEqual(
             cmdCall(denied).decision,
@@ -1507,11 +1716,32 @@ function checkRuntimeContracts() {
 
         fs.writeFileSync(path.join(repo, 'ok.js'), 'const a = 1;\n', 'utf8');
         runGit(repo, ['add', 'ok.js']);
-        assert.strictEqual(
-          cmdCall('git commit -m "add clean file"').decision,
-          'allow',
-        );
-        assert.strictEqual(cmdCall('git commit -m -a').decision, 'allow');
+        for (const allowed of [
+          'git commit -m "add clean file"',
+          'git commit -m -a',
+          'git commit -m "add clean file" 2>&1',
+          'git commit --amend --no-edit',
+          'git commit -q -v -s -S -m "signed" --author "A <a@b>" --date "now" --trailer "Co: B" --allow-empty',
+          'git commit -F msg.txt',
+          'git status && git commit -m "x"',
+          'git commit -m "x"; git push',
+          'git commit -m "x" && git push -u origin main',
+          'git push origin main:main',
+          'rm .agent/NEXT_TASK.md',
+          'Remove-Item .agent/NEXT_TASK.md',
+          'Get-Content SPEC.md',
+          'echo "hello > SPEC.md"',
+          'echo hi > .agent/LAST_RESULT.md',
+          'cp SPEC.md backup.md',
+          'bash -n install.sh',
+        ]) {
+          const res = cmdCall(allowed);
+          assert.strictEqual(
+            res.decision,
+            'allow',
+            `Expected Builder run_command to allow: ${allowed} (got: ${res.reason})`,
+          );
+        }
       } finally {
         fs.rmSync(repo, { recursive: true, force: true });
       }
@@ -1591,6 +1821,128 @@ function checkRuntimeContracts() {
           `Expected file:line in attached git -C deny reason, got: ${resAttachedDashC.reason}`,
         );
         assert.ok(!String(resAttachedDashC.reason || '').includes(ghToken));
+
+        runGit(repo, ['reset', '--', 'cfg.js']);
+
+        for (const badName of [
+          '.env',
+          '.env.local',
+          'app.jks',
+          'release.keystore',
+          'cert.p12',
+          'cert.pfx',
+          'id_rsa',
+          'id_ed25519',
+          'id_ecdsa',
+        ]) {
+          fs.writeFileSync(path.join(repo, badName), 'safe-content\n', 'utf8');
+          runGit(repo, ['add', badName]);
+          assert.strictEqual(
+            cmdCall('git commit -m "bad file"').decision,
+            'deny',
+            `Expected filename deny for ${badName}`,
+          );
+          runGit(repo, ['reset', '--', badName]);
+        }
+        for (const okName of [
+          '.env.example',
+          '.env.sample',
+          '.env.template',
+          'id_rsa.pub',
+        ]) {
+          fs.writeFileSync(path.join(repo, okName), 'FOO=bar\n', 'utf8');
+          runGit(repo, ['add', okName]);
+          assert.strictEqual(
+            cmdCall('git commit -m "template"').decision,
+            'allow',
+            `Expected filename allow for ${okName}`,
+          );
+          runGit(repo, ['reset', '--', okName]);
+        }
+
+        const secPayloads = [
+          [
+            'anth.js',
+            `const k = "sk-ant-${'api03-1234567890abcdef1234567890'}";\n`,
+          ],
+          ['gl.js', `const k = "glpat-${'1234567890abcdef1234'}";\n`],
+          [
+            'aws.ini',
+            `aws_secret_access_key = ${'wJalrXUtnFEMI/K7MDENG/bPxRfiCYEXAMPLEKEY'}\n`,
+          ],
+          ['cfg.json', `{"pass${'word'}": "${'supersecret123'}"}\n`],
+          ['oauth.js', `const client_${'secret'} = "${'supersecret123'}";\n`],
+        ];
+        for (const [fname, content] of secPayloads) {
+          fs.writeFileSync(path.join(repo, fname), content, 'utf8');
+          runGit(repo, ['add', fname]);
+          assert.strictEqual(
+            cmdCall('git commit -m "sec"').decision,
+            'deny',
+            `Expected secret deny for ${fname}`,
+          );
+          runGit(repo, ['reset', '--', fname]);
+        }
+
+        const u16 = Buffer.concat([
+          Buffer.from([0xff, 0xfe]),
+          Buffer.from(`const k = "${fakeAws}";\n`, 'utf16le'),
+        ]);
+        fs.writeFileSync(path.join(repo, 'utf16.txt'), u16);
+        runGit(repo, ['add', 'utf16.txt']);
+        assert.strictEqual(
+          cmdCall('git commit -m "u16"').decision,
+          'deny',
+          'Expected UTF-16LE NUL secret deny',
+        );
+        runGit(repo, ['reset', '--', 'utf16.txt']);
+
+        fs.writeFileSync(path.join(repo, '.gitattributes'), '*.dat -diff\n');
+        fs.writeFileSync(path.join(repo, 'raw.dat'), `k="${fakeAws}"\n`);
+        runGit(repo, ['add', '.gitattributes', 'raw.dat']);
+        assert.strictEqual(
+          cmdCall('git commit -m "nodiff"').decision,
+          'deny',
+          'Expected -diff attribute secret deny',
+        );
+        runGit(repo, ['reset', '--', '.gitattributes', 'raw.dat']);
+
+        fs.mkdirSync(path.join(repo, 'tests'), { recursive: true });
+        fs.writeFileSync(
+          path.join(repo, 'tests', 'auth.test.js'),
+          `const pass${'word'} = "${'correct-horse'}";\n`,
+          'utf8',
+        );
+        runGit(repo, ['add', 'tests/auth.test.js']);
+        assert.strictEqual(
+          cmdCall('git commit -m "test fixture"').decision,
+          'allow',
+          'Expected test path exemption for generic credential',
+        );
+        fs.writeFileSync(
+          path.join(repo, 'tests', 'auth.test.js'),
+          `const k = "${fakeAws}";\n`,
+          'utf8',
+        );
+        runGit(repo, ['add', 'tests/auth.test.js']);
+        assert.strictEqual(
+          cmdCall('git commit -m "test aws"').decision,
+          'deny',
+          'Expected specific AWS key in test path to remain denied',
+        );
+
+        const nonRepo = fs.mkdtempSync(
+          path.join(os.tmpdir(), 'bj-tg-nonrepo-'),
+        );
+        try {
+          assert.strictEqual(
+            cmdCall('git commit -m "outside repo"', nonRepo).decision,
+            'deny',
+            'Expected fail-closed deny outside git repo',
+          );
+        } finally {
+          fs.rmSync(nonRepo, { recursive: true, force: true });
+        }
       } finally {
         fs.rmSync(repo, { recursive: true, force: true });
       }
@@ -1698,7 +2050,7 @@ function checkInstallers() {
         assert.strictEqual(hooks1['brewjunk-tool-gate'].PreToolUse.length, 1);
         assert.strictEqual(
           hooks1['brewjunk-tool-gate'].PreToolUse[0].matcher,
-          'write_file|edit_file|run_command',
+          'write_file|edit_file|run_command|manage_task',
         );
         assert.strictEqual(
           hooks1['brewjunk-tool-gate'].PreToolUse[0].hooks.length,
@@ -2249,7 +2601,7 @@ function checkInstallers() {
         'grep -q "profile-helpers.sh" "$TMP/.zshrc"',
         'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/architect/agent.md"',
         'grep -q "commandExecutionPolicy: auto" "$TMP/.gemini/config/agents/builder/agent.md"',
-        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const norm=s=>String(s||"").replace(/\\\\/g,"/");const home=norm(process.env.HOME);const s=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/antigravity-cli/settings.json"),"utf8"));const h=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/config/hooks.json"),"utf8"));const sc=norm(s.statusLine?.command);const hc=norm(h["brewjunk-mode-gate"]?.PreInvocation?.[0]?.command);const tg=h["brewjunk-tool-gate"]?.PreToolUse?.[0];const tc=norm(tg?.hooks?.[0]?.command);if(!sc.includes(home+"/.gemini/antigravity-cli/brewjunk/statusline.js")||sc.includes("~/"))throw new Error("Bad statusLine.command: "+sc+" (expected "+home+")");if(!hc.includes(home+"/.gemini/antigravity-cli/brewjunk/mode-gate.js")||hc.includes("~/"))throw new Error("Bad PreInvocation[0].command: "+hc+" (expected "+home+")");if(tg?.matcher!=="write_file|edit_file|run_command"||tg?.hooks?.[0]?.timeout!==5||!tc.includes(home+"/.gemini/antigravity-cli/brewjunk/tool-gate.js")||tc.includes("~/"))throw new Error("Bad PreToolUse entry: "+JSON.stringify(tg));\'',
+        'HOME="$TMP" node -e \'const fs=require("node:fs"),p=require("node:path");const norm=s=>String(s||"").replace(/\\\\/g,"/");const home=norm(process.env.HOME);const s=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/antigravity-cli/settings.json"),"utf8"));const h=JSON.parse(fs.readFileSync(p.join(process.env.HOME,".gemini/config/hooks.json"),"utf8"));const sc=norm(s.statusLine?.command);const hc=norm(h["brewjunk-mode-gate"]?.PreInvocation?.[0]?.command);const tg=h["brewjunk-tool-gate"]?.PreToolUse?.[0];const tc=norm(tg?.hooks?.[0]?.command);if(!sc.includes(home+"/.gemini/antigravity-cli/brewjunk/statusline.js")||sc.includes("~/"))throw new Error("Bad statusLine.command: "+sc+" (expected "+home+")");if(!hc.includes(home+"/.gemini/antigravity-cli/brewjunk/mode-gate.js")||hc.includes("~/"))throw new Error("Bad PreInvocation[0].command: "+hc+" (expected "+home+")");if(tg?.matcher!=="write_file|edit_file|run_command|manage_task"||tg?.hooks?.[0]?.timeout!==5||!tc.includes(home+"/.gemini/antigravity-cli/brewjunk/tool-gate.js")||tc.includes("~/"))throw new Error("Bad PreToolUse entry: "+JSON.stringify(tg));\'',
         'grep -q "^\\.agent/$" "$TMP/.gitignore_global"',
         'printf \'{"keepMe":123}\\n\' > "$TMP/.gemini/antigravity-cli/settings.json"',
         'printf \'{"keepHook":true}\\n\' > "$TMP/.gemini/config/hooks.json"',

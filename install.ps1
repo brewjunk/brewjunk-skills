@@ -219,7 +219,7 @@ if (-not $SkipStatusLine) {
     })
     $preToolList = New-Object System.Collections.ArrayList
     [void]$preToolList.Add([ordered]@{
-        matcher = "write_file|edit_file|run_command"
+        matcher = "write_file|edit_file|run_command|manage_task"
         hooks   = $preToolHookList
     })
     $hooksObj["brewjunk-tool-gate"] = [ordered]@{

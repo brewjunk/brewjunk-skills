@@ -59,7 +59,22 @@ function splitSegments(cmdLine) {
       i += 1;
       continue;
     }
-    if (ch === ';' || ch === '|' || ch === '\n' || ch === '\r') {
+    const prev = i > 0 ? cmdLine[i - 1] : '';
+    if (ch === '&' && prev !== '>' && prev !== '<' && next !== '>') {
+      if (cur.trim()) segments.push(cur.trim());
+      cur = '';
+      continue;
+    }
+    if (
+      ch === ';' ||
+      ch === '|' ||
+      ch === '(' ||
+      ch === ')' ||
+      ch === '{' ||
+      ch === '}' ||
+      ch === '\n' ||
+      ch === '\r'
+    ) {
       if (cur.trim()) segments.push(cur.trim());
       cur = '';
       continue;
@@ -126,6 +141,7 @@ function cmdBaseName(rawCmd) {
 
 function parseCommandTokens(seg) {
   const tokens = tokenizeSegment(seg);
+  const envVars = [];
   let i = 0;
   while (i < tokens.length) {
     const t = tokens[i];
@@ -134,52 +150,69 @@ function parseCommandTokens(seg) {
       continue;
     }
     if (/^[A-Za-z_][A-Za-z0-9_]*=/.test(t)) {
+      envVars.push(t);
       i += 1;
       continue;
     }
     break;
   }
   if (i >= tokens.length) return null;
-  return { cmd: cmdBaseName(tokens[i]), args: tokens.slice(i + 1) };
+  return { cmd: cmdBaseName(tokens[i]), args: tokens.slice(i + 1), envVars };
 }
 
 function parseGitInvocation(args) {
+  if (args.length === 0) return null;
   const gitDirs = [];
+  const globalFlags = [];
   let i = 0;
   while (i < args.length) {
     const t = args[i];
     if (t === '--') {
+      globalFlags.push(t);
       i += 1;
       break;
     }
     if (!t.startsWith('-') || t === '-') break;
     if (t === '-C') {
+      globalFlags.push('-C');
       if (args[i + 1] !== undefined) gitDirs.push(args[i + 1]);
       i += 2;
       continue;
     }
     if (t.startsWith('-C=')) {
+      globalFlags.push(t);
       gitDirs.push(t.slice(3));
       i += 1;
       continue;
     }
     if (t.startsWith('-C') && t.length > 2) {
+      globalFlags.push(t);
       gitDirs.push(t.slice(2));
       i += 1;
       continue;
     }
     if (t.includes('=')) {
+      globalFlags.push(t);
       i += 1;
       continue;
     }
     if (GIT_GLOBAL_VALUE_FLAGS.has(t)) {
+      globalFlags.push(t);
       i += 2;
       continue;
     }
+    globalFlags.push(t);
     i += 1;
   }
-  if (i >= args.length) return null;
-  return { subcmd: args[i].toLowerCase(), rest: args.slice(i + 1), gitDirs };
+  if (i >= args.length) {
+    return { subcmd: '', rest: [], gitDirs, globalFlags };
+  }
+  return {
+    subcmd: args[i].toLowerCase(),
+    rest: args.slice(i + 1),
+    gitDirs,
+    globalFlags,
+  };
 }
 
 function resolveGitCwd(workDir, gitDirs) {

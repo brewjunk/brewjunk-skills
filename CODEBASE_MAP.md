@@ -15,9 +15,10 @@ brewjunk-skills/
 │   ├── profile-helpers.sh      # POSIX Bash/Zsh launchers: agy-arch, agy-build
 │   ├── refs/                   # 9 lazy-loaded skill & TDD reference files (incl. tdd.md)
 │   ├── statusline.js           # Node statusline renderer + 3-line atomic mode-file writer
-│   ├── tool-gate.js            # PreToolUse hook enforcing role write/secret/shell rules
+│   ├── tool-gate.js            # PreToolUse hook enforcing role write/secret/shell/task rules
+│   ├── tool-gate-policy.js     # Architect & Builder run_command policy helper for tool-gate.js
 │   ├── tool-gate-secrets.js    # Secret-leak guard helper for tool-gate.js
-│   ├── tool-gate-shell.js      # Shell command guard helper for tool-gate.js
+│   ├── tool-gate-shell.js      # Shell command parser helper for tool-gate.js
 │   └── worktree-hash.js        # Deterministic worktree hash for Builder/Inspect receipts
 ├── docs/
 │   ├── explorer.html           # Offline monochrome interactive field guide
@@ -62,8 +63,8 @@ brewjunk-skills/
   - Stdin JSON `{ cycle_mode, cwd, model/thinking fields }` -> extracts active model/tier (fallback `BREWJUNK_MODEL`) -> atomically writes 3 lines (`<cycle_mode>\n<model>\n<thinkingLevel>`) to `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` -> stdout ANSI badge (`< ARCHITECT > [think|write]` or `< BUILDER > [working|! switch to working]`). Exits silently with 0-byte stdout and no temp file if `BREWJUNK_ROLE` is unset.
 - **`cli/mode-gate.js`**:
   - Stdin hook event `{ invocationNum, lastUserInput }` -> reads line 1 of `<tmpdir>/brewjunk-mode-<BREWJUNK_TAB_ID>.txt` (compatible with 1-, 2-, and 3-line files) -> stdout `{}` (allow) or `{ injectSteps, terminationBehavior: "terminate" }` (block). Allows plain `agy`, `/debug`, `/inspect` in `[think]` or `[write]`, and non-BrewJunk commands.
-- **`cli/tool-gate.js`** (`cli/tool-gate-secrets.js`, `cli/tool-gate-shell.js`):
-  - `PreToolUse` hook enforcing role write boundaries (e.g., denying Builder writes to `SPEC.md`), secret-leak checks, and shell guardrails when `BREWJUNK_ROLE` is set; returns `{"decision":"allow"}` for plain `agy`.
+- **`cli/tool-gate.js`** (`cli/tool-gate-policy.js`, `cli/tool-gate-secrets.js`, `cli/tool-gate-shell.js`):
+  - `PreToolUse` hook enforcing role write boundaries (e.g., denying Builder writes to `SPEC.md`), read-only Architect Git/command allow-lists, Builder commit/push/shell-write guards, secret-leak checks, and `manage_task` `send_input` blocks when `BREWJUNK_ROLE` is set; returns `{"decision":"allow"}` for plain `agy`.
 - **`cli/worktree-hash.js`**:
   - Outputs a deterministic hash of the current Git worktree for `.agent/LAST_RESULT.md` and `/finish-job` freshness checks.
 - **`skills/*/SKILL.md`**:

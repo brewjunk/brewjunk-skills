@@ -188,7 +188,7 @@ hooks["brewjunk-mode-gate"] = {
 hooks["brewjunk-tool-gate"] = {
   PreToolUse: [
     {
-      matcher: "write_file|edit_file|run_command",
+      matcher: "write_file|edit_file|run_command|manage_task",
       hooks: [
         {
           type: "command",
